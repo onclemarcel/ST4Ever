@@ -1552,6 +1552,8 @@ static void uc04_test_window_interaction(void)
  *     caller (dir_refresh_tree, Phase 3) passes ptView->ptRoot
  *     (guarded) and aaszExpanded[iIdx] (a valid string written by
  *     dir_collect_expanded in Phase 1).
+ *   [DIR]60 (dir_scroll_to_sel: NULL ptView guard) - ptView already
+ *     non-NULL by ensured by current callers.
  *   [DIR]79 (dir_compute_visible_rows: NULL ptView guard) - every
  *     call site (dir_compute_max_scrollable_rows, dir_scroll_to_sel,
  *     dir_render, dir_handle_key) passes the view's own ptView,
@@ -1585,10 +1587,8 @@ static void uc04_test_window_interaction(void)
  * GUI_EVT_PAINT (renderer_get_font_metrics always returns a positive
  * cell height for a live D2D text format). No test path leaves
  * iCellH <= 0 while any of these functions can be invoked:
- *   [DIR]60 (dir_scroll_to_sel)
  *   [DIR]66 (dir_handle_key)
  *   [DIR]73 (dir_handle_click)
- *   [DIR]74 (dir_handle_scroll)
  *
  * Group D - fault-injection / OS-boundary paths, each requiring
  * infrastructure this test binary does not have:

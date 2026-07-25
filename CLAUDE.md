@@ -578,9 +578,12 @@ Contexte : jusqu'à présent, une assertion portant sur le contenu *visuel* rée
 
 **Principe** : `win_d2d_ctx_t` porte un tableau `pD2DSpies[WIN_D2D_SPY_MAX_ENTRIES]` (`win.h`) rempli par des helpers statiques `win_D2D_spy_clear/fill_rectangle/draw_rectangle/draw_line/draw_text()` (`win_D2D.c`), appelés uniquement quand `ptCtx->bActiveSpies` est vrai — donc sans coût en exécution normale. Chaque entrée est une structure typée (`win_D2D_spy_draw_text_t`, `..._clear_t`, `..._fill_rectangle_t`, `..._draw_rectangle_t`, `..._draw_line_t`) taguée avec un magic + `st_object_t` (même convention `CHECK_OBJ`/`UC_CHECK_OBJ` que le reste du projet), copiant exactement les paramètres reçus par la primitive `renderer_platform_*` correspondante (rect, couleur, police, alignement, épaisseur de trait…).
 
-**API de test (`win.h`)** :
+**API de test (`win.h`)** — mise à jour 2026-07-24, cette liste doit rester synchronisée avec `win.h` (5 fonctions déclarées à ce jour) :
 - `win_D2D_spy_reset(ptD2D)` — vide le ring buffer et remet `uiSpiesCount` à 0. À appeler juste avant le `gui_invalidate()`/repaint sous test, pour ne capturer que les appels de cette passe.
 - `win_D2D_get_spy(iIndex, ptD2D, type)` — retourne l'entrée à `iIndex` si son `st_object_t` correspond à `type`, sinon `NULL`. `iIndex == -1` : recherche la dernière entrée du buffer qui correspond au `type` demandé (utile pour retrouver, par ex., le dernier `DrawText` d'une passe de rendu qui a dessiné plusieurs éléments).
+- `win_D2D_spy_find_text(szNeedle, ptD2D)` — raccourci sur `win_D2D_get_spy` pour le cas `DrawText` : retourne l'index (0-based) du premier spy dont `wcText` contient `szNeedle`, ou `-1` si aucun/`szNeedle == NULL`. C'est la fonction la plus utilisée dans `use_case_04.c` (ex. `win_D2D_spy_find_text("visible_dir", ptD2D)`).
+- `win_D2D_spy_find_fill_rect_color(fR, fG, fB, fA, ptD2D)` — index du dernier spy `FillRectangle` dont la couleur correspond exactement aux 4 composantes données (comparaison exacte fiable car les couleurs sont des littéraux `float` statiques dans le `.c` testé), `-1` sinon. Utile pour vérifier qu'une des trois couches de sélection (vert P11 / violet P14 / bleu curseur) a bien été dessinée.
+- `win_D2D_spy_count_fill_rect_color(fR, fG, fB, fA, ptD2D)` — même correspondance de couleur que ci-dessus, mais retourne le nombre total de spies correspondants (utile pour vérifier qu'une couleur n'apparaît plus après une désélection, ex. `TC-DIR-090`).
 
 **Séquence de test type** (voir `use_case_03.c` groupe `[SPY]`) :
 ```c
@@ -612,7 +615,7 @@ Contexte : `use_case_04.c` avait initialement 6 helpers `static` (`uc04_send_key
 ptWnd->uiEventDelayMs = 2;   /* accélère une longue séquence de touches */
 ```
 
-**API (`win.h`)** : `win_evt_send_key(ptWnd, iVk)`, `win_evt_send_char(ptWnd, cChar)`, `win_evt_send_click(ptWnd, iX, iY)`, `win_evt_send_wheel(ptWnd, iNotches)`, `win_evt_send_ctrl_key(ptWnd, iVk)`, `win_evt_send_alt_key(ptWnd, iVk)`. Les deux derniers sont génériques (n'importe quel `iVk`, pas seulement `VK_SPACE`/`VK_LEFT`/`VK_RIGHT`) — contrairement aux anciens helpers `use_case_04.c` taillés sur mesure pour un seul appelant.
+**API (`win.h`)** — mise à jour 2026-07-24, cette liste doit rester synchronisée avec `win.h` (7 fonctions déclarées à ce jour) : `win_evt_send_key(ptWnd, iVk)`, `win_evt_send_char(ptWnd, cChar)`, `win_evt_send_click(ptWnd, iX, iY)`, `win_evt_send_wheel(ptWnd, iNotches)`, `win_evt_send_ctrl_key(ptWnd, iVk)`, `win_evt_send_alt_key(ptWnd, iVk)`, `win_evt_send_resize(ptWnd, iWidth, iHeight)`. Les deux `_ctrl_key`/`_alt_key` sont génériques (n'importe quel `iVk`, pas seulement `VK_SPACE`/`VK_LEFT`/`VK_RIGHT`) — contrairement aux anciens helpers `use_case_04.c` taillés sur mesure pour un seul appelant. `win_evt_send_resize()` injecte un vrai `WM_SIZE` (celui qu'envoie Windows au redimensionnement/maximize/restore) — utilisé par `use_case_04.c` pour forcer un nombre de lignes visibles réduit avant de tester la pagination par scroll (cf. `[EVT]7`).
 
 **Tags `[EVT]N`** : chaque fonction porte un tag `-- [EVT]N. ... --` dans `win_gui.c`, recopié inline dans `use_case_NN.c` à son premier point d'usage (même convention que `[SPY]N` en R27) — cf. `use_case_04.c` groupe 4 pour l'exemple de référence.
 

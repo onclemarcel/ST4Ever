@@ -705,6 +705,13 @@ static st_u32_t dir_compute_visible_rows(dir_view_t *ptView)
         return 0;
     }
 
+    /* -- [DIR]66. Check for division by zero -- */
+    if (ptView->iCellH == 0)
+    {
+        LOG_ERROR("iCellH is zero before use in division");
+        return 0;
+    }
+
     /* -- [DIR]80. Compute number of visible rows from view cells height -- */
     iVisRows   = ptView->iWndHeight / ptView->iCellH;
     if (iVisRows < 1) iVisRows = 1;
@@ -800,10 +807,10 @@ static void dir_scroll_to_sel(dir_view_t *ptView)
 
     LOG_TRACE("ptView=%p", (void*)ptView);
 
-    /* -- [DIR]60. Log an error on non-positive iCellH (renderer not yet created) -- */
-    if (ptView->iCellH <= 0) 
+    /* -- [DIR]60. Log an error on NULL parameter -- */
+    if (ptView == NULL) 
 	{
-		LOG_ERROR("non-positive iCellH - renderer not yet created ?");
+		LOG_ERROR("NULL Parameter");
 		return;
 	}
 
@@ -1179,8 +1186,7 @@ static void dir_activate_sel(dir_view_t *ptView, gui_window_t hWnd,
  * one row per RENDERER_FONT_MONO cell height, layering three optional
  * backgrounds per row (P11 last-committed selection in green, P14
  * multi-selection in purple, keyboard cursor in blue) under the
- * ASCII-tree-prefixed name. A no-op if the renderer isn't created yet
- * or iCellH is non-positive.
+ * ASCII-tree-prefixed name. A no-op if the renderer isn't created yet.
  *
  * Parameters:
  *   ptView [IN] : view to render
@@ -1208,8 +1214,12 @@ static void dir_render(dir_view_t *ptView)
 
     // No LOG_TRACE - R22: The renderering function is called on every repaint
 
-    /* -- [DIR]65. A NULL hRenderer (D2D creation failure) or non-positive iCellH is a no-op -- */
-    if (ptView->hRenderer == NULL || ptView->iCellH <= 0) return;
+    /* -- [DIR]65. A NULL hRenderer (D2D creation failure) leads to an error -- */
+    if (ptView->hRenderer == NULL) 
+    {
+        LOG_ERROR("Renderer is not initialized");
+        return;
+    }
 
     renderer_begin_draw(ptView->hRenderer, &g_dir_clrBg);
 
@@ -1360,9 +1370,6 @@ static void dir_handle_key(dir_view_t  *ptView,
     st_bool_t bRedraw;
 
     LOG_TRACE("eKey=%d - uiMods=%d", eKey, uiMods);
-
-    /* -- [DIR]66. A non-positive iCellH (renderer not yet created) is a silent no-op -- */
-    if (ptView->iCellH <= 0) return;
 
     bRedraw    = ST_FALSE;
 
@@ -1632,8 +1639,12 @@ static void dir_handle_click(dir_view_t  *ptView,
 
     LOG_TRACE("iX=%d - iY=%d", iX, iY);
 
-    /* -- [DIR]73. A non-positive iCellH (renderer not yet created) is a silent no-op -- */
-    if (ptView->iCellH <= 0) return;
+    /* -- [DIR]73. Check for division by zero -- */
+    if (ptView->iCellH == 0)
+    {
+        LOG_ERROR("iCellH is zero before use in division");
+        return;
+    }
 
     iClickRow = iY / ptView->iCellH + ptView->iScrollOffset;
 
@@ -1683,9 +1694,6 @@ static void dir_handle_scroll(dir_view_t  *ptView,
                                 int          iDelta)
 {
     LOG_TRACE("iDelta=%d", iDelta);
-
-    /* -- [DIR]74. A non-positive iCellH (renderer not yet created) is a silent no-op -- */
-    if (ptView->iCellH <= 0) return;
 
     /* -- [DIR]23. mouse wheel adjusts iScrollOffset within bounds -- */
     /* iDelta > 0 = scroll up (towards beginning), < 0 = scroll down */

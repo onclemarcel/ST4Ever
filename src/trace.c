@@ -33,7 +33,6 @@ static const renderer_color_t g_tv_clrSel   = {0.20f, 0.20f, 0.35f, 1.0f};
 /* ------------------------------------------------------------------
  * Module global context
  * ------------------------------------------------------------------ */
-
  static trace_context_t g_trace_ptCtx = {.ulMagic = 0xCAFEDECA, 
                                          .eObject = ST_TRACE_CTX};
 
@@ -50,13 +49,18 @@ static const renderer_color_t g_tv_clrSel   = {0.20f, 0.20f, 0.35f, 1.0f};
  * Returns:
  *   ST_ERROR if an error is detected
  *   ST_NO_ERROR on success
+ * 
+ * This helper is currently called by:
+ * - trace_flush_compact() - run when a compated [TRC] message is logged
+ * - trace_log() - run for each new message to log (GUI & file) 
+ * 
  */
 static st_error_t trace_get_timestamp(char *szBuf, size_t uiBufLen)
 {
     time_t     tNow;
     struct tm *pTm;
 
-    // No LOG_TRACE - as we are currently writing a log message
+    // No LOG_TRACE - R22: as we are currently writing a log message
 
     /* -- [TRACE]17. Reject NULL buffer or zero-length buffer -- */
     if (szBuf == NULL || uiBufLen == 0)
@@ -88,10 +92,15 @@ static st_error_t trace_get_timestamp(char *szBuf, size_t uiBufLen)
  *
  * Returns:
  *   A 4-characters string representing the tag
+ *
+ * This helper is currently called by:
+ * - trace_flush_compact() - run when a concatenated [TRC] message is logged
+ * - trace_log() - run for each new message to log (GUI & file) 
+ * 
  */
 static const char *trace_level_label(log_level_t eLevel)
 {
-    // No LOG_TRACE - as we are currently writing a log message
+    // No LOG_TRACE - R22: as we are currently writing a log message
     
     /* -- [TRACE]29. Tag logging message according to its type -- */
     switch (eLevel)
@@ -113,10 +122,14 @@ static const char *trace_level_label(log_level_t eLevel)
  *
  * Returns:
  *   A rendering color of type renderer_color_t (RGB & Alpha format)
+ *
+ * This helper is currently called by:
+ * - trace_render() - run for each new message logged in GUI 
+ * 
  */
 static const renderer_color_t *trace_level_color(log_level_t eLevel)
 {
-    // No LOG_TRACE - as we are currently writing a log message
+    // No LOG_TRACE - R22: This function is called for each rendering
 
     /* -- [TRACE]30. Set message color according to its type -- */
     switch (eLevel)
@@ -138,13 +151,17 @@ static const renderer_color_t *trace_level_color(log_level_t eLevel)
  * Returns:
  *   ST_ERROR in case of detected error
  *   ST_NO_ERROR in case of success
+ *
+ * This helper is currently called by:
+ * - trace_log() - run for each new message logged in GUI/file 
+ * 
  */
 static st_error_t trace_flush_compact(void)
 {
     char szTime[16];
     st_error_t eR;
 
-    // No LOG_TRACE - as we are currently writing a log message
+    // No LOG_TRACE - R22: as we are currently writing a log message
 
     /* -- [TRACE]31. If no need for compaction, return with no error -- */
     if (g_trace_ptCtx.iCompactCount <= 1)
@@ -194,6 +211,10 @@ static st_error_t trace_flush_compact(void)
  * Returns:
  *   ST_ERROR in case of detected error
  *   ST_NO_ERROR in case of success
+ *
+ * This helper is currently called by:
+ * - trace_log() - run for each new message logged in GUI/file 
+ * 
  */
 static st_error_t trace_view_append_locked(trace_view_t *ptView,
                                       log_level_t  eLevel,
@@ -201,7 +222,7 @@ static st_error_t trace_view_append_locked(trace_view_t *ptView,
 {
     int iInsert;
 
-    // No LOG_TRACE - as we are currently writing a log message in GUI
+    // No LOG_TRACE - R22: as we are currently writing a log message in GUI
 
     /* -- [TRACE]33. Returns an error if NULL parameter is received -- */
     if (ptView == NULL || szLine == NULL)
@@ -260,7 +281,11 @@ static st_error_t trace_view_append_locked(trace_view_t *ptView,
  *
  * Returns:
  *   void
- */
+ *
+ * This helper is currently called by:
+ * - trace_event_callback() - run for each GUI Repaint event 
+ * 
+*/
 static void trace_render(trace_view_t *ptView)
 {
     renderer_color_t  tBg;
@@ -289,6 +314,7 @@ static void trace_render(trace_view_t *ptView)
                                             ptView->iWndWidth,
                                             ptView->iWndHeight);
 
+    /* -- [TRACE]54. Set the GUI background -- */
     renderer_begin_draw(ptView->hRenderer, &tBg);
     renderer_fill_rect(ptView->hRenderer, &tFull, &tBg);
 
@@ -298,13 +324,11 @@ static void trace_render(trace_view_t *ptView)
         return;
     }
 
-    /* -- [TRACE]39. Compute visible row count from cell height, with a
-     *               sane fallback when no font metrics are available -- */
+    /* -- [TRACE]39. Compute visible row count from cell height -- */
     iVisRows = ptView->iWndHeight / ptView->iCellH;
     if (iVisRows < 1) iVisRows = 1;
 
-    /* -- [TRACE]40. Snapshot ring buffer head/count under mutex, for a
-     *               tearing-free render pass -- */
+    /* -- [TRACE]40. Snapshot ring buffer head/count under mutex -- */
     if (platform_mutex_lock(ptView->ptMutex) != ST_NO_ERROR)
     {
         renderer_end_draw(ptView->hRenderer);
@@ -335,18 +359,15 @@ static void trace_render(trace_view_t *ptView)
         eLevel = ptView->aLines[iAbsIdx].eLevel;
         platform_mutex_unlock(ptView->ptMutex);
 
-        /* -- [TRACE]41. Skip lines below the GUI display minimum level
-         *               (P28 filter) without consuming a screen row -- */
+        /* -- [TRACE]41. Skip lines below the GUI display minimum level -- */
         if (eLevel < ptView->eViewMinLevel)
         {
             continue;
         }
 
-        /* -- [TRACE]42. Draw the alternating row highlight and the
-         *               level-coloured text for each visible line -- */
         fY = (float)(iRow * ptView->iCellH);
 
-        /* Subtle row highlight for readability (alternating) */
+        /* -- [TRACE]42. Draw the alternating row highlight -- */
         if ((iRow & 1) == 0)
         {
             tLine = (renderer_rect_t)RENDERER_RECT(0, (int)fY,
@@ -355,7 +376,7 @@ static void trace_render(trace_view_t *ptView)
             renderer_fill_rect(ptView->hRenderer, &tLine, &g_tv_clrSel);
         }
 
-        /* Text */
+        /* -- [TRACE]55. Draw the level-coloured text -- */
         tLine = (renderer_rect_t)RENDERER_RECT(4, (int)fY,
                                                 ptView->iWndWidth - 4,
                                                 ptView->iCellH);
@@ -374,6 +395,45 @@ static void trace_render(trace_view_t *ptView)
 /* ------------------------------------------------------------------
  * GUI trace view — scroll helpers
  * ------------------------------------------------------------------ */
+/*
+ * trace_compute_visible_rows() - Compute the number of visible rows
+ *
+ * Parameters:
+ *   ptView [IN/OUT] : The view from which visible rows are calculated
+ *
+ * Returns:
+ *   st_u32_t : the number of visible rows in current ptView
+ *
+ * This helper is currently called by:
+ *  - trace_event_callback() - run on MOUSE WHEEL / KEY DOWN events
+ * 
+ */
+static st_u32_t trace_compute_visible_rows(trace_view_t *ptView)
+{
+    int iVisRows;
+
+    // No LOG_TRACE - R22: called by renderering function
+
+    /* -- [TRACE]46. Log an error in case of NULL Parameter -- */
+    if (ptView == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return 0;
+    }
+
+    /* -- [TRACE]47. Check for division by zero -- */
+    if (ptView->iCellH == 0)
+    {
+        LOG_ERROR("iCellH is zero before use in division");
+        return 0;
+    }
+
+    /* -- [TRACE]56. Compute number of visible rows from view cells height -- */
+    iVisRows   = ptView->iWndHeight / ptView->iCellH;
+    if (iVisRows < 1) iVisRows = 1;
+    return iVisRows;
+}
+
 
 /*
  * trace_view_scroll() - Move the scroll offset by iDelta lines, clamped
@@ -385,10 +445,13 @@ static void trace_render(trace_view_t *ptView)
  *
  * Returns:
  *   void
+ *
+ * This helper is currently called by:
+ * - trace_event_callback() - run for each GUI Repaint event 
+ * 
  */
-static void trace_view_scroll(trace_view_t *ptView, int iDelta)
+static void trace_view_scroll(trace_view_t *ptView, int iDelta, int iVisibleRows)
 {
-    int iVisRows;
     int iMaxOff;
 
     // No LOG_TRACE - R22: called on every mouse-wheel / key-repeat scroll
@@ -396,12 +459,7 @@ static void trace_view_scroll(trace_view_t *ptView, int iDelta)
     /* -- [TRACE]43. Reject NULL view - do nothing -- */
     if (ptView == NULL) return;
 
-    iVisRows = (ptView->iCellH > 0)
-             ? (ptView->iWndHeight / ptView->iCellH)
-             : 25;
-    if (iVisRows < 1) iVisRows = 1;
-
-    iMaxOff = ptView->iCount - iVisRows;
+    iMaxOff = ptView->iCount - iVisibleRows;
     if (iMaxOff < 0) iMaxOff = 0;
 
     /* -- [TRACE]44. Clamp the scroll offset between the top and the
@@ -415,34 +473,6 @@ static void trace_view_scroll(trace_view_t *ptView, int iDelta)
     ptView->bAutoScroll = (ptView->iScrollOff >= iMaxOff) ? ST_TRUE : ST_FALSE;
 }
 
-/*
- * trace_view_page() - Move the scroll offset by one full page
- *
- * Parameters:
- *   ptView [in] : the pointer to the GUI view to be updated
- *   iSign  [in] : +1 = page up, -1 = page down
- *
- * Returns:
- *   void
- */
-static void trace_view_page(trace_view_t *ptView, int iSign)
-{
-    int iVisRows;
-
-    // No LOG_TRACE - R22: delegates to trace_view_scroll(), called on
-    // every Page Up/Down key-repeat
-
-    /* -- [TRACE]46. Reject NULL view - do nothing -- */
-    if (ptView == NULL) return;
-
-    iVisRows = (ptView->iCellH > 0)
-             ? (ptView->iWndHeight / ptView->iCellH)
-             : 25;
-    if (iVisRows < 1) iVisRows = 1;
-
-    /* -- [TRACE]47. Scroll by a full page (iSign x visible rows) -- */
-    trace_view_scroll(ptView, iSign * iVisRows);
-}
 
 /* ------------------------------------------------------------------
  * GUI trace view — event callback (called from the window thread)
@@ -453,6 +483,7 @@ static void trace_event_callback(gui_window_t  hWnd,
                                    void         *pUserCtx)
 {
     trace_view_t *ptView;
+    int           iVisRows;
 
     // No LOG_TRACE - R22: dispatched for every GUI event (paint/resize/
     // scroll/key/close), several times per second while the window is live
@@ -464,9 +495,8 @@ static void trace_event_callback(gui_window_t  hWnd,
 
     switch (ptEvent->eType)
     {
-    /* -- [TRACE]48. GUI_EVT_PAINT - lazily create the D2D renderer on
-     *               first paint, then render the visible lines -- */
     case GUI_EVT_PAINT:
+        /* -- [TRACE]48. manage GUI_EVT_PAINT event for Trace rendering -- */
         /* Lazy renderer creation: HWND is live at first paint */
         if (ptView->hRenderer == NULL)
         {
@@ -484,54 +514,62 @@ static void trace_event_callback(gui_window_t  hWnd,
         trace_render(ptView);
         break;
 
-    /* -- [TRACE]49. GUI_EVT_RESIZE - resize the D2D renderer to the new
-     *               window dimensions -- */
     case GUI_EVT_RESIZE:
+        /* -- [TRACE]49. Manage GUI_EVT_RESIZE event -- */
         gui_handle_resize_event(hWnd, ptEvent,
                                  &ptView->iWndWidth, &ptView->iWndHeight,
                                  ptView->hRenderer);
         break;
 
-    /* -- [TRACE]50. GUI_EVT_SCROLL - mouse wheel scroll -- */
     case GUI_EVT_SCROLL:
-        trace_view_scroll(ptView, ptEvent->uData.tScroll.iDelta);
+        /* -- [TRACE]50. Manage GUI_EVT_SCROLL event -- */
+        iVisRows = trace_compute_visible_rows(ptView);
+        trace_view_scroll(ptView, ptEvent->uData.tScroll.iDelta, iVisRows);
         gui_invalidate(hWnd);
         break;
 
-    /* -- [TRACE]51. GUI_EVT_KEY_DOWN - keyboard navigation
-     *               (ESC/arrows/page/home/end) -- */
+    
     case GUI_EVT_KEY_DOWN:
         switch (ptEvent->uData.tKey.eKey)
         {
         case GUI_KEY_ESCAPE:
+            /* -- [TRACE]51. Manage Key Down Event - ESCAPE KEY -- */
             gui_request_close(hWnd);
             break;
         case GUI_KEY_UP:
-            trace_view_scroll(ptView, 1);
+            /* -- [TRACE]57. Manage Key Down Event - KEY_UP -- */
+            iVisRows = trace_compute_visible_rows(ptView);
+            trace_view_scroll(ptView, 1, iVisRows);
             gui_invalidate(hWnd);
             break;
         case GUI_KEY_DOWN:
-            trace_view_scroll(ptView, -1);
+            /* -- [TRACE]58. Manage Key Down Event - KEY_DOWN -- */
+            iVisRows = trace_compute_visible_rows(ptView);
+            trace_view_scroll(ptView, -1, iVisRows);
             gui_invalidate(hWnd);
             break;
         case GUI_KEY_PAGE_UP:
-            trace_view_page(ptView, 1);
+            /* -- [TRACE]59. Manage Key Down Event - PAGE_UP -- */
+            iVisRows = trace_compute_visible_rows(ptView);
+            trace_view_scroll(ptView, iVisRows, iVisRows);
             gui_invalidate(hWnd);
             break;
         case GUI_KEY_PAGE_DOWN:
-            trace_view_page(ptView, -1);
+            /* -- [TRACE]60. Manage Key Down Event - PAGE_DOWN -- */
+            iVisRows = trace_compute_visible_rows(ptView);
+            trace_view_scroll(ptView, (-1) * iVisRows, iVisRows);
             gui_invalidate(hWnd);
             break;
         case GUI_KEY_HOME:
+            /* -- [TRACE]61. Manage Key Down Event - HOME KEY -- */
             ptView->iScrollOff = 0;
             ptView->bAutoScroll = ST_FALSE;
             gui_invalidate(hWnd);
             break;
         case GUI_KEY_END:
-            /* large negative delta → iScrollOff += (iCount+1) → clamped
-             * to iMaxOff by trace_view_scroll; bAutoScroll set to ST_TRUE
-             * automatically when iScrollOff reaches iMaxOff. */
-            trace_view_scroll(ptView, -(ptView->iCount + 1));
+            /* -- [TRACE]62. Manage Key Down Event - END KEY -- */
+            iVisRows = trace_compute_visible_rows(ptView);
+            trace_view_scroll(ptView, -(ptView->iCount + 1), iVisRows);
             gui_invalidate(hWnd);
             break;
         default:
@@ -539,16 +577,16 @@ static void trace_event_callback(gui_window_t  hWnd,
         }
         break;
 
-    /* -- [TRACE]52. GUI_EVT_CLOSE - destroy the D2D renderer -- */
     case GUI_EVT_CLOSE:
+        /* -- [TRACE]52. Manage GUI_EVT_CLOSE event -- */
         if (ptView->hRenderer != NULL)
         {
             renderer_destroy(&ptView->hRenderer);
         }
         break;
 
-    /* -- [TRACE]53. default - ignore any unhandled event type -- */
     default:
+        /* -- [TRACE]53. default - ignore any unhandled event type -- */
         break;
     }
 }
@@ -916,11 +954,11 @@ st_bool_t trace_is_open(void)
     return g_trace_ptCtx.bOpen;
 }
 
-/* -- [TRACE]54. trace_reap_if_closed: detect a self-closed trace window and finish teardown -- */
 st_error_t trace_reap_if_closed(void)
 {
     st_bool_t bWndOpen;
 
+    /* -- [TRACE]54. detect a self-closed trace window and finish teardown -- */
     if (g_trace_ptCtx.bOpen == ST_FALSE || g_trace_ptCtx.ptView == NULL)
     {
         return ST_NO_ERROR;
