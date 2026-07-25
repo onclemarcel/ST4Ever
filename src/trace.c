@@ -440,15 +440,16 @@ static st_u32_t trace_compute_visible_rows(trace_view_t *ptView)
  *                        to the ring buffer bounds
  *
  * Parameters:
- *   ptView [in] : the pointer to the GUI view to be updated
- *   iDelta [in] : positive = scroll up (toward older lines)
+ *   ptView       [in] : the pointer to the GUI view to be updated
+ *   iDelta       [in] : positive = scroll up (toward older lines)
+ *   iVisibleRows [in] : number of rows visible in the window
  *
  * Returns:
  *   void
  *
  * This helper is currently called by:
- * - trace_event_callback() - run for each GUI Repaint event 
- * 
+ * - trace_event_callback() - run for each GUI Repaint event
+ *
  */
 static void trace_view_scroll(trace_view_t *ptView, int iDelta, int iVisibleRows)
 {
@@ -478,6 +479,22 @@ static void trace_view_scroll(trace_view_t *ptView, int iDelta, int iVisibleRows
  * GUI trace view — event callback (called from the window thread)
  * ------------------------------------------------------------------ */
 
+/*
+ * trace_event_callback() - Dispatch one GUI event to the trace window
+ *
+ * Parameters:
+ *   hWnd     [in] : the window that received the event
+ *   ptEvent  [in] : the event to dispatch (paint/resize/scroll/key/close)
+ *   pUserCtx [in] : the trace_view_t registered at gui_open_window() time
+ *
+ * Returns:
+ *   void
+ *
+ * This helper is currently called by:
+ * - win_gui.c's real WndProc - registered as pfnEvent at
+ *   gui_open_window() time in trace_gui_open()
+ *
+ */
 static void trace_event_callback(gui_window_t  hWnd,
                                    gui_event_t  *ptEvent,
                                    void         *pUserCtx)
@@ -958,7 +975,10 @@ st_error_t trace_reap_if_closed(void)
 {
     st_bool_t bWndOpen;
 
-    /* -- [TRACE]54. detect a self-closed trace window and finish teardown -- */
+    // No LOG_TRACE - R22: called once per console command from
+    // line_reap_closed_views(), several times per second while typing
+
+    /* -- [TRACE]63. detect a self-closed trace window and finish teardown -- */
     if (g_trace_ptCtx.bOpen == ST_FALSE || g_trace_ptCtx.ptView == NULL)
     {
         return ST_NO_ERROR;

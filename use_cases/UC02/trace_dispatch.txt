@@ -1,5 +1,10 @@
-# UC2 Group 1 Toggle trace
+# UC2 Group 1 trace dispatch
 trace
 trace level all
 trace 
 trace xyz
+trace 
+trace 
+trace clear
+trace level info
+trace level all
