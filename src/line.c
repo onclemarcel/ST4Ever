@@ -68,42 +68,299 @@ static line_context_t  g_line_ptCtx = {.ulMagic = OBJ_MAGIC,
 /* ------------------------------------------------------------------
  * ANSI colour helpers — runtime-toggled via g_line_bColors
  * ------------------------------------------------------------------ */
-
+/*
+ * c_reset() - ANSI Escape Code : reset all colors, styles & attributes
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '0m'
+ * 
+ * This helper is currently called by:
+ *  - line_cmd_help() - run on 'help' command 
+ *  - line_cmd_where() - run on 'where' command 
+ *  - line_cmd_info() - run on 'info' command 
+ *  - line_cmd_history() - run on 'history' command
+ *  - line_build_prompt() - run at each prompt rendering
+ *  - line_redraw() - run at each line redrawing, e.g. ghost text
+ *  - line_run() - run at start of the command line
+ *  - line_print_warning() - run after the yellow warning message formatting
+ *  - line_print_error() - run after the red error text formatting
+ */
 static inline const char *c_reset(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+
+    /* -- [LINE]77. Use ANSI Escape Code for style resetting -- */
     return g_line_ptCtx.bColors ? "\033[0m"  : "";
 }
+
+/*
+ * c_bold() - ANSI Escape Code : set text in bold
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '1m'
+ * 
+ * This helper is currently called by:
+ *  - line_cmd_help() - run on 'history' command 
+ *  - line_cmd_info() - run on 'info' command 
+ *  - line_build_prompt() - run at each prompt rendering
+ *  - line_run() - run at start of the command line
+ */
 static inline const char *c_bold(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]78. Use ANSI Escape Code for bold text setting -- */
     return g_line_ptCtx.bColors ? "\033[1m"  : "";
 }
+
+
+/*
+ * c_dim() - ANSI Escape Code : set text dim
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '2m'
+ *
+ * This helper is currently called by:
+ *  - line_redraw() - run at each line redrawing, e.g. ghost text
+ */
 static inline const char *c_dim(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]79. Use ANSI Escape Code for dim text setting -- */
     return g_line_ptCtx.bColors ? "\033[2m"  : "";
 }
+
+/*
+ * c_green() - ANSI Escape Code : set text in green
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '92m'
+ *
+ * This helper is currently called by:
+ *  - line_cmd_help() - run on 'help' command
+ *  - line_cmd_where() - run on 'where' command
+ *  - line_cmd_info() - run on 'info' command
+ *  - line_build_prompt() - run at each prompt rendering
+ */
 static inline const char *c_green(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]80. Use ANSI Escape Code for green text setting -- */
     return g_line_ptCtx.bColors ? "\033[92m" : "";
 }
+
+/*
+ * c_yellow() - ANSI Escape Code : set text in yellow
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '93m'
+ *
+ * This helper is currently called by:
+ *  - line_print_warning() - run after the yellow warning message formatting
+ */
 static inline const char *c_yellow(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]81. Use ANSI Escape Code for yellow text setting -- */
     return g_line_ptCtx.bColors ? "\033[93m" : "";
 }
+
+/*
+ * c_red() - ANSI Escape Code : set text in red
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '91m'
+ *
+ * This helper is currently called by:
+ *  - line_print_error() - run after the red error text formatting
+ */
 static inline const char *c_red(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]82. Use ANSI Escape Code for red text setting -- */
     return g_line_ptCtx.bColors ? "\033[91m" : "";
 }
+
+/*
+ * c_cyan() - ANSI Escape Code : set text in cyan
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '96m'
+ *
+ * This helper is currently called by:
+ *  - line_cmd_help() - run on 'help' command
+ *  - line_cmd_where() - run on 'where' command
+ *  - line_cmd_info() - run on 'info' command
+ *  - line_run() - run at start of the command line
+ */
 static inline const char *c_cyan(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]83. Use ANSI Escape Code for cyan text setting -- */
     return g_line_ptCtx.bColors ? "\033[96m" : "";
 }
+
+/*
+ * c_gray() - ANSI Escape Code : set text in gray
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   char* - the ANSI Escape Code '90m'
+ *
+ * This helper is currently called by:
+ *  - line_cmd_help() - run on 'help' command
+ *  - line_cmd_where() - run on 'where' command
+ *  - line_cmd_info() - run on 'info' command
+ *  - line_cmd_history() - run on 'history' command
+ *  - line_build_prompt() - run at each prompt rendering
+ */
 static inline const char *c_gray(void)
 {
+    // No LOG_TRACE - R22: used inline by callers
+    
+    /* -- [LINE]84. Use ANSI Escape Code for gray text setting -- */
     return g_line_ptCtx.bColors ? "\033[90m" : "";
 }
 
-/* Forward declaration — defined in the string helpers section below */
-static const char *line_path_basename(const char *szPath);
+/* ------------------------------------------------------------------
+ * Text Utilities
+ * ------------------------------------------------------------------ */
+/*
+ * line_path_basename() - Extract the file name from a complete path
+ *
+ * NOTE: This algorithm is developed from scratch for portability between
+ *       Win32/Linux : basename() is not portable.
+ *       Code does not use existing strrchr() to test both '\' and '/' in
+ *       a single test.
+ *
+ * Parameters:
+ *   szPath [IN] : the path from which the file name is extracted
+ *
+ * Returns:
+ *   char* - the 'basename' from path
+ *
+ * This helper is currently called by:
+ *  - line_update_console_title() - run when console window's title is refreshed
+ *  - line_cmd_info() - run on 'info' command
+ *  - line_build_prompt() - run at each prompt rendering (selected file)
+ */
+static const char *line_path_basename(const char *szPath)
+{
+    const char *p;
+    const char *pLast;
+
+    // No LOG_TRACE - R22: used inlined by parent callers
+    
+    /* -- [LINE]87. Log an error in case of NULL parameter or empty string -- */
+    if (szPath == NULL || szPath[0] == '\0')
+    {
+        LOG_ERROR("NULL parameter or empty string");
+        return szPath;
+    }
+
+    /* -- [LINE]88. Keep last part of the path (after last '\' or '/') -- */
+    pLast = szPath;
+    for (p = szPath; *p != '\0'; p++)
+    {
+        if (*p == '/' || *p == '\\')
+        {
+            pLast = p + 1;
+        }
+    }
+    return pLast;
+}
+
+/*
+ * line_truncate_path_for_title() - Shorten a path so it fits in a fixed
+ * title buffer, keeping its tail (most discriminating part) visible.
+ *
+ * NOTE: truncates from the LEFT ("...\<tail>") rather than the right -
+ * the deepest directory/file name is more useful than the common prefix
+ * when the string is squeezed into a console/window title bar.
+ *
+ * Parameters:
+ *   szPath   [IN]  : path to shorten (may be longer than uiMaxLen)
+ *   szOut    [OUT] : buffer receiving the shortened, NUL-terminated path
+ *   uiMaxLen [IN]  : size of szOut in bytes, including the NUL terminator
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_update_console_title() - shortens szCwd before it is
+ *    formatted into the fixed-size console title buffer
+ */
+static st_error_t line_truncate_path_for_title(const char *szPath,
+                                                char       *szOut,
+                                                size_t      uiMaxLen)
+{
+    static const char szEllipsis[] = "...";
+    size_t             uiLen;
+    size_t             uiTailLen;
+
+    // No LOG_TRACE - R22: used inline by parent callers
+    
+    /* -- [LINE]93. Log an error on NULL parameter or null length -- */
+    if (szPath == NULL || szOut == NULL || uiMaxLen == 0)
+    {
+        LOG_ERROR("NULL parameter: szPath=%p szOut=%p",
+                        (void *)szPath, (void *)szOut);
+        return ST_ERROR;
+    }
+
+    uiLen = strlen(szPath);
+
+    /* -- [LINE]89. Keep shorter text unchanged -- */
+    if (uiLen < uiMaxLen)
+    {
+        strcpy(szOut, szPath);
+        return ST_NO_ERROR;
+    }
+
+    /* -- [LINE]90. Suppress ellipsis when output string is requested too short  -- */
+    if (uiMaxLen <= sizeof(szEllipsis))
+    {
+        strncpy(szOut, szPath + uiLen - (uiMaxLen - 1), uiMaxLen - 1);
+        szOut[uiMaxLen - 1] = '\0';
+        return ST_NO_ERROR;
+    }
+
+    /* -- [LINE]91. Keep the tail of the path, prefixed with "..." -- */
+    uiTailLen = uiMaxLen - 1 - (sizeof(szEllipsis) - 1);
+    strcpy(szOut, szEllipsis);
+    strcpy(szOut + (sizeof(szEllipsis) - 1), szPath + uiLen - uiTailLen);
+
+    return ST_NO_ERROR;
+}
 
 /* ------------------------------------------------------------------
  * Console title update (P8)
@@ -113,42 +370,44 @@ st_error_t line_update_console_title()
 {
     char        szTitle[256];
     char        szSel[ST_MAX_PATH];
+    char        szCwdShort[128];
+    char        szSelShort[64];
     const char *pBase;
-    const char *pCwd;
-    int         iRet;
 
-    /* -- 1. Check if console line is initialized - return if not */
+    LOG_TRACE("Time to update console title...");
+
+    /* -- [LINE]85. Return an error if called line is not running -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
-    
-    pCwd      = g_line_ptCtx.szCwd;
+
+    line_truncate_path_for_title(g_line_ptCtx.szCwd, szCwdShort,
+                    sizeof(szCwdShort));
     szSel[0]  = '\0';
 
     line_get_selected(szSel, sizeof(szSel));
-    
+
     if (szSel[0] != '\0')
     {
+        /* -- [LINE]86. Console title is APP VERSION | cwd | [[sel:basename][T]] -- */
         pBase = line_path_basename(szSel);
-        iRet = snprintf(szTitle, sizeof(szTitle),
+        line_truncate_path_for_title(pBase ? pBase : szSel, szSelShort,
+                        sizeof(szSelShort));
+        snprintf(szTitle, sizeof(szTitle),
                         "%s %s | %s | sel: %s%s",
-                        ST_APP_NAME, ST_APP_VERSION, pCwd,
-                        pBase ? pBase : szSel,
+                        ST_APP_NAME, ST_APP_VERSION, szCwdShort,
+                        szSelShort,
                         trace_is_open() ? " | [T]" : "");
     }
     else
     {
-        iRet = snprintf(szTitle, sizeof(szTitle),
+        /* -- [LINE]92. Console title is APP VERSION | cwd | [[T]] -- */
+        snprintf(szTitle, sizeof(szTitle),
                         "%s %s | %s%s",
-                        ST_APP_NAME, ST_APP_VERSION, pCwd,
+                        ST_APP_NAME, ST_APP_VERSION, szCwdShort,
                         trace_is_open() ? " | [T]" : "");
-    }
-
-    if (iRet < 0)
-    {
-        return ST_ERROR; /* snprintf error */
     }
 
 #ifdef ST_PLATFORM_WINDOWS
@@ -164,9 +423,6 @@ st_error_t line_update_console_title()
 /* ------------------------------------------------------------------
  * Module-level state
  * ------------------------------------------------------------------ */
-
-
-/* BUG-09: dir navigation history persisted across dir command sessions */
 static char g_line_aDirNavHist[DIR_NAV_HIST_MAX][ST_MAX_PATH];
 static int  g_line_iDirNavHistHead  = -1;
 static int  g_line_iDirNavHistCount = 0;
@@ -174,8 +430,6 @@ static int  g_line_iDirNavHistCount = 0;
 /* ------------------------------------------------------------------
  * History ring buffer
  * ------------------------------------------------------------------ */
-
-
 /* Map virtual index (0=oldest, count-1=newest) to physical slot. */
 static int line_hist_phys(int iVirt)
 {
@@ -267,23 +521,41 @@ static const cmd_entry_t g_line_aCmds[] =
  * Internal: string helpers
  * ------------------------------------------------------------------ */
 
+/*
+ * line_trim() - Strip leading and trailing whitespace from a string,
+ * in place.
+ *
+ * Parameters:
+ *   szStr [IN/OUT] : string to trim (untouched if NULL)
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ *  - line_parse_cmd() - trims the raw command buffer before tokenizing
+ */
 static void line_trim(char *szStr)
 {
     char  *pStart;
     char  *pEnd;
     size_t uiLen;
 
+    // No LOG_TRACE - R22: used inline by parent callers
+
+    /* -- [LINE]94. Do nothing on a NULL string -- */
     if (szStr == NULL)
     {
         return;
     }
 
+    /* -- [LINE]95. Skip leading whitespace -- */
     pStart = szStr;
     while (*pStart != '\0' && isspace((unsigned char)*pStart))
     {
         pStart++;
     }
 
+    /* -- [LINE]96. All-whitespace input: result is an empty string -- */
     uiLen = strlen(pStart);
     if (uiLen == 0)
     {
@@ -291,6 +563,7 @@ static void line_trim(char *szStr)
         return;
     }
 
+    /* -- [LINE]97. Cut trailing whitespace -- */
     pEnd = pStart + uiLen - 1;
     while (pEnd > pStart && isspace((unsigned char)*pEnd))
     {
@@ -298,45 +571,38 @@ static void line_trim(char *szStr)
     }
     *(pEnd + 1) = '\0';
 
+    /* -- [LINE]98. Shift the trimmed text to the buffer start -- */
     if (pStart != szStr)
     {
         memmove(szStr, pStart, (size_t)(pEnd - pStart + 2));
     }
 }
 
-/* line_path_basename() - pointer to last path component. */
-static const char *line_path_basename(const char *szPath)
-{
-    const char *p;
-    const char *pLast;
-
-    if (szPath == NULL || szPath[0] == '\0')
-    {
-        return szPath;
-    }
-
-    pLast = szPath;
-    for (p = szPath; *p != '\0'; p++)
-    {
-        if (*p == '/' || *p == '\\')
-        {
-            pLast = p + 1;
-        }
-    }
-    return pLast;
-}
 
 /* ------------------------------------------------------------------
  * Internal: command tokenizer (backslash-escape aware)
  * ------------------------------------------------------------------ */
 
-/* Split szArgBuf in place on unescaped whitespace.  Recognized escape
- * sequences (\<space>, \(, \)) are collapsed: the backslash is removed and
- * the next char is kept literally.  Other backslash combos are left as-is.
+/*
+ * line_next_token_unescape() - Split *ppPtr in place on unescaped
+ * whitespace and return the next token.
  *
- * *ppPtr must initially point to the start of the buffer.  Each call
- * advances it past the found token (and its terminating NUL/space).
- * Returns NULL when no more tokens remain. */
+ * NOTE: recognized escape sequences (\<space>, \(, \)) are collapsed -
+ * the backslash is removed and the next char is kept literally. Other
+ * backslash combos are left as-is (BUG-03: lets a filename containing a
+ * space round-trip through TAB completion and the command line).
+ *
+ * Parameters:
+ *   ppPtr [IN/OUT] : must initially point to the start of the buffer;
+ *                    each call advances it past the found token (and
+ *                    its terminating NUL/space)
+ *
+ * Returns:
+ *   char* - the start of the next token, or NULL when none remain
+ *
+ * This helper is currently called by:
+ *  - line_parse_cmd() - splits the trimmed command line into argv[]
+ */
 static char *line_next_token_unescape(char **ppPtr)
 {
     char *pRead;
@@ -344,11 +610,15 @@ static char *line_next_token_unescape(char **ppPtr)
     char *pStart;
     char  cNext;
 
+    // No LOG_TRACE - R22: used inline by parent callers
+
     pRead = *ppPtr;
 
+    /* -- [LINE]99. Skip leading whitespace -- */
     while (*pRead == ' ' || *pRead == '\t')
         pRead++;
 
+    /* -- [LINE]100. End of buffer: no more tokens -- */
     if (*pRead == '\0')
     {
         *ppPtr = pRead;
@@ -360,6 +630,7 @@ static char *line_next_token_unescape(char **ppPtr)
 
     while (*pRead != '\0')
     {
+        /* -- [LINE]101. Escaped space/tab/paren: copy the char literally -- */
         if (*pRead == '\\')
         {
             cNext = *(pRead + 1);
@@ -371,6 +642,7 @@ static char *line_next_token_unescape(char **ppPtr)
                 continue;
             }
         }
+        /* -- [LINE]102. Unescaped whitespace ends the token -- */
         if (*pRead == ' ' || *pRead == '\t')
         {
             *pWrite = '\0';
@@ -380,6 +652,7 @@ static char *line_next_token_unescape(char **ppPtr)
         *pWrite++ = *pRead++;
     }
 
+    /* -- [LINE]103. Token ran to end of buffer: terminate it here -- */
     if (*pRead == '\0')
         *pWrite = '\0';
 
@@ -391,6 +664,23 @@ static char *line_next_token_unescape(char **ppPtr)
  * Internal: command parser
  * ------------------------------------------------------------------ */
 
+/*
+ * line_parse_cmd() - Trim, tokenize and identify a raw command line.
+ *
+ * Parameters:
+ *   szInput  [IN]  : raw command line (unmodified; copied internally)
+ *   ptParsed [OUT] : filled with szRaw, argv[]/argc and the resolved
+ *                    eCmd (CMD_NONE on blank input, CMD_UNKNOWN if
+ *                    argv[0] matches no entry in g_line_aCmds[])
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_exec_script_line() - one line of a script/--script file
+ *  - line_run() - one line typed interactively
+ */
 static st_error_t line_parse_cmd(const char   *szInput,
                                   parsed_cmd_t *ptParsed)
 {
@@ -401,6 +691,9 @@ static st_error_t line_parse_cmd(const char   *szInput,
     size_t     uiIdx;
     st_bool_t  bFound;
 
+    LOG_TRACE("szInput='%s'", szInput);
+
+    /* -- [LINE]104. Reject NULL input or NULL output struct -- */
     if (szInput == NULL || ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter: szInput=%p ptParsed=%p",
@@ -408,9 +701,11 @@ static st_error_t line_parse_cmd(const char   *szInput,
         return ST_ERROR;
     }
 
+    /* -- [LINE]105. Reset the output struct and default to CMD_UNKNOWN -- */
     memset(ptParsed, 0, sizeof(parsed_cmd_t));
     ptParsed->eCmd = CMD_UNKNOWN;
 
+    /* -- [LINE]106. Copy the raw line, then a trimmed working copy -- */
     strncpy(ptParsed->szRaw, szInput, ST_MAX_CMD - 1);
     ptParsed->szRaw[ST_MAX_CMD - 1] = '\0';
 
@@ -418,12 +713,14 @@ static st_error_t line_parse_cmd(const char   *szInput,
     ptParsed->szArgBuf[ST_MAX_CMD - 1] = '\0';
     line_trim(ptParsed->szArgBuf);
 
+    /* -- [LINE]107. Blank line (after trim): CMD_NONE, no tokens -- */
     if (ptParsed->szArgBuf[0] == '\0')
     {
         ptParsed->eCmd = CMD_NONE;
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]108. Tokenize the trimmed line into argv[]/argc -- */
     iArgIdx  = 0;
     pSaveptr = ptParsed->szArgBuf;
 
@@ -437,12 +734,14 @@ static st_error_t line_parse_cmd(const char   *szInput,
     }
     ptParsed->iArgc = iArgIdx;
 
+    /* -- [LINE]109. No token produced: CMD_NONE -- */
     if (iArgIdx == 0)
     {
         ptParsed->eCmd = CMD_NONE;
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]110. Match argv[0] against the full/short command table -- */
     uiCmdCount = ST_ARRAY_SIZE(g_line_aCmds);
     bFound     = ST_FALSE;
 
@@ -460,6 +759,7 @@ static st_error_t line_parse_cmd(const char   *szInput,
         }
     }
 
+    /* -- [LINE]111. No match: leave eCmd as CMD_UNKNOWN -- */
     if (bFound == ST_FALSE)
     {
         ptParsed->eCmd = CMD_UNKNOWN;
@@ -498,23 +798,25 @@ static st_error_t line_history_default_path(char *szOut, size_t uiMax)
  * Public history API
  * ------------------------------------------------------------------ */
 
-st_error_t line_history_add(const char *szCmd)
+static st_error_t line_history_add(const char *szCmd)
 {
     int    iLastPhys;
     size_t uiCmdLen;
 
+    /* -- [LINE]25. Reject a NULL command string -- */
     if (szCmd == NULL)
     {
         return ST_ERROR;
     }
 
+    /* -- [LINE]26. Empty command string is silently ignored -- */
     uiCmdLen = strlen(szCmd);
     if (uiCmdLen == 0)
     {
         return ST_NO_ERROR;
     }
 
-    /* Skip duplicate of most recent entry */
+    /* -- [LINE]27. Duplicate of the most recent entry is ignored -- */
     if (g_line_ptCtx.iHistCount > 0)
     {
         iLastPhys = line_hist_phys(g_line_ptCtx.iHistCount - 1);
@@ -524,6 +826,7 @@ st_error_t line_history_add(const char *szCmd)
         }
     }
 
+    /* -- [LINE]28. Store entry, advance ring head, cap count at LINE_HISTORY_MAX -- */
     strncpy(g_line_ptCtx.aHistory[g_line_ptCtx.iHistHead], szCmd, ST_MAX_CMD - 1);
     g_line_ptCtx.aHistory[g_line_ptCtx.iHistHead][ST_MAX_CMD - 1] = '\0';
 
@@ -536,24 +839,27 @@ st_error_t line_history_add(const char *szCmd)
     return ST_NO_ERROR;
 }
 
-int line_history_count(void)
+static int line_history_count(void)
 {
     return g_line_ptCtx.iHistCount;
 }
 
-st_error_t line_history_get(int iVirtIdx, char *szBuf, size_t uiLen)
+static st_error_t line_history_get(int iVirtIdx, char *szBuf, size_t uiLen)
 {
     int iPhys;
 
+    /* -- [LINE]29. Reject a NULL/zero-length output buffer -- */
     if (szBuf == NULL || uiLen == 0)
     {
         return ST_ERROR;
     }
+    /* -- [LINE]30. Reject a virtual index outside [0, count) -- */
     if (iVirtIdx < 0 || iVirtIdx >= g_line_ptCtx.iHistCount)
     {
         return ST_ERROR;
     }
 
+    /* -- [LINE]31. Translate virtual index to physical ring slot and copy -- */
     iPhys = line_hist_phys(iVirtIdx);
     strncpy(szBuf, g_line_ptCtx.aHistory[iPhys], uiLen - 1);
     szBuf[uiLen - 1] = '\0';
@@ -561,13 +867,7 @@ st_error_t line_history_get(int iVirtIdx, char *szBuf, size_t uiLen)
     return ST_NO_ERROR;
 }
 
-void line_history_clear(void)
-{
-    g_line_ptCtx.iHistCount = 0;
-    g_line_ptCtx.iHistHead  = 0;
-}
-
-st_error_t line_history_save(const char *szPath)
+static st_error_t line_history_save(const char *szPath)
 {
     char   szDefaultPath[ST_MAX_PATH];
     FILE  *pFile;
@@ -592,6 +892,7 @@ st_error_t line_history_save(const char *szPath)
         return ST_ERROR;
     }
 
+    /* -- [LINE]33. Write every entry to file in virtual (oldest-first) order -- */
     for (iVirt = 0; iVirt < g_line_ptCtx.iHistCount; iVirt++)
     {
         iPhys = line_hist_phys(iVirt);
@@ -604,7 +905,7 @@ st_error_t line_history_save(const char *szPath)
     return ST_NO_ERROR;
 }
 
-st_error_t line_history_load(const char *szPath)
+static st_error_t line_history_load(const char *szPath)
 {
     char   szDefaultPath[ST_MAX_PATH];
     char   szLine[ST_MAX_CMD];
@@ -623,6 +924,7 @@ st_error_t line_history_load(const char *szPath)
         szPath = szDefaultPath;
     }
 
+    /* -- [LINE]35. Missing file is acceptable (first run), not an error -- */
     pFile = fopen(szPath, "r");
     if (pFile == NULL)
     {
@@ -630,6 +932,7 @@ st_error_t line_history_load(const char *szPath)
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]34. Read lines, skip blank/comment ones, feed the rest to history_add -- */
     while (fgets(szLine, sizeof(szLine), pFile) != NULL)
     {
         /* Strip trailing CR/LF */
@@ -656,7 +959,7 @@ st_error_t line_history_load(const char *szPath)
  * Public completion query API
  * ------------------------------------------------------------------ */
 
-int line_complete_cmd_query(const char *szPrefix,
+static int line_complete_cmd_query(const char *szPrefix,
                              char       (*aOut)[ST_MAX_PATH],
                              int         iMaxOut)
 {
@@ -665,6 +968,7 @@ int line_complete_cmd_query(const char *szPrefix,
     size_t uiPrefixLen;
     int    iCount;
 
+    /* -- [LINE]36. Reject NULL prefix/output array or a non-positive max -- */
     if (szPrefix == NULL || aOut == NULL || iMaxOut <= 0)
     {
         return -1;
@@ -674,6 +978,7 @@ int line_complete_cmd_query(const char *szPrefix,
     uiPrefixLen = strlen(szPrefix);
     iCount      = 0;
 
+    /* -- [LINE]37. Scan the command table, match on full name or shortcut -- */
     for (uiIdx = 0; uiIdx < uiCmdCount && iCount < iMaxOut; uiIdx++)
     {
         const cmd_entry_t *ptE = &g_line_aCmds[uiIdx];
@@ -693,11 +998,16 @@ int line_complete_cmd_query(const char *szPrefix,
 }
 
 /* line_split_path() - split a partial path into dir and name prefix.
- * If no separator, szDir = "." and szName = szPath. */
+ * If no separator, szDir = "." and szName = szPath.
+ * This helper is currently called by:
+ * - line_complete_path_query() ([LINE]42) - tested indirectly whenever
+ *   path completion is exercised (both branches: with and without a
+ *   directory separator in the typed prefix). */
 static void line_split_path(const char *szPath,
                               char       *szDir,  size_t uiDirMax,
                               char       *szName, size_t uiNameMax)
 {
+    /* -- [LINE]38. Split "dir/name" prefix; no separator falls back to dir="." -- */
     const char *p;
     const char *pLastSep;
     size_t      uiDirLen;
@@ -735,11 +1045,15 @@ static void line_split_path(const char *szPath,
 
 /* Unescape a path token: "foo\ bar" → "foo bar", "foo\(bar\)" → "foo(bar)".
  * Recognised sequences: \<space>, \(, \).  Other backslash combos pass through
- * unchanged (e.g. directory separators on Windows are left untouched). */
+ * unchanged (e.g. directory separators on Windows are left untouched).
+ * This helper is currently called by:
+ * - line_complete_path_query() ([LINE]42) - tested indirectly via the
+ *   BUG-03 regression fixture (a real file with a space in its name). */
 static void line_unescape_path(const char *szSrc,
                                 char       *szDst,
                                 size_t      uiDst)
 {
+    /* -- [LINE]39. Recognise \<space>/\(/\); other backslashes pass through -- */
     size_t      uiOut = 0;
     const char *p     = szSrc;
     char        c;
@@ -762,11 +1076,15 @@ static void line_unescape_path(const char *szSrc,
 }
 
 /* Escape a path candidate for shell-style insertion into the command buffer.
- * Characters escaped: space, (, ).                                            */
+ * Characters escaped: space, (, ).
+ * This helper is currently called by:
+ * - line_complete_path_query() ([LINE]42) - tested indirectly via the
+ *   BUG-03 regression fixture (a real file with a space in its name). */
 static void line_escape_path(const char *szSrc,
                                char       *szDst,
                                size_t      uiDst)
 {
+    /* -- [LINE]40. Escape space, '(' and ')' with a leading backslash -- */
     size_t      uiOut = 0;
     const char *p     = szSrc;
 
@@ -781,7 +1099,7 @@ static void line_escape_path(const char *szSrc,
     szDst[uiOut] = '\0';
 }
 
-int line_complete_path_query(const char *szPrefix,
+static int line_complete_path_query(const char *szPrefix,
                               const char *szCwd,
                               char       (*aOut)[ST_MAX_PATH],
                               int         iMaxOut)
@@ -801,11 +1119,13 @@ int line_complete_path_query(const char *szPrefix,
 
     ST_UNUSED(szCwd);
 
+    /* -- [LINE]41. Reject NULL prefix/output array or a non-positive max -- */
     if (szPrefix == NULL || aOut == NULL || iMaxOut <= 0)
     {
         return -1;
     }
 
+    /* -- [LINE]42. Unescape prefix, split dir/name, open the scan directory -- */
     /* Unescape the incoming prefix so filesystem comparisons work with
      * actual filenames (e.g. "My\ File" → "My File"). */
     line_unescape_path(szPrefix, szUnescapedPfx, sizeof(szUnescapedPfx));
@@ -817,6 +1137,7 @@ int line_complete_path_query(const char *szPrefix,
     strncpy(szScanDir, szDir, sizeof(szScanDir) - 1);
     szScanDir[sizeof(szScanDir) - 1] = '\0';
 
+    /* -- [LINE]43. Non-existent scan directory yields 0 candidates, no crash -- */
     pDir = opendir(szScanDir);
     if (pDir == NULL)
     {
@@ -826,6 +1147,7 @@ int line_complete_path_query(const char *szPrefix,
     uiPrefixLen = strlen(szNamePfx);
     iCount      = 0;
 
+    /* -- [LINE]44. Filter entries by name prefix, skip ./.., mark dirs with trailing '/' -- */
     while ((pEntry = readdir(pDir)) != NULL && iCount < iMaxOut)
     {
         if (strcmp(pEntry->d_name, ".") == 0 ||
@@ -894,13 +1216,15 @@ int line_complete_path_query(const char *szPrefix,
  * Public colour API
  * ------------------------------------------------------------------ */
 
-void line_set_colors(st_bool_t bColors)
+static void line_set_colors(st_bool_t bColors)
 {
+    /* -- [LINE]45. Store the ANSI color-output flag -- */
     g_line_ptCtx.bColors = bColors;
 }
 
-st_bool_t line_get_colors(void)
+static st_bool_t line_get_colors(void)
 {
+    /* -- [LINE]46. Return the current ANSI color-output flag -- */
     return g_line_ptCtx.bColors;
 }
 
@@ -910,7 +1234,7 @@ st_bool_t line_get_colors(void)
 
 st_error_t line_set_selected(const char     *szPath)
 {
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]47. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
@@ -922,6 +1246,7 @@ st_error_t line_set_selected(const char     *szPath)
         platform_mutex_lock(g_line_ptCtx.ptSelectedMutex);
     }
 
+    /* -- [LINE]48. Mutex-protected set: NULL clears, else copies (bounded) -- */
     if (szPath == NULL)
     {
         g_line_ptCtx.szSelected[0] = '\0';
@@ -943,13 +1268,14 @@ st_error_t line_set_selected(const char     *szPath)
 st_error_t line_get_selected(char                 *szBuf,
                              size_t                uiLen)
 {
+    /* -- [LINE]49. Reject a NULL/zero-length output buffer -- */
     if (szBuf == NULL || uiLen == 0)
     {
         LOG_ERROR("NULL parameter or uiLen==0");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]50. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
@@ -962,6 +1288,7 @@ st_error_t line_get_selected(char                 *szBuf,
             (st_mutex_t *)g_line_ptCtx.ptSelectedMutex);
     }
 
+    /* -- [LINE]51. Mutex-protected read: copy szSelected into caller buffer -- */
     strncpy(szBuf, g_line_ptCtx.szSelected, uiLen - 1);
     szBuf[uiLen - 1] = '\0';
 
@@ -978,6 +1305,20 @@ st_error_t line_get_selected(char                 *szBuf,
  * Command handlers
  * ------------------------------------------------------------------ */
 
+/*
+ * line_cmd_help() - Handler for the 'help' command: print the command
+ * table and the key shortcut summary.
+ *
+ * Parameters:
+ *   ptParsed [IN] : parsed command (argv[0] == "help"/"h")
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_dispatch() - "help"/"h" command
+ */
 static st_error_t line_cmd_help(const parsed_cmd_t *ptParsed)
 {
     size_t uiCmdCount;
@@ -985,24 +1326,27 @@ static st_error_t line_cmd_help(const parsed_cmd_t *ptParsed)
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]112. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]113. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]114. Extra arguments are warned about, not fatal -- */
     if (ptParsed->iArgc > 1)
     {
         line_print_warning("help: ignoring extra arguments");
     }
 
+    /* -- [LINE]115. Print the banner and one row per registered command -- */
     uiCmdCount = ST_ARRAY_SIZE(g_line_aCmds);
 
     printf("\n");
@@ -1040,28 +1384,45 @@ static st_error_t line_cmd_help(const parsed_cmd_t *ptParsed)
     return ST_NO_ERROR;
 }
 
+/*
+ * line_cmd_quit() - Handler for the 'quit' command: request shutdown of
+ * the console loop.
+ *
+ * Parameters:
+ *   ptParsed [IN] : parsed command (argv[0] == "quit"/"q")
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_dispatch() - "quit"/"q" command
+ */
 static st_error_t line_cmd_quit(const parsed_cmd_t *ptParsed)
 {
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]116. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]117. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]118. Extra arguments are warned about, not fatal -- */
     if (ptParsed->iArgc > 1)
     {
         line_print_warning("quit: ignoring extra arguments");
     }
 
+    /* -- [LINE]119. Print farewell and request the console loop to stop -- */
     line_print_msg("Goodbye. The Atari ST lives on...");
     g_line_ptCtx.bRunning = ST_FALSE;
 
@@ -1407,45 +1768,48 @@ static st_error_t line_cmd_colors(const parsed_cmd_t *ptParsed)
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]65. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]66. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]67. No argument: toggle the current state -- */
     if (ptParsed->iArgc == 1)
     {
         /* Toggle */
-        g_line_ptCtx.bColors = (g_line_ptCtx.bColors == ST_TRUE)
-                         ? ST_FALSE : ST_TRUE;
+        line_set_colors(line_get_colors() == ST_TRUE ? ST_FALSE : ST_TRUE);
         line_print_msg("Colors: %s",
-                       g_line_ptCtx.bColors == ST_TRUE ? "ON" : "OFF");
+                       line_get_colors() == ST_TRUE ? "ON" : "OFF");
         return ST_NO_ERROR;
     }
 
     szArg = ptParsed->aszArgv[1];
 
+    /* -- [LINE]68. Extra arguments beyond the first are warned about, not fatal -- */
     if (ptParsed->iArgc > 2)
     {
         line_print_warning(
             "colors: ignoring extra arguments after '%s'", szArg);
     }
 
+    /* -- [LINE]69. 'colors on'/'colors off' force the state; unknown arg only warns -- */
     if (strcmp(szArg, "on") == 0)
     {
-        g_line_ptCtx.bColors = ST_TRUE;
+        line_set_colors(ST_TRUE);
         line_print_msg("Colors: ON");
     }
     else if (strcmp(szArg, "off") == 0)
     {
-        g_line_ptCtx.bColors = ST_FALSE;
+        line_set_colors(ST_FALSE);
         line_print_msg("Colors: OFF");
     }
     else
@@ -1744,36 +2108,54 @@ static st_error_t line_cmd_edit(const parsed_cmd_t *ptParsed)
     return ST_NO_ERROR;
 }
 
+/*
+ * line_cmd_where() - Handler for the 'where' command: print the working
+ * directory and the currently selected path.
+ *
+ * Parameters:
+ *   ptParsed [IN] : parsed command (argv[0] == "where"/"w")
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_dispatch() - "where"/"w" command
+ */
 static st_error_t line_cmd_where(const parsed_cmd_t *ptParsed)
 {
     char szSel[ST_MAX_PATH];
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]120. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]121. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]122. Extra arguments are warned about, not fatal -- */
     if (ptParsed->iArgc > 1)
     {
         line_print_warning("where: ignoring extra arguments");
     }
 
+    /* -- [LINE]123. Print the working directory -- */
     line_print_msg("Working directory : %s%s%s",
                    c_cyan(), g_line_ptCtx.szCwd, c_reset());
 
     szSel[0] = '\0';
     line_get_selected(szSel, sizeof(szSel));
 
+    /* -- [LINE]124. Print the selected path, or '(none)' if empty -- */
     if (szSel[0] != '\0')
     {
         line_print_msg("Selected          : %s%s%s",
@@ -1789,25 +2171,42 @@ static st_error_t line_cmd_where(const parsed_cmd_t *ptParsed)
     return ST_NO_ERROR;
 }
 
+/*
+ * line_cmd_info() - Handler for the 'info' command: print the
+ * application status dashboard (cwd, selection, trace, colors, history,
+ * mounted disk, loaded binary).
+ *
+ * Parameters:
+ *   ptParsed [IN] : parsed command (argv[0] == "info"/"n")
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - NULL parameter
+ *
+ * This helper is currently called by:
+ *  - line_dispatch() - "info"/"n" command
+ */
 static st_error_t line_cmd_info(const parsed_cmd_t *ptParsed)
 {
     char szSel[ST_MAX_PATH];
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]125. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]126. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]127. Extra arguments are warned about, not fatal -- */
     if (ptParsed->iArgc > 1)
     {
         line_print_warning("info: ignoring extra arguments");
@@ -1823,6 +2222,7 @@ static st_error_t line_cmd_info(const parsed_cmd_t *ptParsed)
     line_print_msg("Working dir  : %s%s%s",
                    c_cyan(), g_line_ptCtx.szCwd, c_reset());
 
+    /* -- [LINE]128. Print the selected path, or '(none)' if empty -- */
     if (szSel[0] != '\0')
     {
         line_print_msg("Selected     : %s%s%s",
@@ -1834,6 +2234,7 @@ static st_error_t line_cmd_info(const parsed_cmd_t *ptParsed)
                        c_gray(), c_reset());
     }
 
+    /* -- [LINE]129. Print trace/colors/history status lines -- */
     line_print_msg("Trace        : %s%s%s%s",
                    trace_is_open() ? c_green() : c_gray(),
                    trace_is_open() ? "open" : "closed",
@@ -1851,6 +2252,7 @@ static st_error_t line_cmd_info(const parsed_cmd_t *ptParsed)
     /* Stubs — future UCs */
     line_print_msg("Disk mounted : %s(none)%s", c_gray(), c_reset());
 
+    /* -- [LINE]130. Print the loaded-binary status line -- */
     {
         const load_context_t *ptLoadCtx = load_get_context();
         if (ptLoadCtx->bLoaded)
@@ -1902,13 +2304,14 @@ static st_error_t line_cmd_history(const parsed_cmd_t *ptParsed)
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]72. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]73. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
@@ -1918,6 +2321,7 @@ static st_error_t line_cmd_history(const parsed_cmd_t *ptParsed)
     iCount = line_history_count();
     iN     = 10; /* default: last 10 entries */
 
+    /* -- [LINE]74. Invalid count argument warns and returns without listing -- */
     if (ptParsed->iArgc > 1)
     {
         iN = atoi(ptParsed->aszArgv[1]);
@@ -1934,6 +2338,7 @@ static st_error_t line_cmd_history(const parsed_cmd_t *ptParsed)
         line_print_warning("history: ignoring extra arguments");
     }
 
+    /* -- [LINE]75. Empty history prints a placeholder instead of a list -- */
     if (iCount == 0)
     {
         line_print_msg("(no history)");
@@ -1947,12 +2352,13 @@ static st_error_t line_cmd_history(const parsed_cmd_t *ptParsed)
 
     iStart = iCount - iN;
 
+    /* -- [LINE]76. Clamp count to available entries, list virtual index range -- */
     for (iVirt = iStart; iVirt < iCount; iVirt++)
     {
         if (line_history_get(iVirt, szEntry, sizeof(szEntry))
                 == ST_NO_ERROR)
         {
-            printf("  %s%3d%s  %s\n",
+            line_print_msg("  %s%3d%s  %s",
                    c_gray(), iVirt + 1, c_reset(), szEntry);
         }
     }
@@ -2894,9 +3300,9 @@ static const cmd_handler_fn g_line_aHandlers[CMD_COUNT] =
     /* CMD_SCRIPT     */ line_cmd_script,
 };
 
-/* -- [LINE]23. line_reap_closed_views: detect self-closed view windows and finish their teardown -- */
 static void line_reap_closed_views(void)
 {
+    /* -- [LINE]23. Detect self-closed view windows and finish their teardown -- */
     st_bool_t bOpen;
 
     if (g_line_ptCtx.ptDirView != NULL)
@@ -2949,6 +3355,22 @@ static void line_reap_closed_views(void)
     exec_reap_if_closed();
 }
 
+/*
+ * line_dispatch() - Reap self-closed views, then route a parsed command
+ * to its handler in g_line_aHandlers[].
+ *
+ * Parameters:
+ *   ptParsed [IN] : parsed command (eCmd/argv[]/argc)
+ *
+ * Returns:
+ *   ST_NO_ERROR - CMD_NONE, CMD_UNKNOWN, or the handler's own result
+ *   ST_ERROR    - NULL parameter, not initialized, or internal
+ *                 inconsistency (out-of-range id / NULL handler slot)
+ *
+ * This helper is currently called by:
+ *  - line_exec_script_line() - one line of a script/--script file
+ *  - line_run() - one line typed interactively
+ */
 static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
 {
     cmd_handler_fn pfnHandler;
@@ -2956,13 +3378,14 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]131. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]132. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
@@ -2972,11 +3395,13 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
     /* -- [LINE]24. Reap any view whose window self-closed since the last command -- */
     line_reap_closed_views();
 
+    /* -- [LINE]133. CMD_NONE (blank input): silently do nothing -- */
     if (ptParsed->eCmd == CMD_NONE)
     {
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]134. CMD_UNKNOWN: warn and log, do not treat as fatal -- */
     if (ptParsed->eCmd == CMD_UNKNOWN)
     {
         line_print_warning(
@@ -2987,6 +3412,7 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]135. Reject a command id outside g_line_aHandlers[] bounds -- */
     if ((int)ptParsed->eCmd <= 0
     ||  (int)ptParsed->eCmd >= (int)CMD_COUNT)
     {
@@ -2995,7 +3421,9 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
         return ST_ERROR;
     }
 
+    /* -- [LINE]136. Look up the handler for this command id -- */
     pfnHandler = g_line_aHandlers[(int)ptParsed->eCmd];
+    /* -- [LINE]137. Reject a command id with no registered handler -- */
     if (pfnHandler == NULL)
     {
         LOG_ERROR("NULL handler for command id %d",
@@ -3003,6 +3431,7 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
         return ST_ERROR;
     }
 
+    /* -- [LINE]138. Call the handler and propagate/report its result -- */
     eResult = pfnHandler(ptParsed);
     if (eResult != ST_NO_ERROR)
     {
@@ -3022,6 +3451,17 @@ static st_error_t line_dispatch(const parsed_cmd_t *ptParsed)
  *
  * Format: ST4Ever [T][basename]>
  * [T] shown when trace is open; [basename] when a file is selected.
+ *
+ * Parameters:
+ *   szOut [OUT] : buffer receiving the NUL-terminated prompt
+ *   uiMax [IN]  : size of szOut in bytes
+ *
+ * Returns:
+ *   Void
+ *
+ * This helper is currently called by:
+ *  - line_redraw() - run at each line redrawing, e.g. ghost text
+ *  - line_read_rich() - run at each prompt rendering (raw terminal loop)
  */
 static void line_build_prompt(char                 *szOut,
                                size_t                uiMax)
@@ -3031,24 +3471,25 @@ static void line_build_prompt(char                 *szOut,
     size_t     uiPos;
     int        iRet;
 
+    /* -- [LINE]139. Reject a NULL/zero-length output buffer -- */
     if (szOut == NULL || uiMax == 0)
     {
         return;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]140. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return;
     }
 
-    /* Base: coloured app name */
+    /* -- [LINE]141. Base: coloured app name -- */
     iRet = snprintf(szOut, uiMax, "%s%s%s%s",
                     c_bold(), c_green(), ST_APP_NAME, c_reset());
     uiPos = (iRet > 0 && (size_t)iRet < uiMax) ? (size_t)iRet : uiMax - 1;
 
-    /* [T] indicator when trace is open */
+    /* -- [LINE]142. Append the [T] indicator when trace is open -- */
     if (trace_is_open() == ST_TRUE)
     {
         iRet = snprintf(szOut + uiPos, uiMax - uiPos,
@@ -3059,7 +3500,7 @@ static void line_build_prompt(char                 *szOut,
         }
     }
 
-    /* [basename] indicator when a file is selected */
+    /* -- [LINE]143. Append the [basename] indicator when a file is selected -- */
     szSel[0] = '\0';
     line_get_selected(szSel, sizeof(szSel));
     if (szSel[0] != '\0')
@@ -3077,7 +3518,7 @@ static void line_build_prompt(char                 *szOut,
         }
     }
 
-    /* Closing "> " */
+    /* -- [LINE]144. Append the closing "> " -- */
     snprintf(szOut + uiPos, uiMax - uiPos, "> ");
 }
 
@@ -3087,6 +3528,20 @@ static void line_build_prompt(char                 *szOut,
  *
  * Ghost text (szGhost) is shown in DIM colour at the cursor position
  * to preview a completion candidate.  Pass NULL for no ghost.
+ *
+ * Parameters:
+ *   szBuf    [IN] : line buffer content (not NUL-terminated assumption -
+ *                   uiLen is authoritative)
+ *   uiLen    [IN] : total length of szBuf
+ *   uiCursor [IN] : cursor position within szBuf
+ *   szGhost  [IN] : dim completion preview at cursor, or NULL for none
+ *
+ * Returns:
+ *   Void
+ *
+ * This helper is currently called by:
+ *  - line_read_rich() - run at each line redrawing, e.g. ghost text
+ *  - line_shortcut() - redraws the shortcut command before committing it
  */
 static void line_redraw( const char           *szBuf,
                          size_t                uiLen,
@@ -3097,25 +3552,24 @@ static void line_redraw( const char           *szBuf,
     size_t uiGhostLen;
     size_t uiMoveBack;
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]145. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return;
     }
 
+    /* -- [LINE]146. Erase the line and redraw the prompt + text before cursor -- */
     line_build_prompt(szPrompt, sizeof(szPrompt));
 
-    /* Erase line and redraw from column 0 */
     printf("\r\033[2K%s", szPrompt);
 
-    /* Chars before cursor */
     if (uiCursor > 0)
     {
         fwrite(szBuf, 1, uiCursor, stdout);
     }
 
-    /* Ghost text at cursor (dim) */
+    /* -- [LINE]147. Ghost text at cursor (dim), only when colors are on -- */
     uiGhostLen = 0;
     if (szGhost != NULL && szGhost[0] != '\0' && g_line_ptCtx.bColors)
     {
@@ -3123,13 +3577,12 @@ static void line_redraw( const char           *szBuf,
         printf("%s%s%s", c_dim(), szGhost, c_reset());
     }
 
-    /* Chars after cursor */
+    /* -- [LINE]148. Text after cursor, then reposition the cursor back -- */
     if (uiLen > uiCursor)
     {
         fwrite(szBuf + uiCursor, 1, uiLen - uiCursor, stdout);
     }
 
-    /* Reposition cursor: move left past (remaining buf + ghost) */
     uiMoveBack = (uiLen - uiCursor) + uiGhostLen;
     if (uiMoveBack > 0)
     {
@@ -3142,19 +3595,32 @@ static void line_redraw( const char           *szBuf,
 /*
  * line_shortcut() - Fill szBuf with a command name, redraw it as if
  * the user typed it, emit newline, and return ST_NO_ERROR to commit.
+ *
+ * Parameters:
+ *   szBuf [OUT] : line buffer to fill with szCmd (ST_MAX_CMD capacity)
+ *   szCmd [IN]  : command name to commit (e.g. "quit", "help")
+ *
+ * Returns:
+ *   ST_NO_ERROR
+ *   ST_ERROR - not initialized
+ *
+ * This helper is currently called by:
+ *  - line_read_rich() - CTRL+<key> shortcuts (quit/help/trace/dir/load/
+ *    edit/mount/where/execute)
  */
 static st_error_t line_shortcut(char                 *szBuf,
                                 const char           *szCmd)
 {
     size_t uiLen;
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]149. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]150. Fill the buffer, redraw it, commit with a newline -- */
     strncpy(szBuf, szCmd, ST_MAX_CMD - 1);
     szBuf[ST_MAX_CMD - 1] = '\0';
     uiLen = strlen(szBuf);
@@ -3665,7 +4131,7 @@ static st_error_t line_exec_script_line(char* szInput)
 	st_error_t    eResult;
     parsed_cmd_t  tParsed;
     
-	/* Strip trailing CR/LF */
+	/* -- [LINE]52. Strip trailing CR/LF -- */
 	uiLen = strlen(szInput);
 	while (uiLen > 0
 		   && (szInput[uiLen - 1] == '\n'
@@ -3674,19 +4140,20 @@ static st_error_t line_exec_script_line(char* szInput)
 		szInput[--uiLen] = '\0';
 	}
 
-	/* Skip comment lines and blank lines */
+	/* -- [LINE]53. Skip comment lines and blank lines -- */
 	if (szInput[0] == '#' || uiLen == 0)
 	{
 		return ST_NO_ERROR;
 	}
 
+	/* -- [LINE]54. Parse then dispatch; a parse failure is reported as ST_ERROR -- */
 	eResult = line_parse_cmd(szInput, &tParsed);
-	
-	if (eResult == ST_NO_ERROR) 
+
+	if (eResult == ST_NO_ERROR)
 	{
 		return line_dispatch(&tParsed);
 	}
-	else 
+	else
 	{
 		return ST_ERROR;
 	}
@@ -3700,20 +4167,21 @@ static st_error_t line_exec_script(const char     *szPath)
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "NULL");
 
+    /* -- [LINE]55. Reject a NULL/empty script path -- */
     if (szPath == NULL || szPath[0] == '\0')
     {
         LOG_ERROR("NULL/empty parameter");
         return ST_ERROR;
     }
 
-    /* -- Check if console line is initialized - return if not -- */
+    /* -- [LINE]56. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
-	/* -- Open file if no script line has been already read -- */
+	/* -- [LINE]57. Open the script file on first call; fopen failure -> ST_ERROR -- */
 	if (!g_line_ptCtx.pfScript && g_line_ptCtx.iScriptLine == 0)
 	{
 		g_line_ptCtx.pfScript = fopen(szPath, "r");
@@ -3727,6 +4195,7 @@ static st_error_t line_exec_script(const char     *szPath)
 
     LOG_INFO("running script '%s'", szPath);
 
+    /* -- [LINE]58. Full-run mode: dispatch every line until EOF or quit -- */
     if (!g_line_ptCtx.bDebugSteps)
 	{
 		/* Execute full script in one run */
@@ -3757,7 +4226,7 @@ static st_error_t line_exec_script(const char     *szPath)
 	}
 	else
 	{
-		/* Execute script line by line */
+		/* -- [LINE]59. Debug-step mode: dispatch exactly one line per call -- */
 		if (g_line_ptCtx.bRunning == ST_TRUE
 			   && fgets(szInput, sizeof(szInput), g_line_ptCtx.pfScript) != NULL)
 		{
@@ -3768,6 +4237,7 @@ static st_error_t line_exec_script(const char     *szPath)
 		}
 		else
 		{
+			/* -- [LINE]60. EOF in debug-step mode: close, reset, auto-disable bDebugSteps -- */
 			fclose(g_line_ptCtx.pfScript);
 			g_line_ptCtx.pfScript = NULL;
 			g_line_ptCtx.bDebugSteps = ST_FALSE;
@@ -3784,25 +4254,28 @@ static st_error_t line_cmd_script(const parsed_cmd_t *ptParsed)
 
     LOG_TRACE("ptParsed=%p", (void *)ptParsed);
 
+    /* -- [LINE]61. Reject a NULL parsed command -- */
     if (ptParsed == NULL)
     {
         LOG_ERROR("NULL parameter");
         return ST_ERROR;
     }
 
-    /* -- 1. Check if console line is initialized - return if not */
+    /* -- [LINE]62. Do not execute if line is not initialized -- */
     if (!g_line_ptCtx.bRunning)
     {
         LOG_ERROR("Use line_init() before use of any line_*() function");
         return ST_ERROR;
     }
 
+    /* -- [LINE]63. Missing filename argument: warn, do not abort the caller -- */
     if (ptParsed->iArgc < 2)
     {
         line_print_warning("script: usage: script <file>");
         return ST_NO_ERROR;
     }
 
+    /* -- [LINE]64. Run the nested script; a failure is reported, never propagated -- */
     strncpy(szPath, ptParsed->aszArgv[1], ST_MAX_PATH - 1);
     szPath[ST_MAX_PATH - 1] = '\0';
 

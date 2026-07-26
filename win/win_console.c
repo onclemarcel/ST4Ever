@@ -435,6 +435,7 @@ st_error_t console_set_raw(void)
 
     LOG_TRACE("(void)");
 
+    /* -- [WIN_CONSOLE]5. Idempotent: already active -> ST_NO_ERROR -- */
     if (g_win_console_ptCtx.eStdinType != WIN_STDIN_UNKNOWN)
     {
         LOG_INFO("console_set_raw: already active");
@@ -485,7 +486,7 @@ st_error_t console_set_raw(void)
         return ST_NO_ERROR;
     }
 
-    /* FILE_TYPE_UNKNOWN / FILE_TYPE_DISK — not a TTY */
+    /* -- [WIN_CONSOLE]6. FILE_TYPE_UNKNOWN / FILE_TYPE_DISK - not a TTY -- */
     LOG_ERROR("console_set_raw: stdin type %lu is not a TTY", dwType);
     return ST_ERROR;
 }
@@ -494,6 +495,7 @@ st_error_t console_restore(void)
 {
     LOG_TRACE("(void)");
 
+    /* -- [WIN_CONSOLE]7. Restore console mode if it was a real console; always reset state -- */
     if (g_win_console_ptCtx.eStdinType == WIN_STDIN_CONSOLE)
     {
         if (!SetConsoleMode(g_win_console_ptCtx.hStdin, g_win_console_ptCtx.dwOrigConMode))
@@ -516,6 +518,7 @@ st_error_t console_read_key(int *piKey)
     // No LOG_TRACE - R22: called on every poll cycle of the line
     // editor's input loop (line_read_rich()), not just on an actual
     // keypress - would flood the log every 200 ms while idle.
+    /* -- [WIN_CONSOLE]8. Reject a NULL output pointer -- */
     if (piKey == NULL)
     {
         LOG_ERROR("piKey is NULL");
@@ -532,6 +535,7 @@ st_error_t console_read_key(int *piKey)
         return console_read_key_win32(piKey);
     }
 
+    /* -- [WIN_CONSOLE]9. No raw mode active -> ST_ERROR, *piKey=CON_KEY_EOF -- */
     LOG_ERROR("console_read_key: no raw mode active");
     *piKey = CON_KEY_EOF;
     return ST_ERROR;

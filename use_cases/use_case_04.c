@@ -270,8 +270,8 @@ static void uc04_test_lifecycle(void)
     /* -- [DIR]49. Access denied or empty entries leaves the GUI empty -- */
     /* INTENT[INT-DIR-006 → TC-DIR-013...014 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * loading the root's children for a non-existent path yields an
-     * empty tree (non-fatal scan failure), not an error - FindFirstFileA
-     * returns INVALID_HANDLE_VALUE and the scan loop breaks immediately */
+     * empty tree (non-fatal scan failure), not an error - file_list_dir()
+     * returns ST_ERROR and dir_node_load_children() treats it as empty */
     ptView = NULL;
     ptCtx  = (dir_context_t*)dir_open("nonexistent_path_xyz_st4ever", 
                                       ptLineCtx->bRunning, ST_FALSE, &ptView);
@@ -555,7 +555,7 @@ static void uc04_test_console_dispatch(void)
  *   -- [DIR]32. SPACE on a selected entry toggles deselection (P70) --
  *   -- [DIR]33. Dir GUI react on GUI_EVT_MOUSE_DOWN and dispatch --
  *   -- [DIR]34. Dir GUI react on GUI_EVT_SCROLL and dispatch --
- *   -- [DIR]35. Windows two-pass scan lists directories before files --
+ *   -- [DIR]35. Two-pass scan lists directories before files --
  *   -- [DIR]36. Log an error when parameter is NULL --
  *   -- [DIR]37. Apply a 4-steps: collect / free / reload / re-expand strategy --
  *   -- [DIR]38. Navigates the tree root to a new path and free the old tree --
@@ -694,7 +694,7 @@ static void uc04_test_window_interaction(void)
     /* -- [DIR]30. Dir GUI react on GUI_EVT_KEY_DOWN and dispatch -- */
     /* -- [DIR]13. UP moves the cursor selection -- */
     /* -- [DIR]87. DOWN moves the cursor selection -- */
-    /* -- [DIR]35. Windows two-pass scan lists directories before files -- */
+    /* -- [DIR]35. Two-pass scan lists directories before files -- */
     /* -- [SPY]13. Scan the ring buffer for the last DrawText spy containing szNeedle -- */
     /* INTENT[INT-DIR-014 → TC-DIR-029...032 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * real WM_KEYDOWN(VK_DOWN)/WM_KEYDOWN(VK_UP) events move

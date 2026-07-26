@@ -3,6 +3,7 @@
 ## 0. Historique des versions de CLAUDE.md
 - 2026-05-28: Démarrage du Projet ST4Ever : l'ensemble des éléments du projet sont gérés sous Github - [ST4EVER](https://github.com/onclemarcel/ST4Ever)
 - 2026-06-20: UC30G développé, la première phase de construction des briques de bases de ST4Ever est atteinte. Il faut consolider les bases, évaluer l'architecture globale, vérifier que les tests sont suffisants et couvrants => développement de scripts dans ./tools pour récupérer les informations présentes dans les fichiers sources.
+- 2026-07-26: Renumérotation UC31–UC39/UC32A-C → UC101–UC109/UC102A-C (voir §7) pour laisser UC30nn disponible aux futures évolutions de `annotate.c` ; l'ancien UC30H (dette technique R25) devient UC31, étendu à l'Étape 2 de la migration API fichiers. Étape 1 réalisée : `src/file_backend.h` + `win/win_file.c` (pattern gui.c/renderer.c) ; `dir.c` délègue désormais à `file_list_dir()` au lieu de dupliquer `FindFirstFileA`.
 
 *L'historique des versions antérieures peut être récupéré via le change log github*
 
@@ -227,9 +228,17 @@ La majorité des démos contourne le TOS et écrit directement dans les registre
 Phase 1 (UC1–UC9)  : Infrastructure console + Win32 GUI + éditeurs texte/hex.
 Phase 2 (UC10–UC14): Désassembleur 68000 (UC10–13) + vue intégrée hex+ASCII+désasm (UC14).
 Phase 3 (UC15–UC20): Formats fichiers/disque : PRG fixups, .st/.msa, mount/image.
-Phase 4 (UC21–UC30): CPU 68000 + émulation ST complète + assembleur DEVPAC3.
-Phase 5 (UC31)     : Démo cible via émulateur ST4Ever — référence visuelle + pivot vers revival.
-Phase 6 (UC32–UC39): Extension Revival (§9) — analyse, HAL, Pi Zero bare metal, PC natif.
+Phase 4 (UC21–UC30, UC31): CPU 68000 + émulation ST complète + assembleur DEVPAC3
+                           + nettoyage technique (dette R25 + migration API fichiers, §7).
+Phase 5 (UC101)     : Démo cible via émulateur ST4Ever — référence visuelle + pivot vers revival.
+Phase 6 (UC102–UC109): Extension Revival (§8) — analyse, HAL, Pi Zero bare metal, PC natif.
+
+*Note (2026-07-26) : l'ancien UC31 (démo cible) et sa suite (UC32–UC39, UC32A-C)
+sont renumérotés UC101–UC109/UC102A-C (voir arbitrage §7 "Renumérotation UC101+ →
+anciennement UC31+"), libérant UC31 comme premier numéro disponible après UC30G.
+L'ancien UC30H (dette technique R25) devient ce nouvel UC31 ; les prochains
+correctifs de même nature, s'il y en a avant UC101, utiliseront UC32, UC33…
+(distincts de UC30H/UC30I…, réservés aux futures évolutions de `annotate.c`).*
 
 **R11 — Standard de compilation : `-std=gnu99`**
 Les macros `LOG_TRACE`, `LOG_INFO`, `LOG_ERROR`, `LOG_TODO` utilisent la syntaxe `##__VA_ARGS__` (extension GNU) pour permettre un appel sans argument variadique : `LOG_ERROR("message")`. Cette syntaxe est standard pour tous les compilateurs GCC/MinGW-W64. Le Makefile doit utiliser `-std=gnu99` et non `-std=c99`. Les flags `-DST_PLATFORM_WINDOWS` / `-DST_PLATFORM_LINUX` ne doivent **pas** être passés depuis le Makefile : `common.h` les détecte automatiquement via `_WIN32` et `__linux__` définis par GCC, évitant une redéfinition.
@@ -703,21 +712,21 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC30C | interne | Assembleur DEVPAC3 — ALU + flux : `ADD/SUB/CMP/AND/OR/EOR` + variantes immédiates + `ADDQ/SUBQ` + `NEG/NOT/TST/EXT` + `BRA/BSR/Bcc(14)` + `NOP/RTS/RTR/RTE/STOP/TRAP/JMP/JSR/LINK/UNLK` | ✓ VALIDÉ 2026-06-13 |
 | UC30D | interne | Assembleur DEVPAC3 — shifts + misc : `ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR` + `BTST/BSET/BCLR/BCHG` + `MOVEM.W/L` + `ADDA/SUBA` + `MULU/MULS/DIVU/DIVS` + `ADDX/SUBX` + `Scc/DBcc` + `EXG/PEA` | ✓ VALIDÉ 2026-06-14 |
 | UC30E | interne | Assembleur DEVPAC3 — torture test : SOURCE.S (4072 lignes) → SOURCE.PRG byte-exact — 4 bugs corrigés : CCR/SR, EXG An↔Am, BTST ext words, header PRG size — 8 tests PASS | ✓ VALIDÉ 2026-06-14 |
-| UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC33 | ✓ VALIDÉ 2026-06-14 — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` généré par UC30G |
+| UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ✓ VALIDÉ 2026-06-14 — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` généré par UC30G |
 | UC30G | interne | Moteur d'annotation désassemblé 68000 — `annotate.h/c` pipeline 6 passes (réalignement EVEN pads, fixup labels, sub_/loc_/bra_, 9 patterns prologue/épilogue/retour) + `annot_db_t` + `annot_fix_region_t` + émission avec substitution fix regions — génère `GEN_DISASM_annotated.s` (1.4 Mo) | ✓ VALIDÉ 2026-06-18 — 18 tests PASS (14N+4R) 0 fail |
-| UC30H | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC30H"). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC31 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure |
-| UC31 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §9.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
-| UC32A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
-| UC32B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
-| UC32C | `annotate` | Annotation sémantique + patterns — `src/prg_annotate.h/c` : listing annotator (labels symtab/TRAP/auto), pattern detector probabiliste (sinus/VBL/blitter/copper-bar/scrolltext) + commande `annotate <file.prg>` → .s commenté dans `use_cases/UC32/` | .s annoté avec patterns ≥ 80% confiance, versionné |
-| UC32 | interne | Session collaborative manuelle sur la démo cible (UC31) en exploitant les outils UC32A/B/C : validation et enrichissement humain des annotations automatiques — livrable final : `use_cases/UC32/demo.s` relu et validé par Tonton Marcel | désassemblé .s annoté clos par Tonton Marcel |
-| UC33 | interne | Squelette C portable : flot de contrôle + structures de données + HAL stubs (`hal_vbl_wait`, `hal_palette_set`, `hal_ym_write`…) — compile sur PC avec stubs no-op | squelette C compile, aucun crash |
-| UC34 | interne | Toolchain cross `arm-none-eabi-gcc` + harness test PC (backend `pi0_pc/` dans Makefile ST4Ever) | démo C tourne sur PC via harness D2D/X11 |
-| UC35 | interne | Pi Zero bare metal OS minimal : vecteurs ARM, stack, BSS, UART debug, timer 50 Hz, framebuffer GPU mailbox BCM2835 | écran couleur uni synchronisé VBL sur Pi Zero réel |
-| UC36 | interne | Renderer Pi Zero : framebuffer RGB, modes basse/moyenne résolution ST simulés, palette 16 couleurs, sync VBL | rendu visuel HAL vidéo fonctionnel |
-| UC37 | interne | Son + inputs bare metal : YM2149 via émulateur AY-3 soft (ARM) + sortie PWM BCM2835, clavier/joystick GPIO ou USB HID minimal | son reconnaissable + inputs actifs |
-| UC38 | interne | Intégration complète démo cible sur Pi Zero : code C UC33 + HAL UC35–37 + toolchain UC34 | démo comportement reconnaissable sur Pi Zero bare metal |
-| UC39 | interne | Backend PC natif D2D/X11 : nouvelle plateforme dans Makefile ST4Ever, réutilise HAL validée sur Pi Zero | démo native sur PC sans émulateur 68k — **objectif revival** |
+| UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
+| UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
+| UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
+| UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
+| UC102C | `annotate` | Annotation sémantique + patterns — `src/prg_annotate.h/c` : listing annotator (labels symtab/TRAP/auto), pattern detector probabiliste (sinus/VBL/blitter/copper-bar/scrolltext) + commande `annotate <file.prg>` → .s commenté dans `use_cases/UC102/` | .s annoté avec patterns ≥ 80% confiance, versionné |
+| UC102 | interne | Session collaborative manuelle sur la démo cible (UC101) en exploitant les outils UC102A/B/C : validation et enrichissement humain des annotations automatiques — livrable final : `use_cases/UC102/demo.s` relu et validé par Tonton Marcel | désassemblé .s annoté clos par Tonton Marcel |
+| UC103 | interne | Squelette C portable : flot de contrôle + structures de données + HAL stubs (`hal_vbl_wait`, `hal_palette_set`, `hal_ym_write`…) — compile sur PC avec stubs no-op | squelette C compile, aucun crash |
+| UC104 | interne | Toolchain cross `arm-none-eabi-gcc` + harness test PC (backend `pi0_pc/` dans Makefile ST4Ever) | démo C tourne sur PC via harness D2D/X11 |
+| UC105 | interne | Pi Zero bare metal OS minimal : vecteurs ARM, stack, BSS, UART debug, timer 50 Hz, framebuffer GPU mailbox BCM2835 | écran couleur uni synchronisé VBL sur Pi Zero réel |
+| UC106 | interne | Renderer Pi Zero : framebuffer RGB, modes basse/moyenne résolution ST simulés, palette 16 couleurs, sync VBL | rendu visuel HAL vidéo fonctionnel |
+| UC107 | interne | Son + inputs bare metal : YM2149 via émulateur AY-3 soft (ARM) + sortie PWM BCM2835, clavier/joystick GPIO ou USB HID minimal | son reconnaissable + inputs actifs |
+| UC108 | interne | Intégration complète démo cible sur Pi Zero : code C UC103 + HAL UC105–UC107 + toolchain UC104 | démo comportement reconnaissable sur Pi Zero bare metal |
+| UC109 | interne | Backend PC natif D2D/X11 : nouvelle plateforme dans Makefile ST4Ever, réutilise HAL validée sur Pi Zero | démo native sur PC sans émulateur 68k — **objectif revival** |
 
 ---
 
@@ -1295,10 +1304,10 @@ bytes (max IST_DISK_SIZE=737280)" — à la place de l'ancien "bad geometry" gé
 (buffer dynamique, champs spt/tracks/sides). Touche `image_st.h/.c`, `image_msa.c`,
 et tous les consommateurs. Scope significatif.
 
-Avis Claude : **DIFFÉRÉ**. Si la démo cible UC31 est en format standard (9 spt,
+Avis Claude : **DIFFÉRÉ**. Si la démo cible UC101 est en format standard (9 spt,
 80 tracks — c'est le cas de la quasi-totalité des démos ATARI ST connues), ce UC
-n'est pas bloquant avant UC31. Si une démo cible exige le format étendu, activer
-l'Option B avant UC31. À confirmer lors du choix de la démo en UC31.
+n'est pas bloquant avant UC101. Si une démo cible exige le format étendu, activer
+l'Option B avant UC101. À confirmer lors du choix de la démo en UC101.
 
 ---
 
@@ -1717,7 +1726,7 @@ Cible : **UC25-pre** ou regroupé avec les corrections dir.
 
 **P61 — `linea dispatch` : implémentation PUT_PIXEL / DRAW_LINE pour démos simples** → **À ARBITRER**
 
-Avis Claude : Pour les démos qui dessinent via Line-A (PUT_PIXEL, DRAW_LINE, FILL_RECT), les stubs actuels sont des no-ops. L'implémentation complète de ces fonctions nécessite de connaître les variables Line-A (V_BAS_AD, V_PLANES, coordonnées dans les registres D0-D7) et d'écrire dans la RAM ATARI ST. Coût moyen par fonction (~50 lignes chacune). À arbitrer selon les besoins de la démo cible UC31 — si la démo utilise Line-A pour dessiner, implémenter dans UC29 ; sinon différer à UC31.
+Avis Claude : Pour les démos qui dessinent via Line-A (PUT_PIXEL, DRAW_LINE, FILL_RECT), les stubs actuels sont des no-ops. L'implémentation complète de ces fonctions nécessite de connaître les variables Line-A (V_BAS_AD, V_PLANES, coordonnées dans les registres D0-D7) et d'écrire dans la RAM ATARI ST. Coût moyen par fonction (~50 lignes chacune). À arbitrer selon les besoins de la démo cible UC101 — si la démo utilise Line-A pour dessiner, implémenter dans UC29 ; sinon différer à UC101.
 
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
@@ -1746,39 +1755,39 @@ Avis Claude : Pour les démos qui dessinent via Line-A (PUT_PIXEL, DRAW_LINE, FI
 
 GEN.TTP est l'assembleur DEVPAC3 d'origine (68000 pur, ~1988). Après avoir implémenté notre propre assembleur en UC30A-E, désassembler GEN.TTP avec UC14 et annoter ses blocs fonctionnels (lexer, symbol table, encodeur EA, moteur 2 passes) pour comparer les architectures. Double valeur :
 1. Pédagogie : voir comment un assembleur commercial de l'époque résolvait les mêmes problèmes avec les contraintes 68000 (pas de récursion facile, pas de malloc, dispatch via tables JMP)
-2. Patterns UC33 : GEN.TTP annotée est une excellente source de patterns 68000 "sérieux" (structures de données, parsers, dispatching) pour le squelette C du revival
+2. Patterns UC103 : GEN.TTP annotée est une excellente source de patterns 68000 "sérieux" (structures de données, parsers, dispatching) pour le squelette C du revival
 Séquence : UC30A-E d'abord (créer), UC30F ensuite (comparer). Pas de code ST4Ever nouveau — travail d'annotation dans `use_cases/UC30F/`.
 
 Avis Claude : **ACCEPTÉ** — coût faible (réutilise le désassembleur existant), valeur pédagogique élevée. Planifier en **UC30F** dans le tableau §6.
 
-**P63 — TOS ROM : désassemblage/annotation pour patterns UC33** → **À ARBITRER**
+**P63 — TOS ROM : désassemblage/annotation pour patterns UC103** → **À ARBITRER**
 
-Un dump ROM TOS 1.x (256 Ko, adresses 0xFC0000–0xFFFFFF) désassemblé avec UC14 et annoté manuellement révèle les patterns de dispatch TRAP, le handler VBL, les accès HW Shifter/YM2149/MFP — exactement les blocs fonctionnels que UC33 doit reproduire en C portable. Cette étape est documentaire/éducative : on ne modifie pas ST4Ever, on produit un `.s` annoté dans `use_cases/UC33/tos_ref.s`.
+Un dump ROM TOS 1.x (256 Ko, adresses 0xFC0000–0xFFFFFF) désassemblé avec UC14 et annoté manuellement révèle les patterns de dispatch TRAP, le handler VBL, les accès HW Shifter/YM2149/MFP — exactement les blocs fonctionnels que UC103 doit reproduire en C portable. Cette étape est documentaire/éducative : on ne modifie pas ST4Ever, on produit un `.s` annoté dans `use_cases/UC103/tos_ref.s`.
 
-Avis Claude : **ACCEPTÉ** — coût faible (désassemblage + annotation collaborative). À planifier entre UC31 et UC33 : UC31 valide le moteur d'émulation sur une démo, puis le TOS annoté enrichit UC32/UC33. Préférence : utiliser **EmuTOS** (open source GPL, même interface TRAP, pas de problème de licence pour un projet éducatif) plutôt qu'un TOS propriétaire Atari/Infogrames.
+Avis Claude : **ACCEPTÉ** — coût faible (désassemblage + annotation collaborative). À planifier entre UC101 et UC103 : UC101 valide le moteur d'émulation sur une démo, puis le TOS annoté enrichit UC102/UC103. Préférence : utiliser **EmuTOS** (open source GPL, même interface TRAP, pas de problème de licence pour un projet éducatif) plutôt qu'un TOS propriétaire Atari/Infogrames.
 
 **P64 — TOS ROM : mapper EmuTOS en 0xFC0000 et exécuter les TRAPs nativement** → **À ARBITRER**
 
 Extension de P63 : charger EmuTOS (binaire ROM ~256 Ko) en mémoire ST à 0xFC0000, supprimer l'interception TRAP #1/#13/#14 dans `cpu_step()`, laisser le vrai code TOS s'exécuter. Avantages : compatibilité TRAP complète sans stubs. Risques : EmuTOS fait lui-même des accès MFP/ACIA/Shifter au démarrage — les stubs actuels peuvent le faire crasher avant la moindre TRAP utilisateur. Implique de compléter les stubs HW manquants (MFP timer, ACIA) avant que l'exécution soit stable.
 
-Avis Claude : **DIFFÉRÉ** — après UC31 (moteur validé sur démo) et P63 (EmuTOS annoté). La complexité des stubs HW est sous-estimée sans avoir testé sur une vraie démo. `tos.c` reste utile même avec EmuTOS : `Pterm0` doit arrêter le thread CPU proprement (la ROM TOS ne peut pas faire `ptCpu->eState = CPU_STATE_STOPPED`).
+Avis Claude : **DIFFÉRÉ** — après UC101 (moteur validé sur démo) et P63 (EmuTOS annoté). La complexité des stubs HW est sous-estimée sans avoir testé sur une vraie démo. `tos.c` reste utile même avec EmuTOS : `Pterm0` doit arrêter le thread CPU proprement (la ROM TOS ne peut pas faire `ptCpu->eState = CPU_STATE_STOPPED`).
 
 | Proposition | Décision Tonton Marcel | UC cible |
 |-------------|------------------------|----------|
 | P62 (GEN.TTP désassemblage + comparaison)  | ACCEPTÉ | UC30F |
-| P63 (TOS ROM désassemblage EmuTOS → patterns) | ACCEPTÉ | entre UC31 et UC33 |
-| P64 (EmuTOS mappé en ROM → TRAPs natifs)   | DIFFÉRÉ | après UC31 + P63 |
+| P63 (TOS ROM désassemblage EmuTOS → patterns) | ACCEPTÉ | entre UC101 et UC103 |
+| P64 (EmuTOS mappé en ROM → TRAPs natifs)   | DIFFÉRÉ | après UC101 + P63 |
 
 ---
 
-### Arbitrage Rev_Eng_Guide.md v1.1 (2026-06-14) — Propositions UC32A/B/C
+### Arbitrage Rev_Eng_Guide.md v1.1 (2026-06-14) — Propositions UC102A/B/C
 
 *Suite à l'audit des hooks ST4Ever réels dans Rev_Eng_Guide.md, 12 phases × 3
 niveaux documentées (existant/manquant/commandes console). Écart principal : toute
 l'analyse **statique** (sans exécuter le binaire) est absente — phases 3/5/7/9/A et
 dimension statique des phases 6 et 8.*
 
-**P65 — UC32A : Moteur d'analyse statique PRG** → **À ARBITRER**
+**P65 — UC102A : Moteur d'analyse statique PRG** → **À ARBITRER**
 
 Trois nouveaux modules distincts, commande `analyze <file.prg>` :
 - `src/prg.h/c` : header PRG exposé (`prg_hdr_t` avec `uiSymSize`/`uiFlags`/
@@ -1793,25 +1802,25 @@ Trois nouveaux modules distincts, commande `analyze <file.prg>` :
 - `src/boot_analyze.h/c` : `boot_parse_sector()` + `boot_disassemble()` —
   wrapper public sur la logique actuellement enfouie dans `image_st.c`/`mount.c`.
 
-Avis Claude : **ACCEPTÉ** — foundation indispensable pour UC32B/C et UC32
+Avis Claude : **ACCEPTÉ** — foundation indispensable pour UC102B/C et UC102
 collaboratif. Réutilise massivement l'existant (`disasm_range()`, `sector_features_extract()`).
 Coût estimé : ~1150 lignes (400 `prg.c` + 600 `prg_analyze.c` + 150 `boot_analyze.c`).
-Cible : **UC32A** (tableau §6 mis à jour).
+Cible : **UC102A** (tableau §6 mis à jour).
 
-**P66 — UC32B : CFG statique + détection interruptions** → **À ARBITRER**
+**P66 — UC102B : CFG statique + détection interruptions** → **À ARBITRER**
 
 Module `src/prg_cfg.h/c` : basic blocks par forward-scan depuis chaque fonction
-détectée en UC32A, arcs BSR/BRA/Bcc/DBcc/RTS, résolution des jump tables
+détectée en UC102A, arcs BSR/BRA/Bcc/DBcc/RTS, résolution des jump tables
 SELECT/CASE GFA (`prg_resolve_jump_table()` → marque les DC.W comme non-code dans
 `prg_segmap_t`), détection des handlers VBL/HBL installés (MOVE.L #addr,$70.W
 et Setexc XBIOS). Commande `analyze --cfg <file.prg>`.
 
-Avis Claude : **ACCEPTÉ** — coût élevé mais séparable de UC32A. Les back-edges
+Avis Claude : **ACCEPTÉ** — coût élevé mais séparable de UC102A. Les back-edges
 DBcc permettent de détecter FOR/REPEAT/WHILE compilés GFA. La résolution des
 jump tables est critique pour ne pas désassembler les DC.W comme des opcodes.
-Cible : **UC32B** (tableau §6 mis à jour).
+Cible : **UC102B** (tableau §6 mis à jour).
 
-**P67 — UC32C : Annotation sémantique + patterns probabilistes** → **À ARBITRER**
+**P67 — UC102C : Annotation sémantique + patterns probabilistes** → **À ARBITRER**
 
 Module `src/prg_annotate.h/c` :
 - `prg_annotate_listing()` : enrichit `disasm_result_t[]` avec labels symtab DRI,
@@ -1819,26 +1828,26 @@ Module `src/prg_annotate.h/c` :
 - `prg_detect_patterns()` : réutilise `sector_features_t` (fSinusProfile,
   fVblInstall, fTimingLoops, fHwImmediate) + validation CFG (entrée sans BSR entrant
   + RTE = VBL handler) → patterns avec scores de confiance.
-  Commande `annotate <file.prg>` → .s commenté versionné dans `use_cases/UC32/`.
+  Commande `annotate <file.prg>` → .s commenté versionné dans `use_cases/UC102/`.
 
-Avis Claude : **ACCEPTÉ** — c'est exactement le système de scoring UC32 décrit au
+Avis Claude : **ACCEPTÉ** — c'est exactement le système de scoring UC102 décrit au
 §8 de CLAUDE.md, traduit en fonctions ST4Ever. Les patterns (sinus, copper-bar,
 blitter loop, scrolltext, palette) ont leurs indicateurs déjà présents dans
-`sector_features_t`. Cible : **UC32C** (tableau §6 mis à jour).
+`sector_features_t`. Cible : **UC102C** (tableau §6 mis à jour).
 
 | Proposition | Avis Claude | UC cible |
 |-------------|-------------|----------|
-| P65 (UC32A — analyse statique PRG) | ACCEPTÉ | UC32A |
-| P66 (UC32B — CFG statique + IRQ handlers) | ACCEPTÉ | UC32B |
-| P67 (UC32C — annotation + patterns) | ACCEPTÉ | UC32C |
+| P65 (UC102A — analyse statique PRG) | ACCEPTÉ | UC102A |
+| P66 (UC102B — CFG statique + IRQ handlers) | ACCEPTÉ | UC102B |
+| P67 (UC102C — annotation + patterns) | ACCEPTÉ | UC102C |
 
-*Séquence cible : UC30D/E/F → UC31 → UC32A → UC32B → UC32C → UC32 (session manuelle) → UC33+*
+*Séquence cible : UC30D/E/F → UC101 → UC102A → UC102B → UC102C → UC102 (session manuelle) → UC103+*
 
 ---
 
 ### Arbitrage — remarque post-Groupe 3 R25 (2026-07-03)
 
-**P68 — `cpu_fetch_word()` avale l'erreur `st_read_word()` (machine éteinte / bus error non propagé)** → **ACCEPTÉ DIFFÉRÉ — UC30H**
+**P68 — `cpu_fetch_word()` avale l'erreur `st_read_word()` (machine éteinte / bus error non propagé)** → **ACCEPTÉ DIFFÉRÉ — UC31**
 
 Repéré par Tonton Marcel en relisant la restructuration R25 du Groupe 3 (`uc01_test_cpu()`) : `cpu_fetch_word()` (`CPU.c:38`) retourne `st_u16_t`, pas `st_error_t` — si `st_read_word()` échoue (machine éteinte, bus error), l'erreur est journalisée (`LOG_ERROR`) mais **pas remontée** : la fonction retourne `0xFFFFu` comme si c'était un mot lu valide, et `uiPC` avance quand même. Conséquence concrète : `cpu_step()` sur une machine éteinte décode `0xFFFF` comme un opcode Line-F et lève une exception — au lieu de renvoyer proprement `ST_ERROR` avec un message clair.
 
@@ -1848,17 +1857,17 @@ Avis Claude : **REFUSÉ** (dans les deux sens — `st_machine_context_t*` dans `
 
 **Correctif recommandé** (différé) : faire retourner `st_error_t` à `cpu_fetch_word()` avec le mot lu en paramètre `[out]`, conformément à la convention déjà établie du projet (§4.4). `cpu_step()` vérifierait ce retour avant de dispatcher et renverrait `ST_ERROR` proprement au lieu du faux Line-F. Portée : 28 sites d'appel dans `CPU.c` (tous les modes d'adressage étendus) — trop large pour être traité en fin de session sans validation dédiée.
 
-**Décision Tonton Marcel** : ne pas interrompre la campagne de tagging R25 en cours (Groupes 4+ de `use_case_01.c`, puis les `use_case_NN.c` suivants) pour ce correctif. Les corrections techniques de ce type sont accumulées et documentées ici au fil des sessions R25, puis traitées ensemble dans **UC30H** (nouveau, tableau §6, positionné après UC30G et avant UC31) une fois que tous les groupes de tests existants auront été migrés vers R23/R24/R25. Après UC30H, reprise du plan UC à partir d'UC31.
+**Décision Tonton Marcel** : ne pas interrompre la campagne de tagging R25 en cours (Groupes 4+ de `use_case_01.c`, puis les `use_case_NN.c` suivants) pour ce correctif. Les corrections techniques de ce type sont accumulées et documentées ici au fil des sessions R25, puis traitées ensemble dans **UC31** (nouveau, tableau §6, positionné après UC30G et avant UC101) une fois que tous les groupes de tests existants auront été migrés vers R23/R24/R25. Après UC31, reprise du plan UC à partir d'UC101.
 
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
-| P68 (cpu_fetch_word ne propage pas l'erreur st_read_word) | ACCEPTÉ DIFFÉRÉ | UC30H |
+| P68 (cpu_fetch_word ne propage pas l'erreur st_read_word) | ACCEPTÉ DIFFÉRÉ | UC31 |
 
 ---
 
 ### Arbitrage — remarque session use_case_04.c / dir.c (2026-07-17)
 
-**P69 — Plusieurs vues `dir` concurrentes + sélection par-fenêtre (prérequis futur Drag-and-Drop)** → **ACCEPTÉ DIFFÉRÉ — UC30H**
+**P69 — Plusieurs vues `dir` concurrentes + sélection par-fenêtre (prérequis futur Drag-and-Drop)** → **ACCEPTÉ DIFFÉRÉ — UC31**
 
 Question posée par Tonton Marcel pendant la migration de `use_case_04.c` (R23-R27) : `line_cmd_dir()` ferme systématiquement la vue `dir` précédente (`g_line_ptCtx.ptDirView`, cf. `[LINE]19`) avant d'en ouvrir une nouvelle — deux commandes `dir` consécutives ne peuvent donc jamais laisser deux fenêtres ouvertes en même temps. Cela semble contre-intuitif pour un futur Drag-and-Drop entre deux répertoires affichés côte à côte, ou simplement pour comparer deux dossiers visuellement.
 
@@ -1866,17 +1875,17 @@ Analyse Claude : chaque `dir_open()` construit une `dir_view_t` totalement indé
 1. `line_context_t.ptDirView` est un pointeur unique, pas une liste — `line_cmd_dir()` n'a nulle part où ranger une deuxième vue sans évolution de structure (tableau, ou abandon du champ dédié au profit d'une recherche dans `gui_context_t.aptWnd[]` par type `GUI_WND_DIR`, cf. `gui_find_window_by_type()` déjà existant).
 2. `szSelected` est un slot unique partagé (`line_set_selected()`/`line_get_selected()`) — ENTER/SPACE dans la fenêtre A et la fenêtre B écrasent la même valeur. Correct pour la sémantique actuelle ("dernière sélection gagne"), mais insuffisant pour un Drag-and-Drop qui doit distinguer la sélection source (fenêtre A) de la fenêtre cible du dépôt (fenêtre B).
 
-Avis Claude : **ACCEPTÉ DIFFÉRÉ** — ne pas modifier le comportement de fermeture systématique de `[LINE]19` maintenant. Construire la plomberie multi-fenêtres/sélection-par-fenêtre sans consommateur concret (le Drag-and-Drop lui-même n'est pas encore planifié) risque de figer la mauvaise forme d'API avant de connaître le vrai besoin. Regroupé avec les autres corrections différées de la campagne R25 : traité dans **UC30H**, ou directement dans l'UC qui implémentera le Drag-and-Drop si celui-ci est planifié avant UC30H.
+Avis Claude : **ACCEPTÉ DIFFÉRÉ** — ne pas modifier le comportement de fermeture systématique de `[LINE]19` maintenant. Construire la plomberie multi-fenêtres/sélection-par-fenêtre sans consommateur concret (le Drag-and-Drop lui-même n'est pas encore planifié) risque de figer la mauvaise forme d'API avant de connaître le vrai besoin. Regroupé avec les autres corrections différées de la campagne R25 : traité dans **UC31**, ou directement dans l'UC qui implémentera le Drag-and-Drop si celui-ci est planifié avant UC31.
 
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
-| P69 (dir multi-fenêtres + sélection par-fenêtre, prérequis Drag-and-Drop) | ACCEPTÉ DIFFÉRÉ | UC30H |
+| P69 (dir multi-fenêtres + sélection par-fenêtre, prérequis Drag-and-Drop) | ACCEPTÉ DIFFÉRÉ | UC31 |
 
 ---
 
 ### Arbitrage — remarque session use_case_04.c / dir.c (2026-07-18)
 
-**P70 — Trois moyens de désélectionner un fichier/répertoire dans la vue `dir`** → **ACCEPTÉ — IMPLÉMENTÉ immédiatement (UC4, pas différé UC30H)**
+**P70 — Trois moyens de désélectionner un fichier/répertoire dans la vue `dir`** → **ACCEPTÉ — IMPLÉMENTÉ immédiatement (UC4, pas différé UC31)**
 
 Question posée par Tonton Marcel en relisant `dir_set_selected()`/`dir.c:1151` pendant la même migration `use_case_04.c` que P69 : il n'existe actuellement qu'un seul moyen de remettre `g_line_ptCtx.szSelected` à vide — démarrer une multi-sélection (CTRL+SPACE efface la sélection simple, P60). Proposition en trois moyens complémentaires :
 
@@ -1888,7 +1897,7 @@ Analyse Claude : contrairement à P69 (même session), ce correctif n'a ni risqu
 - Mécanisme 2 : un seul test `strcmp(ptView->szLastSelected, ptNode->szPath)` ajouté dans la branche SPACE (sans CTRL) de `dir_handle_key()` (`dir.c`, nouveau tag `[DIR]32`), avant l'appel à `dir_commit_file_selection()`.
 - Mécanisme 3 : nouveau flag `bUnselectOnly` dans `line_cmd_dir()` (`line.c`, nouveau tag `[LINE]22`), miroir exact du bloc `--select` existant (`[LINE]18`) — `line_set_selected("")` + effacement de `ptDirView->szLastSelected` et `gui_invalidate()` si une vue est déjà ouverte, pour que le vert de la fenêtre reste cohérent avec la console.
 
-Avis Claude : **ACCEPTÉ — implémenté immédiatement** plutôt que différé à UC30H. `use_case_04.c` est encore ouvert (Phase 1 en cours, R25) et touche exactement `dir_handle_key()`/`line_cmd_dir()` — l'intégrer maintenant évite une deuxième passe de tagging sur les mêmes fonctions plus tard. Tags source `[DIR]32`/`[LINE]22` ajoutés ; tests `TC-DIR-065` (toggle SPACE, Groupe 4 fenêtre) et `TC-DIR-066` (`dir --unselect`, Groupe 3 dispatch console) ajoutés à `use_case_04.c` selon R25/R26.
+Avis Claude : **ACCEPTÉ — implémenté immédiatement** plutôt que différé à UC31. `use_case_04.c` est encore ouvert (Phase 1 en cours, R25) et touche exactement `dir_handle_key()`/`line_cmd_dir()` — l'intégrer maintenant évite une deuxième passe de tagging sur les mêmes fonctions plus tard. Tags source `[DIR]32`/`[LINE]22` ajoutés ; tests `TC-DIR-065` (toggle SPACE, Groupe 4 fenêtre) et `TC-DIR-066` (`dir --unselect`, Groupe 3 dispatch console) ajoutés à `use_case_04.c` selon R25/R26.
 
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
@@ -1896,17 +1905,31 @@ Avis Claude : **ACCEPTÉ — implémenté immédiatement** plutôt que différé
 
 ---
 
-**P71 — Rescan disque automatique à l'expansion d'un dossier collapsed (au lieu du cache `bChildrenLoaded` figé jusqu'à F5)** → **ACCEPTÉ DIFFÉRÉ — UC30H**
+**P71 — Rescan disque automatique à l'expansion d'un dossier collapsed (au lieu du cache `bChildrenLoaded` figé jusqu'à F5)** → **ACCEPTÉ DIFFÉRÉ — UC31**
 
 Repéré par Tonton Marcel en relisant `use_case_04.c:843-855` (séquence TC-DIR-064..067) : `dir_node_load_children()` ne rescanne un nœud que la première fois qu'il est exploré (`bChildrenLoaded == ST_FALSE`, `dir.c:1257`) ; une fois chargé, ré-expandre un dossier précédemment collapsed réutilise le cache tel quel, même si son contenu réel a changé sur disque entretemps (ex. suppression d'un fichier pendant que le dossier était collapsed). Seul `F5` (`dir_refresh_tree()`) force un rescan — et uniquement sur les dossiers **actuellement expansés** (`dir_collect_expanded`/`dir_reexpand_path`, `dir.c:499-513`), pas sur un dossier collapsed qu'on va rouvrir. Il faut donc explicitement penser à F5 avant de rouvrir un dossier pour voir son contenu réel.
 
 Analyse Claude : confirmé, c'est bien le lazy-loading (P22/UC5) en cause, pas un bug — le test `use_case_04.c` documente déjà ce comportement exact (F5 sur collapsed → pas de changement visible ; F5 puis expand → contenu à jour). C'est le modèle standard des explorateurs de fichiers (cache + refresh explicite) plutôt qu'un rescan à chaque clic.
 
-Décision Tonton Marcel : le coût d'un rescan systématique à l'expand est acceptable dans le contexte ST4Ever (répertoires/images ATARI ST bornés par la capacité FAT12, donc peu de fichiers) — le seul cas potentiellement coûteux est un répertoire local contenant un grand nombre d'images `.st`/`.msa` à parcourir, cas où l'utilisateur a intérêt à garder ses répertoires `dir` restreints, éventuellement complété plus tard par une fonction de "pre-type" (filtrage par préfixe de nom) plutôt que par une renonciation au rescan auto. **Différé à UC30H** — ne pas interrompre la migration de tests en cours (R25) ; l'implémentation et son arbitrage définitif (rescan systématique à l'expand vs. autre mécanisme) seront traités avec les autres correctifs accumulés (P68, P69).
+Décision Tonton Marcel : le coût d'un rescan systématique à l'expand est acceptable dans le contexte ST4Ever (répertoires/images ATARI ST bornés par la capacité FAT12, donc peu de fichiers) — le seul cas potentiellement coûteux est un répertoire local contenant un grand nombre d'images `.st`/`.msa` à parcourir, cas où l'utilisateur a intérêt à garder ses répertoires `dir` restreints, éventuellement complété plus tard par une fonction de "pre-type" (filtrage par préfixe de nom) plutôt que par une renonciation au rescan auto. **Différé à UC31** — ne pas interrompre la migration de tests en cours (R25) ; l'implémentation et son arbitrage définitif (rescan systématique à l'expand vs. autre mécanisme) seront traités avec les autres correctifs accumulés (P68, P69).
 
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
-| P71 (rescan auto à l'expand, au lieu du cache figé jusqu'à F5) | ACCEPTÉ DIFFÉRÉ | UC30H |
+| P71 (rescan auto à l'expand, au lieu du cache figé jusqu'à F5) | ACCEPTÉ DIFFÉRÉ | UC31 |
+
+---
+
+### Arbitrage session use_case_05.c / visibilité API line.c (2026-07-25)
+
+**P72 — Injection de frappes synthétiques dans `console_read_key()`/`line_read_rich()` pour un test boîte noire complet de la boucle console interactive** → **ACCEPTÉ, DIFFÉRÉ — piste future, non implémentée**
+
+Contexte : en resserrant la surface publique de `line.c` aux seules fonctions ayant un appelant de production réel (cf. campagne de tagging `[[test-tagging-campaign]]`, groupe A/B/C), `line_history_add()` et `line_complete_cmd_query()`/`line_complete_path_query()` sont devenues `static` — leur seul appelant réel est `line_read_rich()` (boucle d'entrée brute interactive, ENTER/TAB). Contrairement aux fenêtres GUI Win32 où R28 (`win_evt_send_key()`) injecte de vraies frappes via `SendMessageA`/`keybd_event()`, il n'existe aujourd'hui aucune technique équivalente pour injecter des octets synthétiques dans la source que lit `console_read_key()` (pipe stdin mintty ou `ReadConsoleInputA` Win32) depuis le même process de test — ces fonctions sont donc documentées en rationale Catégorie 3 (R24.2) dans `use_case_05.c` plutôt que testées.
+
+Avis Claude : **ACCEPTÉ comme piste, DIFFÉRÉ** — l'investissement (stdin factice redirigé, ou wrapper de test autour de `console_read_key_pipe()`/`console_read_key_win32()`) est significatif pour une couverture ciblée (dédoublonnage/vidage/débordement de l'historique, complétion TAB) déjà correctement documentée et justifiée en rationale. À reconsidérer si une régression future touche spécifiquement `line_read_rich()` et que la seule rationale ne suffit plus à donner confiance.
+
+| Proposition | Décision | UC cible |
+|-------------|----------|----------|
+| P72 (injection frappes synthétiques console_read_key/line_read_rich) | ACCEPTÉ DIFFÉRÉ | piste future, aucun UC cible fixé |
 
 ---
 
@@ -1996,6 +2019,81 @@ seule plage actuellement migrée — cf. garde temporaire du Makefile §UC_FILES
 
 ---
 
+### Décision — Renumérotation UC101+ → anciennement UC31+ (2026-07-26)
+
+Constat de Tonton Marcel : la campagne de tagging R25 (migration `use_case_00.c`→
+`use_case_NN.c`) et les correctifs techniques accumulés (P68, P69, P71, et le
+chantier ci-dessous) font grossir la série UC30nn bien au-delà du périmètre
+assembleur/GEN.TTP/annotate.c initial, alors que l'ancien UC31 était censé être le
+point de pivot émulation → revival (§8). Pour ne pas continuer à écraser un numéro
+de pivot qui bouge à chaque nouvelle dette technique découverte, toute l'ancienne
+série UC31–UC39 (et ses sous-UC UC32A/B/C, portant sur la démo/le revival) est
+renumérotée **UC101–UC109 (UC102A/B/C)** — appliqué uniformément dans tout
+CLAUDE.md (tableau §6, §7, §8, R10), relu intégralement après recherche/remplacement.
+
+Ce décalage libère le numéro **UC31**, qui redevient disponible juste après UC30G.
+L'ancien **UC30H** (dette technique R25 accumulée pendant la campagne R25 : voir
+P68/P69/P71 plus haut, désormais étiquetés `UC31`) prend ce numéro **UC31** — le
+premier disponible, plutôt qu'un saut arbitraire à UC100. Son périmètre est étendu
+pendant cette même session pour couvrir l'**Étape 2** de la migration API fichiers
+(voir ci-dessous "file.c/dir.c backend split"). Si d'autres correctifs de même
+nature s'accumulent avant que UC31 ne soit clos et qu'UC101 ne démarre, ils suivront
+la même logique : **UC32, UC33, …** (numéros bruts, séquentiels).
+
+La série **UC30nn (avec suffixe lettre) reste réservée aux évolutions futures de
+`annotate.c`** (UC30G a posé le moteur d'annotation `annotate.h/c` — UC30H, UC30I…
+pourront être utilisés pour ses prochaines évolutions fonctionnelles) : aucune
+collision avec UC31/UC32/UC33… qui, eux, ne concernent plus `annotate.c`
+spécifiquement mais l'architecture générale du projet (dette technique, migration
+API fichiers, etc.).
+
+**Règle pour les sessions futures** : le pivot démo/revival et sa suite se
+nomment désormais "UC101", "UC102A/B/C", "UC103"–"UC109" — ne plus utiliser
+"UC31"–"UC39"/"UC32A/B/C" pour les désigner. "UC31" (et "UC32", "UC33"… si
+besoin) désigne la dette technique/l'architecture générale accumulée avant UC101.
+"UC30H", "UC30I"… (toujours suffixés d'une lettre après UC30G) restent réservés
+aux évolutions futures de `annotate.c` uniquement.
+
+---
+
+### Session 2026-07-26 — `file.c`/`dir.c` : séparation portable/backend (Étape 1 de UC31)
+
+Constat de Tonton Marcel : `file.c` n'avait pas la même architecture portable que
+`gui.c`/`renderer.c` (wrapper + `xxx_backend.h` + `win/win_xxx.c`) — `file_list_dir()`
+utilisait `opendir()`/`readdir()` (émulation POSIX MinGW) pendant que `dir.c` (ligne
+179) dupliquait sa propre boucle `FindFirstFileA`/`FindNextFileA` directement,
+au lieu d'appeler `file_list_dir()`. Deux implémentations parallèles du même besoin,
+jamais réconciliées, et `dir.c` restait Windows-only pour le chargement des enfants
+d'un nœud (aucune implémentation Linux, même stub).
+
+**Étape 1 (faite, cette session)** :
+- `src/file_backend.h` (nouveau) : interface privée `file_platform_dir_open/next/
+  close()` + `file_platform_mkdir()`, même pattern que `gui_backend.h`/
+  `renderer_backend.h`.
+- `win/win_file.c` (nouveau) : implémentation Win32 (`FindFirstFileA`/
+  `FindNextFileA`/`FindClose`, `_mkdir`).
+- `src/file.c` : ne contient plus aucun `#ifdef ST_PLATFORM_*` ; délègue au backend.
+- `src/dir.c` : le bloc `FindFirstFileA` dupliqué (95 lignes) est remplacé par un
+  appel à `file_list_dir()` ; le tri "dossiers avant fichiers" (deux passes) reste
+  local à `dir.c` via un accumulateur (`dir_scan_cb`/`dir_scan_ctx_t`) appliqué après
+  un scan unique. `dir_node_load_children()` est désormais 100% portable. Tags R24
+  `[DIR]9/35/46/48/49` préservés à l'identique (texte de `[DIR]35` mis à jour car
+  "Windows two-pass..." n'était plus exact — propagé aux 3 emplacements).
+- Validé : `make all` 0 warning, `check_tags.py --module DIR --strict` 0 erreur/0
+  alerte (couverture DIR 100% inchangée), `check_tags.py --strict` global toujours
+  4 erreurs préexistantes (ST.c/CPU.c/exec.c/gui.c, hors périmètre), UC00/01/03/04/05
+  PASS (UC04 a eu un échec isolé au premier run, confirmé flaky par 5 relances
+  consécutives PASS + confirmation que la baseline sans ces changements l'a aussi).
+
+**Étape 2 (reste à faire, dans UC31)** : router `line.c`, `trace.c`, `edit_txt.c`,
+`annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c`
+(`file_open/read/write/close/list_dir`) au lieu de leurs `fopen`/`fread`/`opendir`
+directs actuels. `linux/lx_file.c` reste à créer si/quand un build Linux réel est
+exercé (aucun backend Linux fonctionnel actuellement, cohérent avec l'état des
+autres backends `lx_*.c`).
+
+---
+
 ## 8. NOTES à propos de l'extension : ST Revival sur Pi Zero Bare Metal
 
 ### 8.1 Vision et objectif
@@ -2015,36 +2113,36 @@ Le comportement de la démo portée ne sera pas pixel-perfect par rapport
 à l'original ST, mais restera fidèle au "feeling" utilisateur : effets
 visuels reconnaissables, timing VBL raisonnable, son et inputs présents.
 
-La démo de référence pourrait être l'une des **Cudly Demos** des TCB (The CareBears) (UC31).
+La démo de référence pourrait être l'une des **Cudly Demos** des TCB (The CareBears) (UC101).
 
 ### 8.2 Relation avec les UC existants
 
-UC31 change de statut : il n'est plus l'objectif terminal du projet
+UC101 change de statut : il n'est plus l'objectif terminal du projet
 mais le **point de pivot** entre la phase émulation et la phase revival.
-UC31 produit la démo tournant via émulateur ST — cette référence visuelle
-et le désassemblé extrait alimentent directement UC32.
+UC101 produit la démo tournant via émulateur ST — cette référence visuelle
+et le désassemblé extrait alimentent directement UC102.
 
 Séquence globale révisée :
 
 ```
 
 UC1–UC30 Infrastructure ST4Ever (inchangée)
-UC31 Démo via émulateur ST — référence visuelle + extraction désasm
-UC32 Analyse annotée du désassemblé — patterns automatiques + manuel
-UC33 Squelette C portable — flot de contrôle + HAL stubs
-UC34 Toolchain cross + harness test PC
-UC35 Pi Zero bare metal OS minimal
-UC36 Renderer Pi Zero — framebuffer, palette, VBL
-UC37 Son + inputs bare metal
-UC38 Démo Enchanted Land sur Pi Zero — "revival bare metal"
-UC39+ Backend PC natif D2D/X11 — "revival PC sans émulation"
+UC101 Démo via émulateur ST — référence visuelle + extraction désasm
+UC102 Analyse annotée du désassemblé — patterns automatiques + manuel
+UC103 Squelette C portable — flot de contrôle + HAL stubs
+UC104 Toolchain cross + harness test PC
+UC105 Pi Zero bare metal OS minimal
+UC106 Renderer Pi Zero — framebuffer, palette, VBL
+UC107 Son + inputs bare metal
+UC108 Démo Enchanted Land sur Pi Zero — "revival bare metal"
+UC109+ Backend PC natif D2D/X11 — "revival PC sans émulation"
 ```
 
 ### 8.3 Description détaillée des UC d'extension
 
-**UC32 — Analyse annotée du désassemblé**
+**UC102 — Analyse annotée du désassemblé**
 
-UC32 produit une version enrichie du désassemblé UC11–UC14 via deux
+UC102 produit une version enrichie du désassemblé UC11–UC14 via deux
 niveaux d'analyse :
 
 *Niveau automatique (Claude) :*
@@ -2068,15 +2166,15 @@ estimée :
 Session d'analyse collaborative sur le désassemblé annoté. Claude
 propose des identifications de blocs fonctionnels (décompacteur, scroller,
 effet raster, loader), Tonton Marcel valide et nomme. Ce travail produit
-un désassemblé commenté qui est le matériau source de UC33.
+un désassemblé commenté qui est le matériau source de UC103.
 
-UC32 est le seul UC du projet sans livrable entièrement automatisable —
+UC102 est le seul UC du projet sans livrable entièrement automatisable —
 son critère de clôture est la validation par Tonton Marcel que les blocs
 fonctionnels principaux sont identifiés et nommés.
 
-**UC33 — Squelette C portable avec HAL stubs**
+**UC103 — Squelette C portable avec HAL stubs**
 
-À partir du désassemblé commenté UC32, production d'un programme C
+À partir du désassemblé commenté UC102, production d'un programme C
 répliquant le flot de contrôle et les structures de données de la démo.
 Chaque accès HW est remplacé par un appel à une fonction stub HAL :
 `hal_set_video_base()`, `hal_vbl_wait()`, `hal_palette_set()`,
@@ -2084,16 +2182,16 @@ Chaque accès HW est remplacé par un appel à une fonction stub HAL :
 (avec stubs no-op) sans aucun code HW réel. C'est la HAL qui définit
 le contrat entre la logique démo et les backends suivants.
 
-**UC34 — Toolchain cross + harness test PC**
+**UC104 — Toolchain cross + harness test PC**
 
 Installation et validation du toolchain `arm-none-eabi-gcc` pour
 cross-compilation ARM bare metal. Mise en place d'un harness de test PC :
-le même code C portable UC33 compile avec un backend Win/D2D ou X11
+le même code C portable UC103 compile avec un backend Win/D2D ou X11
 (réutilisant l'infrastructure ST4Ever existante) pour valider la logique
 sans passer par le Pi Zero. Ce harness est l'équivalent Pi Zero de ce
 que l'émulateur ST est pour le 68k.
 
-**UC35 — Pi Zero bare metal OS minimal**
+**UC105 — Pi Zero bare metal OS minimal**
 
 OS bare metal ARM minimaliste fonctionnellement analogue au TOS :
 démarrage (vecteurs ARM, stack, BSS clear), UART debug, timer
@@ -2101,13 +2199,13 @@ démarrage (vecteurs ARM, stack, BSS clear), UART debug, timer
 pas de multitasking, pas de MMU. Le critère de clôture est l'affichage
 d'un écran de couleur unie synchronisé VBL sur Pi Zero réel.
 
-**UC36 — Renderer Pi Zero**
+**UC106 — Renderer Pi Zero**
 
 Implémentation des fonctions HAL vidéo sur Pi Zero : framebuffer RGB,
 modes basse/moyenne résolution ST simulés, palette 16 couleurs,
-synchronisation VBL. Réutilise les interfaces HAL définies en UC33.
+synchronisation VBL. Réutilise les interfaces HAL définies en UC103.
 
-**UC37 — Son + inputs bare metal**
+**UC107 — Son + inputs bare metal**
 
 Émulation YM2149 logicielle via un émulateur AY-3 open source (~300
 lignes C, ex. `ayumi` ou équivalent) tournant sur le cœur ARM ; la
@@ -2117,15 +2215,15 @@ fidèle qu'une approximation par registres. Lecture clavier/joystick
 via GPIO ou USB HID minimal. Complète la HAL pour tous les services
 requis par la démo.
 
-**UC38 — Démo cible sur Pi Zero bare metal**
+**UC108 — Démo cible sur Pi Zero bare metal**
 
-Intégration complète : code C UC33 + HAL UC35–UC37 + toolchain UC34.
-La démo (choisie en UC31, voir §9.4) s'exécute sur Pi Zero bare metal.
+Intégration complète : code C UC103 + HAL UC105–UC107 + toolchain UC104.
+La démo (choisie en UC101, voir §8.4) s'exécute sur Pi Zero bare metal.
 Critère de clôture : comportement visuel et sonore reconnaissable par
-rapport à la référence émulateur UC31. C'est l'objectif terminal de
+rapport à la référence émulateur UC101. C'est l'objectif terminal de
 la branche Pi Zero.
 
-**UC39+ — Backend PC natif D2D/X11**
+**UC109+ — Backend PC natif D2D/X11**
 
 La HAL étant définie et validée sur Pi Zero (le cas le plus contraint),
 l'implémentation du backend PC est l'ajout d'une nouvelle plateforme
@@ -2135,8 +2233,8 @@ dans l'architecture existante ST4Ever. La démo tourne sur PC sans
 ### 8.4 Recommandations spécifiques à l'extension
 
 **R_EXT_1 — HAL comme contrat inter-UC**
-Les signatures des fonctions HAL définies en UC33 sont contractuelles :
-elles ne changent pas entre UC34 et UC39. Tout besoin nouveau d'une
+Les signatures des fonctions HAL définies en UC103 sont contractuelles :
+elles ne changent pas entre UC104 et UC109. Tout besoin nouveau d'une
 démo future s'ajoute à la HAL sans modifier l'existant.
 
 **R_EXT_2 — Pi Zero comme cible de référence, pas PC**
@@ -2145,22 +2243,22 @@ mémoire limitée, pas d'OS). Le backend PC ne peut qu'être plus simple,
 jamais plus contraint. Concevoir pour Pi Zero d'abord garantit la
 portabilité descendante.
 
-**R_EXT_3 — UC32 : livrable = fichier .s annoté**
-Le désassemblé commenté UC32 est versionné dans `use_cases/UC32/`
+**R_EXT_3 — UC102 : livrable = fichier .s annoté**
+Le désassemblé commenté UC102 est versionné dans `use_cases/UC102/`
 au même titre que les fixtures UC01. C'est la source de vérité pour
-UC33 — toute modification de l'analyse se fait sur ce fichier.
+UC103 — toute modification de l'analyse se fait sur ce fichier.
 
-**R_EXT_4 — Harness PC UC34 : réutiliser gui.c/renderer.c**
+**R_EXT_4 — Harness PC UC104 : réutiliser gui.c/renderer.c**
 Le harness de test PC n'est pas un nouveau projet — c'est une nouvelle
 cible dans le Makefile ST4Ever existant, avec un backend `pi0_pc/`
 ajouté à côté de `win/` et `linux/`. La logique de threading et de
 message queue est réutilisée telle quelle.
 
-**R_EXT_5 — Sélection de la démo cible (décision UC31)**
-La démo cible n'est pas fixée avant UC31 ; elle est choisie pendant
+**R_EXT_5 — Sélection de la démo cible (décision UC101)**
+La démo cible n'est pas fixée avant UC101 ; elle est choisie pendant
 cet UC à partir de trois candidats explorés avec ST4Ever lui-même :
 
-| Candidat | Source | Critères à vérifier en UC31 |
+| Candidat | Source | Critères à vérifier en UC101 |
 |---|---|---|
 | Effet issu de `ggnkua/Atari_ST_Sources` | GitHub — sources ST collectées | < 10 Ko .text, pas d'opcodes illégaux, pas STE |
 | Démo custom basée sur tutoriaux Perihelion (`nguillaumin/perihelion-m68k-tutorials`) | GitHub + site html | VBL + palette + YM2149 + scroll ; code conçu pour la HAL |
@@ -2169,14 +2267,14 @@ cet UC à partir de trois candidats explorés avec ST4Ever lui-même :
 Critère de sélection : section `.text` < 10 Ko, pas d'opcode STE ni
 illégal, couvre VBL + Shifter + YM2149. La démo custom Perihelion est
 le choix le plus sûr si aucun candidat "historique" ne satisfait les
-critères — son code pédagogique maximise l'utilité éducative d'UC32.
+critères — son code pédagogique maximise l'utilité éducative d'UC102.
 
 **R_EXT_6 — Émulateur YM2149 : préférer un soft émulateur ARM**
 Plutôt qu'une attaque directe du PWM BCM2835 par registres YM2149,
-UC37 intègre un émulateur AY-3/YM2149 open source (ex. `ayumi`,
+UC107 intègre un émulateur AY-3/YM2149 open source (ex. `ayumi`,
 MIT License, ~400 lignes C portable) qui génère un buffer PCM envoyé
 au PWM. Avantages : timing prévisible, son plus fidèle, portabilité
 vers le backend PC (même émulateur, sortie vers SDL_audio ou PortAudio
-en UC39). La HAL expose `hal_ym_write(reg, val)` — l'implémentation
+en UC109). La HAL expose `hal_ym_write(reg, val)` — l'implémentation
 sous-jacente (émulateur soft vs accès direct) est transparente pour
-UC33.
+UC103.

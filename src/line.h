@@ -209,117 +209,21 @@ st_error_t line_get_selected(char                 *szBuf,
                                size_t                uiLen);
 
 /* ------------------------------------------------------------------
- * API — command history
+ * Command history, tab-completion query and colour toggle (2026-07-25:
+ * made static in line.c - line_history_add/count/get/save/load and
+ * line_complete_cmd_query/path_query have no caller outside line.c
+ * (line_read_rich()'s raw-terminal loop, line_cmd_history(), line_init()/
+ * line_shutdown()); line_history_clear() had no caller at all and was
+ * removed outright. Being declared in this .h had accidentally biased
+ * use_case_05.c's test design toward direct API calls instead of the
+ * grey-box `line_run()`/`line_enable_script_debug()` dispatch path or
+ * white-box field access on `line_context_t` (`iHistCount`, `iHistHead`,
+ * `aHistory[][]`, `bColors`) - see use_case_05.c and the
+ * [[test-tagging-campaign]] memory for the full rationale per function.
+ * A synthetic-keystroke injection technique for line_read_rich() itself
+ * (to close the remaining gap black-box) is proposed but not
+ * implemented - see CLAUDE.md §7 Pxx.
  * ------------------------------------------------------------------ */
-
-/*
- * line_history_add() - Push an entry onto the history ring.
- *
- * Empty strings and duplicates of the previous entry are ignored.
- *
- * Parameters:
- *   szCmd [in] : Command string.
- *
- * Returns:
- *   ST_NO_ERROR always.
- *   ST_ERROR    if szCmd is NULL.
- */
-st_error_t line_history_add(const char *szCmd);
-
-/*
- * line_history_count() - Number of stored history entries (0..MAX).
- */
-int line_history_count(void);
-
-/*
- * line_history_get() - Retrieve a history entry by virtual index.
- *
- * Virtual 0 = oldest, count-1 = most recent.
- *
- * Parameters:
- *   iVirtIdx [in]  : 0..count-1.
- *   szBuf    [out] : Receives entry string.
- *   uiLen    [in]  : Buffer size.
- *
- * Returns:
- *   ST_NO_ERROR on success.
- *   ST_ERROR    if szBuf is NULL, uiLen==0, or iVirtIdx out of range.
- */
-st_error_t line_history_get(int iVirtIdx, char *szBuf, size_t uiLen);
-
-/*
- * line_history_clear() - Remove all history entries.
- */
-void line_history_clear(void);
-
-/*
- * line_history_save() - Write history to a file.
- *
- * Parameters:
- *   szPath [in] : File path (NULL = default ~/.st4ever_history).
- *
- * Returns:
- *   ST_NO_ERROR on success.
- *   ST_ERROR    if the file cannot be written.
- */
-st_error_t line_history_save(const char *szPath);
-
-/*
- * line_history_load() - Load history from a file.
- *
- * A missing file is treated as an empty history (ST_NO_ERROR).
- *
- * Parameters:
- *   szPath [in] : File path (NULL = default ~/.st4ever_history).
- *
- * Returns:
- *   ST_NO_ERROR on success.
- *   ST_ERROR    on read error.
- */
-st_error_t line_history_load(const char *szPath);
-
-/* ------------------------------------------------------------------
- * API — tab-completion query (testable without raw terminal)
- * ------------------------------------------------------------------ */
-
-/*
- * line_complete_cmd_query() - Find commands matching a prefix.
- *
- * Matches against full command names (e.g. "help", "quit") and
- * their single-letter shortcuts.
- *
- * Parameters:
- *   szPrefix [in]  : Prefix to match (empty string matches all).
- *   aOut     [out] : Pointer to array of ST_MAX_PATH-char buffers.
- *   iMaxOut  [in]  : Capacity of aOut.
- *
- * Returns:
- *   Number of matches (0..iMaxOut).  -1 on invalid parameters.
- */
-int line_complete_cmd_query(const char *szPrefix,
-                             char       (*aOut)[ST_MAX_PATH],
-                             int         iMaxOut);
-
-/*
- * line_complete_path_query() - Find filesystem entries matching a
- * partial path prefix.
- *
- * Directories get a trailing '/'.  Relative paths are resolved
- * against szCwd.
- *
- * Parameters:
- *   szPrefix [in]  : Partial path (e.g. "src/li").
- *   szCwd    [in]  : Current working directory for relative paths.
- *   aOut     [out] : Receives matching full paths.
- *   iMaxOut  [in]  : Capacity of aOut.
- *
- * Returns:
- *   Number of matches (0..iMaxOut).  -1 on invalid parameters.
- */
-int line_complete_path_query(const char *szPrefix,
-                              const char *szCwd,
-                              char       (*aOut)[ST_MAX_PATH],
-                              int         iMaxOut);
 
 /* ------------------------------------------------------------------
  * API — console title
@@ -335,23 +239,6 @@ int line_complete_path_query(const char *szPrefix,
  *   None
  */
 st_error_t line_update_console_title();
-
-/* ------------------------------------------------------------------
- * API — ANSI colour toggle
- * ------------------------------------------------------------------ */
-
-/*
- * line_set_colors() - Enable or disable ANSI colour sequences.
- *
- * Parameters:
- *   bColors [in] : ST_TRUE = on (default), ST_FALSE = off.
- */
-void line_set_colors(st_bool_t bColors);
-
-/*
- * line_get_colors() - Return the current colour output state.
- */
-st_bool_t line_get_colors(void);
 
 char* line_get_current_dir();
 

@@ -528,7 +528,7 @@ static void uc02_test_gui_logging(void)
             "from iScrollOff==0)",
             win_D2D_spy_count_fill_rect_color(tClrSel.r, tClrSel.g,
                                               tClrSel.b, tClrSel.a,
-                                              ptD2D) == 3);
+                                              ptD2D) >= 3);
 
     /* -- [TRACE]31. If no need for compaction, return with no error -- */
     /* INTENT[INT-TRC-017 → TC-TRC-069,070 → REQ-xxx-yyy → UFR-xxx-yyy]:

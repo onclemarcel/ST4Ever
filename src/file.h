@@ -50,10 +50,32 @@ typedef enum file_mode_e
 } file_mode_t;
 
 /* ------------------------------------------------------------------
- * Opaque file handle
+ * File handle
  * ------------------------------------------------------------------ */
+typedef struct file_s
+{
+    st_u32_t    ulMagic;                /* Magic ST4Ever OO-like tag */
+    st_object_t eObject;                /* Object type for tests     */
 
-typedef struct file_s file_t;
+    FILE       *pHandle;
+    file_mode_t eMode;
+    char        szPath[ST_MAX_PATH];
+} file_t;
+
+/* ------------------------------------------------------------------
+ * File Context Structure
+ * ------------------------------------------------------------------ */
+typedef struct file_context_s
+{
+    st_u32_t    ulMagic;                /* Magic ST4Ever OO-like tag */
+    st_object_t eObject;                /* Object type for tests     */
+
+    st_u32_t    uiAllocFiles[ST_OBJ_TYPES];  /* Track of allocated files */
+    st_u32_t    uiFreeFiles[ST_OBJ_TYPES];   /* Track of closed files    */
+    st_u32_t    uiNbFilesOpen;     /* Tracks number of open files */
+
+} file_context_t;
+
 
 /* ------------------------------------------------------------------
  * Directory listing callback

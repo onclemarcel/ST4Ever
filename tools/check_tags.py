@@ -46,9 +46,10 @@ This script performs 10 checks (see CLAUDE.md R24):
       each module's source tags into TESTED / RATIONALE / MISSING
       (TESTED + RATIONALE is expected to reach 100% - CLAUDE.md
       R24.2). Only use_case_00.c, use_case_01.c, use_case_02.c,
-      use_case_03.c and use_case_04.c currently apply the full R24
-      strategy (Code Coverage header + inline tag + INTENT linking);
-      other use_case_*.c files are reported informationally.
+      use_case_03.c, use_case_04.c and use_case_05.c currently apply
+      the full R24 strategy (Code Coverage header + inline tag +
+      INTENT linking); other use_case_*.c files are reported
+      informationally.
   [7] Informational: static functions in src/win/linux with no
       preceding docstring comment (CLAUDE.md 4.6/4.7 expects one).
   [8] Informational: functions (static or public) whose body has
@@ -1634,10 +1635,10 @@ def check6_coverage_report(source_tags, uc_tag_index, rationale_tags,
 
     out.append('')
     out.append('  NOTE: per CLAUDE.md R24/R25, only use_case_00.c,'
-                ' use_case_01.c, use_case_02.c, use_case_03.c and')
-    out.append('        use_case_04.c currently implement the full tag'
-                ' traceability strategy (Code Coverage header + inline')
-    out.append('        tag + INTENT linking).')
+                ' use_case_01.c, use_case_02.c, use_case_03.c,')
+    out.append('        use_case_04.c and use_case_05.c currently'
+                ' implement the full tag traceability strategy (Code')
+    out.append('        Coverage header + inline tag + INTENT linking).')
     out.append('        Other use_case_*.c files are scanned for inline'
                 ' tag reuse only, informationally.')
 
@@ -1676,11 +1677,11 @@ def main():
     parser.add_argument('--strategy-files', nargs='+',
                          default=['use_case_00.c', 'use_case_01.c',
                                   'use_case_02.c', 'use_case_03.c',
-                                  'use_case_04.c'],
+                                  'use_case_04.c', 'use_case_05.c'],
                          help='use_case_*.c basenames considered to fully'
                               ' apply the R24 strategy (default:'
                               ' use_case_00.c use_case_01.c use_case_02.c'
-                              ' use_case_03.c use_case_04.c)')
+                              ' use_case_03.c use_case_04.c use_case_05.c)')
     args = parser.parse_args()
 
     src_files = gather_source_files(args.src)

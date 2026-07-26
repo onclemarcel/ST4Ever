@@ -72,7 +72,8 @@ UC_FILES   := $(UC_DIR)/use_case_00.c \
               $(UC_DIR)/use_case_01.c \
               $(UC_DIR)/use_case_02.c \
 			  $(UC_DIR)/use_case_03.c \
-			  $(UC_DIR)/use_case_04.c
+			  $(UC_DIR)/use_case_04.c \
+			  $(UC_DIR)/use_case_05.c
 
 SRC_OBJS   := $(patsubst src/%.c,          $(BUILD)/s_%.o, $(SRC_FILES))
 PLAT_OBJS  := $(patsubst $(PLATFORM)/%.c,  $(BUILD)/p_%.o, $(PLAT_FILES))
@@ -95,7 +96,7 @@ UC_TARGETS := $(patsubst $(UC_DIR)/%.c, $(TDIR)/%$(EXE), $(UC_FILES))
 # Manual test directory (same use_case_NN.c compiled with -DST_MANUAL_TEST)
 # UC4: make manual runs interactive visual validation tests.
 #
-# Optional: make manual UC=04_2  →  build + run only use_case_04_2
+# Optional: make manual UC=05    →  build + run only use_case_05
 #           make manual           →  build + run all (default)
 # -----------------------------------------------------------------------------
 MDIR           := manual

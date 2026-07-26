@@ -5,16 +5,24 @@
  *      file_list_dir.
  *
  * Implementation strategy:
- *   - File I/O  : CRT fopen/fread/fwrite/fclose (fully portable).
- *   - Directory : POSIX opendir/readdir/stat + closedir, available
- *                 via MinGW on Windows without Win32 headers in src/.
- *   - mkdir     : platform-specific (#ifdef), thin wrapper.
+ *   - File I/O  : CRT fopen/fread/fwrite/fclose (fully portable,
+ *                 no backend needed).
+ *   - stat      : POSIX stat(), available via MinGW without any
+ *                 Win32 header.
+ *   - Directory enumeration and mkdir: routed through the
+ *     file_platform_xxx backend interface (file_backend.h), the same
+ *     pattern gui.c/renderer.c use for gui_platform_xxx /
+ *     renderer_platform_xxx.  Implemented in win/win_file.c (Win32
+ *     FindFirstFileA/FindNextFileA + _mkdir) and, in the future,
+ *     linux/lx_file.c (POSIX opendir/readdir + mkdir).  This file
+ *     itself contains no platform #ifdef (R_FILE_1).
  *
  * The file_t struct is intentionally opaque (defined here, not in
  * file.h) so callers cannot manipulate FILE * directly.
  */
 
 #include "file.h"
+#include "file_backend.h"
 #include "trace.h"
 
 #include <stdio.h>
@@ -24,26 +32,6 @@
 #include <ctype.h>
 
 #include <sys/stat.h>
-#include <dirent.h>
-
-#ifdef ST_PLATFORM_WINDOWS
-    #include <direct.h>   /* _mkdir */
-    #define FILE_MKDIR(p) _mkdir(p)
-#else
-    #include <unistd.h>
-    #define FILE_MKDIR(p) mkdir((p), 0755)
-#endif
-
-/* ------------------------------------------------------------------
- * Opaque file handle
- * ------------------------------------------------------------------ */
-
-struct file_s
-{
-    FILE       *pHandle;
-    file_mode_t eMode;
-    char        szPath[ST_MAX_PATH];
-};
 
 /* ------------------------------------------------------------------
  * Internal helpers
@@ -291,7 +279,8 @@ st_error_t file_close(file_t **pptFile)
 
 st_error_t file_mkdir(const char *szPath)
 {
-    int iRet;
+    st_error_t eResult;
+    st_bool_t  bAlreadyExists;
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "(null)");
 
@@ -301,16 +290,16 @@ st_error_t file_mkdir(const char *szPath)
         return ST_ERROR;
     }
 
-    iRet = FILE_MKDIR(szPath);
-
-    if (iRet != 0 && errno != EEXIST)
+    bAlreadyExists = ST_FALSE;
+    eResult = file_platform_mkdir(szPath, &bAlreadyExists);
+    if (eResult != ST_NO_ERROR)
     {
-        LOG_ERROR("mkdir('%s') failed: %s", szPath, strerror(errno));
+        LOG_ERROR("file_platform_mkdir('%s') failed", szPath);
         return ST_ERROR;
     }
 
     LOG_INFO("mkdir '%s' %s",
-             szPath, (errno == EEXIST) ? "(already exists)" : "OK");
+             szPath, bAlreadyExists ? "(already exists)" : "OK");
     return ST_NO_ERROR;
 }
 
@@ -319,11 +308,12 @@ st_error_t file_list_dir(const char   *szPath,
                            file_list_fn pfnCallback,
                            void        *pCtx)
 {
-    DIR           *pDir;
-    struct dirent *ptEnt;
-    file_stat_t    tStat;
-    char           szFull[ST_MAX_PATH];
-    int            iLen;
+    void        *pHandle;
+    char         szName[ST_MAX_PATH];
+    st_bool_t    bFound;
+    file_stat_t  tStat;
+    char         szFull[ST_MAX_PATH];
+    int          iLen;
 
     LOG_TRACE("szPath='%s' bShowHidden=%d",
               szPath ? szPath : "(null)", (int)bShowHidden);
@@ -335,27 +325,34 @@ st_error_t file_list_dir(const char   *szPath,
         return ST_ERROR;
     }
 
-    pDir = opendir(szPath);
-    if (pDir == NULL)
+    if (file_platform_dir_open(szPath, &pHandle) != ST_NO_ERROR)
     {
-        LOG_ERROR("opendir('%s') failed: %s", szPath, strerror(errno));
+        LOG_ERROR("file_platform_dir_open('%s') failed", szPath);
         return ST_ERROR;
     }
 
-    while ((ptEnt = readdir(pDir)) != NULL)
+    for (;;)
     {
-        if (strcmp(ptEnt->d_name, ".")  == 0) continue;
-        if (strcmp(ptEnt->d_name, "..") == 0) continue;
+        if (file_platform_dir_next(pHandle, szName, sizeof(szName), &bFound)
+            != ST_NO_ERROR)
+        {
+            LOG_ERROR("file_platform_dir_next('%s') failed", szPath);
+            file_platform_dir_close(pHandle);
+            return ST_ERROR;
+        }
 
-        if (bShowHidden == ST_FALSE && ptEnt->d_name[0] == '.') continue;
+        if (bFound == ST_FALSE)
+        {
+            break; /* end of directory */
+        }
+
+        if (bShowHidden == ST_FALSE && szName[0] == '.') continue;
 
         /* Build full path */
-        iLen = snprintf(szFull, sizeof(szFull), "%s/%s",
-                        szPath, ptEnt->d_name);
+        iLen = snprintf(szFull, sizeof(szFull), "%s/%s", szPath, szName);
         if (iLen < 0 || iLen >= (int)sizeof(szFull))
         {
-            LOG_ERROR("path too long: '%s/%s' — skipping",
-                      szPath, ptEnt->d_name);
+            LOG_ERROR("path too long: '%s/%s' — skipping", szPath, szName);
             continue;
         }
 
@@ -364,10 +361,10 @@ st_error_t file_list_dir(const char   *szPath,
             continue; /* stat failed — skip silently */
         }
 
-        pfnCallback(szFull, ptEnt->d_name, &tStat, pCtx);
+        pfnCallback(szFull, szName, &tStat, pCtx);
     }
 
-    closedir(pDir);
+    file_platform_dir_close(pHandle);
     LOG_INFO("list_dir '%s' complete", szPath);
     return ST_NO_ERROR;
 }

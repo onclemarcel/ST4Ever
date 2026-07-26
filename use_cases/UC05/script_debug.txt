@@ -1,0 +1,2 @@
+colors off
+colors on

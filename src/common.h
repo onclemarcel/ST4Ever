@@ -73,6 +73,8 @@ typedef enum st_bool_s
     ST_DIR_NODE_T      = 0x31u,
 	ST_DIR_FLAT_T	   = 0x32u,
 	ST_DIR_VIEW_T      = 0x33u,
+    ST_FILE_CTX        = 0x40u,
+    ST_FILE_T          = 0x41u,
     ST_MACHINE_CTX     = 0x50u,
     ST_CPU_CTX         = 0x51u,
     ST_LOAD_CTX        = 0x55u,

@@ -1,0 +1,4 @@
+# comment line
+
+colors off
+colors on

@@ -1,0 +1,4 @@
+script use_cases/UC05/script_inner.txt
+script
+script /no/such/file_xyz.txt
+colors on

@@ -7,7 +7,7 @@
  * Threading model:
  *   dir_open() runs on the console thread:
  *     1. Allocates dir_view_t and aptFlat, loads root children (one
- *        level, dirs-first then files, FindFirst order).
+ *        level, dirs-first then files, file_list_dir() order).
  *     2. Calls gui_open_window() which spawns the window thread and
  *        blocks until the HWND is live (UC3.1 contract).
  *   The window thread calls dir_event_callback() for all GUI events.
@@ -28,6 +28,7 @@
 #include "line.h"
 #include "gui.h"
 #include "trace.h"
+#include "file.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -119,11 +120,96 @@ static void dir_node_free_tree(dir_node_t *ptNode, st_bool_t bKeepNode)
 }
 
 /*
+ * dir_scan_entry_t / dir_scan_ctx_t - accumulator used while
+ * enumerating a directory via file_list_dir(), so that
+ * dir_node_load_children() can apply its own directories-first-then-
+ * files ordering pass once the (single) filesystem scan completes.
+ */
+typedef struct dir_scan_entry_s
+{
+    char      szName[ST_MAX_PATH];
+    st_bool_t bIsDir;
+} dir_scan_entry_t;
+
+typedef struct dir_scan_ctx_s
+{
+    dir_scan_entry_t *ptEntries;
+    int                iCount;
+    int                iCap;
+    st_bool_t          bShowHidden;
+} dir_scan_ctx_t;
+
+/*
+ * dir_scan_cb() - file_list_dir() callback: append one entry to the
+ * scan accumulator (grown on demand), filtering '.*' entries per P15.
+ *
+ * Parameters:
+ *   szPath [IN]     : full entry path (unused - dir.c rebuilds its own
+ *                     szPath with its "\\" separator convention)
+ *   szName [IN]     : entry name (no path)
+ *   ptStat [IN]     : pre-filled stat (only bIsDir is used here)
+ *   pCtx   [IN/OUT] : dir_scan_ctx_t* accumulator
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - not called directly by name: passed as the pfnCallback of
+ *   file_list_dir() in dir_node_load_children(), invoked once per
+ *   directory entry
+ *
+ */
+static void dir_scan_cb(const char        *szPath,
+                          const char        *szName,
+                          const file_stat_t *ptStat,
+                          void              *pCtx)
+{
+    dir_scan_ctx_t   *ptScan;
+    dir_scan_entry_t *ptGrown;
+    int                iNewCap;
+
+    // No LOG_TRACE - R22: called once per directory entry during a
+    // scan, would flood the log.
+
+    (void)szPath;
+
+    ptScan = (dir_scan_ctx_t *)pCtx;
+
+    /* -- [DIR]9. P15: '.*' entries are skipped unless bShowHidden is set -- */
+    if (ptScan->bShowHidden == ST_FALSE && szName[0] == '.')
+    {
+        return;
+    }
+
+    if (ptScan->iCount >= ptScan->iCap)
+    {
+        iNewCap = (ptScan->iCap == 0) ? 64 : ptScan->iCap * 2;
+        ptGrown = (dir_scan_entry_t *)realloc(ptScan->ptEntries,
+                            (size_t)iNewCap * sizeof(dir_scan_entry_t));
+        if (ptGrown == NULL)
+        {
+            LOG_ERROR("realloc failed for dir_scan_entry_t (cap=%d)",
+                      iNewCap);
+            return; /* drop this entry, non-fatal */
+        }
+        ptScan->ptEntries = ptGrown;
+        ptScan->iCap      = iNewCap;
+    }
+
+    strncpy(ptScan->ptEntries[ptScan->iCount].szName, szName,
+            ST_MAX_PATH - 1);
+    ptScan->ptEntries[ptScan->iCount].szName[ST_MAX_PATH - 1] = '\0';
+    ptScan->ptEntries[ptScan->iCount].bIsDir = ptStat->bIsDir;
+    ptScan->iCount++;
+}
+
+/*
  * dir_node_load_children() - Scan the filesystem and attach children.
  *
  * Performs two passes: directories first, then files.  Within each
- * pass, entries are appended in FindFirstFile order (NTFS: typically
- * alphabetical).  Sets ptNode->bChildrenLoaded = ST_TRUE on return.
+ * pass, entries are appended in file_list_dir() enumeration order
+ * (OS-dependent; NTFS: typically alphabetical).  Sets
+ * ptNode->bChildrenLoaded = ST_TRUE on return.
  *
  * Parameters:
  *   ptNode [IN]      : pointer to the node to load
@@ -146,11 +232,15 @@ static void dir_node_free_tree(dir_node_t *ptNode, st_bool_t bKeepNode)
 static st_error_t dir_node_load_children(dir_node_t *ptNode,
                                           st_bool_t   bShowHidden)
 {
-    dir_node_t *ptLast;
-    dir_node_t *ptChild;
+    dir_node_t     *ptLast;
+    dir_node_t     *ptChild;
+    dir_scan_ctx_t  tScan;
+    int             iPass;
+    int             i;
+    int             iPathLen;
 
     LOG_TRACE("ptNode=%p - bShowHidden=%d", (void*)ptNode, bShowHidden);
-    
+
     /* -- [DIR]48. A NULL node returns an error -- */
     if (ptNode == NULL)
     {
@@ -159,83 +249,61 @@ static st_error_t dir_node_load_children(dir_node_t *ptNode,
     }
 
     ptLast = NULL;
+    memset(&tScan, 0, sizeof(tScan));
+    tScan.bShowHidden = bShowHidden;
 
-#ifdef ST_PLATFORM_WINDOWS
+    /* -- [DIR]49. Access denied or empty entries leaves the GUI empty -- */
+    if (file_list_dir(ptNode->szPath, ST_TRUE, dir_scan_cb, &tScan)
+        != ST_NO_ERROR)
     {
-        WIN32_FIND_DATAA tFd;
-        HANDLE           hFind;
-        char             szPat[ST_MAX_PATH + 3]; /* +3 for "\\*\0" */
-        st_bool_t        bIsDir;
-        int              iPass;
-        int              iPathLen;
+        free(tScan.ptEntries);
+        ptNode->bChildrenLoaded = ST_TRUE;
+        return ST_NO_ERROR; /* access denied or no entries — non-fatal */
+    }
 
-        snprintf(szPat, sizeof(szPat), "%s\\*", ptNode->szPath);
-
-        /* -- [DIR]35. Windows two-pass scan lists directories before files -- */
-        /* Two passes: 0 = dirs, 1 = files */
-        for (iPass = 0; iPass < 2; iPass++)
+    /* -- [DIR]35. Two-pass scan lists directories before files -- */
+    /* Two passes: 0 = dirs, 1 = files */
+    for (iPass = 0; iPass < 2; iPass++)
+    {
+        for (i = 0; i < tScan.iCount; i++)
         {
-            /* -- [DIR]49. Access denied or empty entries leaves the GUI empty -- */
-            hFind = FindFirstFileA(szPat, &tFd);
-            if (hFind == INVALID_HANDLE_VALUE)
+            if (iPass == 0 && !tScan.ptEntries[i].bIsDir) continue;
+            if (iPass == 1 &&  tScan.ptEntries[i].bIsDir) continue;
+
+            ptChild = (dir_node_t*)mem_alloc(ST_DIR_NODE_T, 1,
+                                       &g_dir_ptCtx.uiAllocObjs[ST_DIR_NODE_T]);
+            if (ptChild == NULL)
             {
-                break; /* access denied or no entries — non-fatal */
+                free(tScan.ptEntries);
+                ptNode->bChildrenLoaded = ST_TRUE;
+                return ST_ERROR;
             }
 
-            do
+            /* -- [DIR]46. Entries with path too long are skipped -- */
+            strncpy(ptChild->szName, tScan.ptEntries[i].szName,
+                    ST_MAX_PATH - 1);
+            iPathLen = snprintf(ptChild->szPath, ST_MAX_PATH,
+                                "%s\\%s",
+                                ptNode->szPath, tScan.ptEntries[i].szName);
+            if (iPathLen < 0 || iPathLen >= (int)ST_MAX_PATH)
             {
-                bIsDir = (tFd.dwFileAttributes
-                          & FILE_ATTRIBUTE_DIRECTORY) != 0;
-
-                if (strcmp(tFd.cFileName, ".")  == 0) continue;
-                if (strcmp(tFd.cFileName, "..") == 0) continue;
-                
-                /* -- [DIR]9. P15: '.*' entries are skipped unless bShowHidden is set -- */
-                if (bShowHidden == ST_FALSE
-                &&  tFd.cFileName[0] == '.') continue;
-
-                /* Pass 0: dirs only; pass 1: files only */
-                if (iPass == 0 && !bIsDir) continue;
-                if (iPass == 1 &&  bIsDir) continue;
-
-                ptChild = (dir_node_t*)mem_alloc(ST_DIR_NODE_T, 1,
-                                           &g_dir_ptCtx.uiAllocObjs[ST_DIR_NODE_T]);
-                if (ptChild == NULL)
-                {
-                    FindClose(hFind);
-                    ptNode->bChildrenLoaded = ST_TRUE;
-                    return ST_ERROR;
-                }
-
-                /* -- [DIR]46. Entries with path too long are skipped -- */
-                strncpy(ptChild->szName, tFd.cFileName,
-                        ST_MAX_PATH - 1);
-                iPathLen = snprintf(ptChild->szPath, ST_MAX_PATH,
-                                    "%s\\%s",
-                                    ptNode->szPath, tFd.cFileName);
-                if (iPathLen < 0 || iPathLen >= (int)ST_MAX_PATH)
-                {
-                    /* Resulting path too long: skip this entry */
-                    dir_node_free_tree(ptChild, ST_FALSE);
-                    continue;
-                }
-                ptChild->bIsDir   = (st_bool_t)bIsDir;
-                ptChild->ptParent = ptNode;
-                ptChild->iDepth   = ptNode->iDepth + 1;
-
-                if (ptNode->ptFirstChild == NULL)
-                    ptNode->ptFirstChild = ptChild;
-                else
-                    ptLast->ptNextSibling = ptChild;
-                ptLast = ptChild;
+                /* Resulting path too long: skip this entry */
+                dir_node_free_tree(ptChild, ST_FALSE);
+                continue;
             }
-            while (FindNextFileA(hFind, &tFd));
+            ptChild->bIsDir   = tScan.ptEntries[i].bIsDir;
+            ptChild->ptParent = ptNode;
+            ptChild->iDepth   = ptNode->iDepth + 1;
 
-            FindClose(hFind);
+            if (ptNode->ptFirstChild == NULL)
+                ptNode->ptFirstChild = ptChild;
+            else
+                ptLast->ptNextSibling = ptChild;
+            ptLast = ptChild;
         }
     }
-#endif
 
+    free(tScan.ptEntries);
     ptNode->bChildrenLoaded = ST_TRUE;
     return ST_NO_ERROR;
 }
