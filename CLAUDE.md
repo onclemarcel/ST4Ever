@@ -714,6 +714,8 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ✓ VALIDÉ 2026-06-14 — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` généré par UC30G |
 | UC30G | interne | Moteur d'annotation désassemblé 68000 — `annotate.h/c` pipeline 6 passes (réalignement EVEN pads, fixup labels, sub_/loc_/bra_, 9 patterns prologue/épilogue/retour) + `annot_db_t` + `annot_fix_region_t` + émission avec substitution fix regions — génère `GEN_DISASM_annotated.s` (1.4 Mo) | ✓ VALIDÉ 2026-06-18 — 18 tests PASS (14N+4R) 0 fail |
 | UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
+| UC32 | interne | Dissolution de `load.c` (P73, §7) : le module n'a jamais été un wrapper portable (contrairement à `gui.c`/`renderer.c`/`file.c`) ni une vue (contrairement à `edit_*.c`/`exec_*.c`) — c'est un pont file-system↔RAM ST devenu redondant avec `line_cmd_execute()` qui appelle déjà `load_file()` en interne avant `exec_open()`. Répartir : parsing PRG/fixups + placement RAM → `ST.c` (ou loader dédié appelé par `exec_open()`), sémantique GEMDOS `Pexec`-like → `tos.c`, glue commande/messages → `line.c`. Objectif : `execute` déclenche le chargement implicitement (comme un vrai TOS), `load` disparaît comme commande autonome à terme. Périmètre et découpage précis à définir en Phase 1 de cet UC | `load.c` dissous ou réduit à un détail d'implémentation interne ; `execute` fonctionne sans commande `load` préalable ; `make tests` 0 warning/0 failure |
+| UC33 | interne | Injection de frappes synthétiques console (P72, §7) : équivalent côté console de R28 (`win_evt_send_key()`) pour tester en boîte noire `console_read_key()`/`line_read_rich()` — un mécanisme de test activé uniquement en contexte de test (mêmes garde-fous que R27/R28, coût nul en exécution normale). Referme la couverture Catégorie 3 actuelle sur `line_history_add()`, `line_complete_cmd_query()`/`line_complete_path_query()`, `line_build_prompt()`/`line_redraw()`/`line_shortcut()`, et la complétion TAB. Périmètre exact (stdin factice vs wrapper `console_read_key_pipe()`/`console_read_key_win32()`) à définir en Phase 1 | mécanisme d'injection en place ; tests dédiés remplacent la rationale Catégorie 3 sur les fonctions listées ; `make tests` 0 warning/0 failure |
 | UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
 | UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
 | UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
@@ -1920,15 +1922,17 @@ Décision Tonton Marcel : le coût d'un rescan systématique à l'expand est acc
 
 ### Arbitrage session use_case_05.c / visibilité API line.c (2026-07-25)
 
-**P72 — Injection de frappes synthétiques dans `console_read_key()`/`line_read_rich()` pour un test boîte noire complet de la boucle console interactive** → **ACCEPTÉ, DIFFÉRÉ — piste future, non implémentée**
+**P72 — Injection de frappes synthétiques dans `console_read_key()`/`line_read_rich()` pour un test boîte noire complet de la boucle console interactive** → **ACCEPTÉ — UC33 dédié**
 
 Contexte : en resserrant la surface publique de `line.c` aux seules fonctions ayant un appelant de production réel (cf. campagne de tagging `[[test-tagging-campaign]]`, groupe A/B/C), `line_history_add()` et `line_complete_cmd_query()`/`line_complete_path_query()` sont devenues `static` — leur seul appelant réel est `line_read_rich()` (boucle d'entrée brute interactive, ENTER/TAB). Contrairement aux fenêtres GUI Win32 où R28 (`win_evt_send_key()`) injecte de vraies frappes via `SendMessageA`/`keybd_event()`, il n'existe aujourd'hui aucune technique équivalente pour injecter des octets synthétiques dans la source que lit `console_read_key()` (pipe stdin mintty ou `ReadConsoleInputA` Win32) depuis le même process de test — ces fonctions sont donc documentées en rationale Catégorie 3 (R24.2) dans `use_case_05.c` plutôt que testées.
 
 Avis Claude : **ACCEPTÉ comme piste, DIFFÉRÉ** — l'investissement (stdin factice redirigé, ou wrapper de test autour de `console_read_key_pipe()`/`console_read_key_win32()`) est significatif pour une couverture ciblée (dédoublonnage/vidage/débordement de l'historique, complétion TAB) déjà correctement documentée et justifiée en rationale. À reconsidérer si une régression future touche spécifiquement `line_read_rich()` et que la seule rationale ne suffit plus à donner confiance.
 
+**Suivi 2026-07-27** (Tonton Marcel) : plutôt que de laisser P72 sans UC cible, planification d'un **UC33** dédié (tableau §6, après UC32/avant UC101) — même logique que R28 (`win_evt_send_key()`) mais côté console : un `console_read_key_inject()`/équivalent testable, activé uniquement en contexte de test (mêmes garde-fous que `bActiveSpies`/`uiEventDelayMs` en R27/R28 — aucun coût en exécution normale). Périmètre exact (stdin factice redirigé vs wrapper autour de `console_read_key_pipe()`/`console_read_key_win32()`) à trancher en Phase 1 de l'UC. Objectif : ré-ouvrir la couverture perdue sur `line_history_add()`, `line_complete_cmd_query()`/`line_complete_path_query()`, `line_build_prompt()`/`line_redraw()`/`line_shortcut()` (actuellement 100% rationale Catégorie 3, cf. campagne LINE Groupes A/B/F) et TAB-completion en général.
+
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
-| P72 (injection frappes synthétiques console_read_key/line_read_rich) | ACCEPTÉ DIFFÉRÉ | piste future, aucun UC cible fixé |
+| P72 (injection frappes synthétiques console_read_key/line_read_rich) | ACCEPTÉ | UC33 |
 
 ---
 
@@ -2090,6 +2094,52 @@ d'un nœud (aucune implémentation Linux, même stub).
 directs actuels. `linux/lx_file.c` reste à créer si/quand un build Linux réel est
 exercé (aucun backend Linux fonctionnel actuellement, cohérent avec l'état des
 autres backends `lx_*.c`).
+
+---
+
+### Arbitrage session use_case_07.c / pertinence de `load.c` (2026-07-27)
+
+**P73 — Dissolution de `load.c` : répartir sa logique entre `ST.c`, `tos.c`, `line.c`** → **ACCEPTÉ — UC32 dédié**
+
+Contexte (relevé par Tonton Marcel en relisant `use_case_07.c`) : `load.c` a été créé
+en tout début de projet pour simuler la montée en mémoire ATARI ST d'un `.PRG` (header,
+sections, fixups DRI) ou de tout autre fichier en mode raw. Contrairement à `gui.c`/
+`renderer.c`/`file.c` (wrappers portables avec backend Win/Linux) ou à `edit_*.c`/
+`exec_*.c` (vues GUI), `load.c` ne représente ni l'un ni l'autre : c'est un pont
+temporaire entre le filesystem PC et la mémoire ST émulée (`ST.c`). Ce rôle de pont
+est de plus en plus redondant avec ce que `tos.c` (TRAPs GEMDOS/XBIOS, créé plus
+récemment) et `exec.c` sont en train de couvrir : `line_cmd_execute()` appelle déjà
+`load_file()` en interne avant `exec_open()` — `load` n'est donc déjà plus un
+préalable indépendant du point de vue utilisateur pour `execute`, seulement un appel
+caché. Sur une version plus élaborée de ST4Ever, l'exécution automatique d'un
+`.PRG`/`.TTP` logé dans un dossier `AUTO` d'une image vue par `mount` devra de toute
+façon déclencher ce chargement sans passer par la commande `load` — exactement le
+rôle que jouerait un GEMDOS `Pexec` réel.
+
+Avis Claude : **ACCEPTÉ**. Répartition envisagée (à affiner en Phase 1 de l'UC dédié,
+pas figée ici) :
+- **`ST.c`** (ou un loader dédié étroitement couplé, appelé directement par
+  `exec_open()`) : parsing du header PRG, application des fixups DRI, placement en
+  RAM via `st_get_ram_pointer()` — c'est de la logique "machine ST + mémoire", pas de
+  la logique de commande console.
+- **`tos.c`** : la sémantique "charger puis exécuter" façon GEMDOS `Pexec`, pour que
+  `execute` (et plus tard l'auto-run `AUTO/`) déclenche le chargement implicitement,
+  sans commande `load` séparée.
+- **`line.c`** : ce qui reste de glue commande/messages utilisateur (détection de type
+  via `file_stat()`, messages d'erreur "use mount", etc.).
+
+Objectif final : `load.c` disparaît en tant que module autonome (ou se réduit à un
+détail d'implémentation interne non exposé), et la commande console `load` disparaît
+à terme au profit de `execute` qui charge implicitement. Contrairement aux corrections
+ponctuelles accumulées dans **UC31**, ce sujet touche la structure même de plusieurs
+modules (signatures `load_file()`/`load_get_context()`/`exec_open()`, tout le
+périmètre `line_cmd_load()`/`line_cmd_execute()`) et mérite sa propre Phase 1
+(découpage, analyse de complexité) plutôt que d'être noyé dans la liste de correctifs
+UC31 — d'où **UC32** dédié (tableau §6), positionné après UC31 et avant UC101.
+
+| Proposition | Décision | UC cible |
+|-------------|----------|----------|
+| P73 (dissolution load.c → ST.c/tos.c/line.c) | ACCEPTÉ | UC32 |
 
 ---
 

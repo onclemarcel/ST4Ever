@@ -44,10 +44,25 @@ static load_context_t  g_load_ptCtx = {.ulMagic = 0xCAFEDECA,
 
 /*
  * load_is_prg_ext() - ST_TRUE if the lowercase extension is a PRG type.
+ *
+ * Parameters:
+ *   szExt [in] : Lowercase extension without the dot (from file_stat()),
+ *                or an empty string when the path has no extension.
+ *
+ * Returns:
+ *   ST_TRUE  if szExt is "prg", "ttp" or "tos".
+ *   ST_FALSE otherwise (including NULL/empty).
+ *
+ * This helper is currently called by:
+ *   - load_file() ([LOAD]3) - tested via load_file() on a no-extension
+ *     fixture (empty szExt branch) and on hello.prg (match branch).
  */
 static st_bool_t load_is_prg_ext(const char *szExt)
 {
+    /* -- [LOAD]8. Reject NULL/empty extension before any comparison -- */
     if (szExt == NULL || szExt[0] == '\0') return ST_FALSE;
+
+    /* -- [LOAD]9. Match against the known PRG-type extensions -- */
     return (strcmp(szExt, "prg") == 0
          || strcmp(szExt, "ttp") == 0
          || strcmp(szExt, "tos") == 0)
@@ -56,10 +71,25 @@ static st_bool_t load_is_prg_ext(const char *szExt)
 
 /*
  * load_is_image_ext() - ST_TRUE if the lowercase extension is a disk image.
+ *
+ * Parameters:
+ *   szExt [in] : Lowercase extension without the dot (from file_stat()),
+ *                or an empty string when the path has no extension.
+ *
+ * Returns:
+ *   ST_TRUE  if szExt is "st", "msa" or "stx".
+ *   ST_FALSE otherwise (including NULL/empty).
+ *
+ * This helper is currently called by:
+ *   - load_file() ([LOAD]3) - tested via load_file() on a no-extension
+ *     fixture (empty szExt branch) and on test.st (match branch).
  */
 static st_bool_t load_is_image_ext(const char *szExt)
 {
+    /* -- [LOAD]10. Reject NULL/empty extension before any comparison -- */
     if (szExt == NULL || szExt[0] == '\0') return ST_FALSE;
+
+    /* -- [LOAD]11. Match against the known disk-image extensions -- */
     return (strcmp(szExt, "st")  == 0
          || strcmp(szExt, "msa") == 0
          || strcmp(szExt, "stx") == 0)
@@ -68,6 +98,20 @@ static st_bool_t load_is_image_ext(const char *szExt)
 
 /*
  * load_u16be() - Read big-endian 16-bit word from a byte buffer.
+ *
+ * Single-expression helper (< 5 lines, no branch, no side effect) - per
+ * CLAUDE.md R24 §2 it carries no dedicated [LOAD]N tag of its own.
+ *
+ * Parameters:
+ *   p [in] : Pointer to at least 2 bytes.
+ *
+ * Returns:
+ *   The 16-bit value formed by p[0]<<8 | p[1].
+ *
+ * This helper is currently called by:
+ *   - load_do_prg() ([LOAD]4/[LOAD]27 magic + abs_flag reads) - tested
+ *     indirectly through every PRG fixture load (correct magic/flag
+ *     decoding is what makes those loads succeed or fail as expected).
  */
 static st_u16_t load_u16be(const st_u8_t *p)
 {
@@ -76,6 +120,23 @@ static st_u16_t load_u16be(const st_u8_t *p)
 
 /*
  * load_u32be() - Read big-endian 32-bit word from a byte buffer.
+ *
+ * Single-expression helper (< 5 lines, no branch, no side effect) - per
+ * CLAUDE.md R24 §2 it carries no dedicated [LOAD]N tag of its own.
+ *
+ * Parameters:
+ *   p [in] : Pointer to at least 4 bytes.
+ *
+ * Returns:
+ *   The 32-bit value formed by p[0..3] in big-endian order.
+ *
+ * This helper is currently called by:
+ *   - load_do_prg() ([LOAD]27/[LOAD]28 section-size header fields)
+ *   - load_apply_fixups() ([LOAD]14/[LOAD]17 fixup offset + relocated
+ *     longword)
+ *   both tested indirectly through every PRG fixture load (section
+ *   sizes and fixup offsets/values are asserted on the resulting RAM
+ *   content and state fields).
  */
 static st_u32_t load_u32be(const st_u8_t *p)
 {
@@ -89,6 +150,21 @@ static st_u32_t load_u32be(const st_u8_t *p)
  * load_skip_bytes() - Read and discard uiCount bytes from a file.
  *
  * Used to skip the PRG symbol table before the fixup table.
+ *
+ * Parameters:
+ *   ptFile  [in] : File open and positioned at the start of the symbol
+ *                  table (must not be NULL).
+ *   uiCount [in] : Number of bytes to discard.
+ *
+ * Returns:
+ *   ST_NO_ERROR once uiCount bytes have been consumed (uiCount==0 is a
+ *   no-op success).
+ *   ST_ERROR    on a short read (fewer bytes available than uiCount).
+ *
+ * This helper is currently called by:
+ *   - load_do_prg() ([LOAD]31) - tested via symtab.prg (nominal skip,
+ *     uiSymSize>0) and badsym.prg (short-read error, declared uiSymSize
+ *     larger than the bytes actually present in the file).
  */
 static st_error_t load_skip_bytes(file_t *ptFile, st_u32_t uiCount)
 {
@@ -98,11 +174,13 @@ static st_error_t load_skip_bytes(file_t *ptFile, st_u32_t uiCount)
     size_t   uiRead;
 
     uiRemain = uiCount;
+    /* -- [LOAD]12. Discard uiCount bytes in bounded chunks -- */
     while (uiRemain > 0)
     {
         uiChunk = (uiRemain > (st_u32_t)sizeof(aBuf))
                   ? sizeof(aBuf) : (size_t)uiRemain;
         uiRead = 0;
+        /* -- [LOAD]13. Short read while skipping -> ST_ERROR -- */
         if (file_read(ptFile, aBuf, uiChunk, &uiRead) != ST_NO_ERROR
             || uiRead < uiChunk)
             return ST_ERROR;
@@ -126,6 +204,13 @@ static st_error_t load_skip_bytes(file_t *ptFile, st_u32_t uiCount)
  * Returns:
  *   ST_NO_ERROR on success (including "no fixups").
  *   ST_ERROR    on I/O error or out-of-range fixup offset.
+ *
+ * This helper is currently called by:
+ *   - load_do_prg() ([LOAD]6, when uiAbsFlag==0) - tested via fixup.prg
+ *     (single fixup), multi_fixup.prg (two fixups, normal advance),
+ *     skip254.prg (0x01 long-distance-skip branch, then out-of-range),
+ *     eofnoterm.prg (EOF-without-terminator branch), bad_fixup.prg
+ *     (out-of-range offset), and hello.prg (uiOffset==0 "no fixups").
  */
 static st_error_t load_apply_fixups(file_t     *ptFile,
                                      const char *szPath,
@@ -142,7 +227,7 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
 
     *puiCount = 0;
 
-    /* Read the first fixup offset (4 bytes big-endian) */
+    /* -- [LOAD]14. Read the first fixup offset (4 bytes big-endian) -- */
     uiRead = 0;
     if (file_read(ptFile, aBuf4, 4, &uiRead) != ST_NO_ERROR
         || uiRead < 4)
@@ -152,6 +237,7 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
     }
 
     uiOffset = load_u32be(aBuf4);
+    /* -- [LOAD]15. uiOffset==0 is the conventional "no fixups" signal -- */
     if (uiOffset == 0)
     {
         /* Conventional signal: no fixups in this PRG */
@@ -162,7 +248,7 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
     /* Walk the fixup list */
     for (;;)
     {
-        /* Validate: fixup must be a longword entirely within .text+.data */
+        /* -- [LOAD]16. Validate the fixup longword fits in .text+.data -- */
         if (uiOffset + 4 > uiTotal)
         {
             LOG_ERROR("'%s': fixup offset 0x%06X out of range (max 0x%06X)",
@@ -172,7 +258,7 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
             return ST_ERROR;
         }
 
-        /* Relocate: longword at ST_LOAD_BASE + uiOffset += ST_LOAD_BASE */
+        /* -- [LOAD]17. Relocate the longword by adding ST_LOAD_BASE -- */
         pRam  = st_get_ram_pointer(ST_LOAD_BASE + uiOffset);
         uiOld = load_u32be(pRam);
         uiNew = uiOld + ST_LOAD_BASE;
@@ -182,7 +268,7 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
         pRam[3] = (st_u8_t)(uiNew);
         (*puiCount)++;
 
-        /* Read next byte */
+        /* -- [LOAD]18. EOF without an explicit 0x00 terminator -> end -- */
         uiRead = 0;
         if (file_read(ptFile, &bByte, 1, &uiRead) != ST_NO_ERROR
             || uiRead < 1)
@@ -191,11 +277,14 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
             break;
         }
 
+        /* -- [LOAD]19. Explicit 0x00 terminator -> end of fixup list -- */
         if (bByte == 0x00)
             break;             /* Explicit end of fixup list */
 
+        /* -- [LOAD]20. 0x01 -> long-distance skip (+254) -- */
         if (bByte == 0x01)
             uiOffset += 254;   /* Long-distance skip */
+        /* -- [LOAD]21. Any other byte -> normal advance by N -- */
         else
             uiOffset += (st_u32_t)bByte; /* Normal advance */
     }
@@ -205,6 +294,22 @@ static st_error_t load_apply_fixups(file_t     *ptFile,
 
 /*
  * load_do_raw() - Copy raw file content into ST RAM at ST_LOAD_BASE.
+ *
+ * Parameters:
+ *   szPath [in] : Path to the source file (for error messages).
+ *   ptStat [in] : file_stat() result for szPath (must not be NULL).
+ *   eType  [in] : Load type to record in the state (always
+ *                 LOAD_TYPE_BINARY from the current caller).
+ *
+ * Returns:
+ *   ST_NO_ERROR once the whole file has been copied into RAM and the
+ *   load state updated.
+ *   ST_ERROR    if the file is too large, cannot be opened, or a read
+ *               fails partway through.
+ *
+ * This helper is currently called by:
+ *   - load_file() ([LOAD]40) - tested via hello.bin/hello.txt (nominal
+ *     copy) and a runtime-generated oversized file (too-large guard).
  */
 static st_error_t load_do_raw(const char        *szPath,
                                const file_stat_t *ptStat,
@@ -218,6 +323,7 @@ static st_error_t load_do_raw(const char        *szPath,
     ptFile = NULL;
     uiTotal = 0;
 
+    /* -- [LOAD]22. Reject a file larger than ST_LOAD_MAX_SIZE -- */
     if (ptStat->uiSize > (st_u64_t)ST_LOAD_MAX_SIZE)
     {
         LOG_ERROR("'%s': file too large (%lu bytes, max %lu)",
@@ -227,12 +333,14 @@ static st_error_t load_do_raw(const char        *szPath,
         return ST_ERROR;
     }
 
+    /* -- [LOAD]23. Open failure -> ST_ERROR -- */
     if (file_open(szPath, FILE_MODE_READ, &ptFile) != ST_NO_ERROR)
         return ST_ERROR;
 
     do
     {
         uiRead = 0;
+        /* -- [LOAD]24. Streaming read error -> close + ST_ERROR -- */
         if (file_read(ptFile, aBuf, sizeof(aBuf), &uiRead)
                 != ST_NO_ERROR)
         {
@@ -241,6 +349,7 @@ static st_error_t load_do_raw(const char        *szPath,
             return ST_ERROR;
         }
         if (uiRead == 0) break;
+        /* -- [LOAD]25. Defensive re-check: streamed total over the max -- */
         if (uiTotal + uiRead > ST_LOAD_MAX_SIZE)
         {
             file_close(&ptFile);
@@ -255,6 +364,7 @@ static st_error_t load_do_raw(const char        *szPath,
 
     file_close(&ptFile);
 
+    /* -- [LOAD]26. Update load state for a successful binary/text load -- */
     g_load_ptCtx.bLoaded      = ST_TRUE;
     g_load_ptCtx.eType        = eType;
     strncpy(g_load_ptCtx.szPath, szPath, ST_MAX_PATH - 1);
@@ -272,6 +382,19 @@ static st_error_t load_do_raw(const char        *szPath,
 
 /*
  * load_do_prg() - Full ATARI ST PRG load: header, sections, BSS, fixups.
+ *
+ * Parameters:
+ *   szPath [in] : Path to the .prg/.ttp/.tos file.
+ *
+ * Returns:
+ *   ST_NO_ERROR once the PRG has been fully loaded and the state updated.
+ *   ST_ERROR    on a truncated/oversized/malformed header, a short read
+ *               of the content, or a fixup error (state left unchanged).
+ *
+ * This helper is currently called by:
+ *   - load_file() ([LOAD]3) - tested via every use_cases/UC07/ *.prg and
+ *     use_cases/UC01/hello.prg fixture (see Group docstrings in
+ *     use_case_07.c for the exact scenario each fixture exercises).
  */
 static st_error_t load_do_prg(const char *szPath)
 {
@@ -294,7 +417,7 @@ static st_error_t load_do_prg(const char *szPath)
     if (file_open(szPath, FILE_MODE_READ, &ptFile) != ST_NO_ERROR)
         return ST_ERROR;
 
-    /* -- [LOAD]4. Validate the 0x601A magic header -- */
+    /* -- [LOAD]27. File too short for the 28-byte header -- */
     /* ----------------------------------------------------------------
      * 1. Read and validate the 28-byte header
      * ---------------------------------------------------------------- */
@@ -309,6 +432,7 @@ static st_error_t load_do_prg(const char *szPath)
         return ST_ERROR;
     }
 
+    /* -- [LOAD]4. Validate the 0x601A magic header -- */
     uiMagic = load_u16be(aHdr + 0);
     if (uiMagic != ST_PRG_MAGIC)
     {
@@ -328,6 +452,7 @@ static st_error_t load_do_prg(const char *szPath)
     uiContentSize = uiTextSize + uiDataSize;
     uiTotalSize   = uiContentSize + uiBssSize;
 
+    /* -- [LOAD]28. Total footprint (.text+.data+.bss) exceeds RAM -- */
     if (uiTotalSize > ST_LOAD_MAX_SIZE)
     {
         file_close(&ptFile);
@@ -345,6 +470,7 @@ static st_error_t load_do_prg(const char *szPath)
     if (uiContentSize > 0)
     {
         uiRead = 0;
+        /* -- [LOAD]29. Short read while loading .text+.data -- */
         if (file_read(ptFile,
                       st_get_ram_pointer(ST_LOAD_BASE),
                       uiContentSize, &uiRead) != ST_NO_ERROR
@@ -362,6 +488,7 @@ static st_error_t load_do_prg(const char *szPath)
     /* ----------------------------------------------------------------
      * 3. Zero BSS area immediately after .data in RAM
      * ---------------------------------------------------------------- */
+    /* -- [LOAD]30. Zero the .bss area regardless of prior RAM content -- */
     if (uiBssSize > 0)
     {
         memset(st_get_ram_pointer(ST_LOAD_BASE + uiContentSize),
@@ -371,6 +498,7 @@ static st_error_t load_do_prg(const char *szPath)
     /* ----------------------------------------------------------------
      * 4. Skip symbol table (not needed for execution)
      * ---------------------------------------------------------------- */
+    /* -- [LOAD]31. Skip the symbol table before the fixup table -- */
     if (uiSymSize > 0)
     {
         if (load_skip_bytes(ptFile, uiSymSize) != ST_NO_ERROR)
@@ -396,6 +524,7 @@ static st_error_t load_do_prg(const char *szPath)
             return ST_ERROR;
         }
     }
+    /* -- [LOAD]32. abs_flag!=0 -> fixup processing entirely skipped -- */
     else
     {
         LOG_INFO("PRG '%s': absolute (abs_flag=1), no fixups", szPath);
@@ -455,6 +584,7 @@ st_u64_t load_init(st_u64_t ulSTMachineCtx)
 st_error_t load_shutdown(void)
 {
     LOG_TRACE("shutdown");
+    /* -- [LOAD]33. Reset context to zero and restore the object header -- */
     memset(&g_load_ptCtx, 0, sizeof(g_load_ptCtx));
     g_load_ptCtx.ulMagic = 0xCAFEDECA;
     g_load_ptCtx.eObject = ST_LOAD_CTX;
@@ -468,12 +598,14 @@ st_error_t load_file(const char *szPath)
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "(null)");
 
+    /* -- [LOAD]34. Reject a NULL szPath -- */
     if (szPath == NULL)
     {
         LOG_ERROR("NULL szPath");
         return ST_ERROR;
     }
 
+    /* -- [LOAD]35. Reject calls before load_init() attached a machine -- */
     if (g_load_ptCtx.bIsMachineOn == ST_FALSE)
     {
         LOG_ERROR("load_init() not called");
@@ -481,21 +613,25 @@ st_error_t load_file(const char *szPath)
     }
 
     memset(&tStat, 0, sizeof(tStat));
+    /* -- [LOAD]36. Propagate a genuine file_stat() I/O failure -- */
     if (file_stat(szPath, &tStat) != ST_NO_ERROR)
         return ST_ERROR;
 
+    /* -- [LOAD]37. Path does not exist -- */
     if (!tStat.bExists)
     {
         LOG_ERROR("'%s': file not found", szPath);
         return ST_ERROR;
     }
 
+    /* -- [LOAD]38. Path is a directory -> use 'mount' instead -- */
     if (tStat.bIsDir)
     {
         LOG_ERROR("'%s' is a directory — use 'mount'", szPath);
         return ST_ERROR;
     }
 
+    /* -- [LOAD]39. Path is a disk image extension -> use 'mount' instead -- */
     if (load_is_image_ext(tStat.szExt))
     {
         LOG_ERROR("'%s' is a disk image — use 'mount'", szPath);
@@ -506,6 +642,7 @@ st_error_t load_file(const char *szPath)
     if (load_is_prg_ext(tStat.szExt))
         return load_do_prg(szPath);
 
+    /* -- [LOAD]40. Fallback: verbatim raw/binary copy -- */
     return load_do_raw(szPath, &tStat, LOAD_TYPE_BINARY);
 }
 
