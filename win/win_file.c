@@ -41,6 +41,7 @@ st_error_t file_platform_dir_open(const char *szPath, void **ppHandle)
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "(null)");
 
+    /* -- [WIN_FILE]1. Reject NULL szPath or ppHandle -- */
     if (szPath == NULL || ppHandle == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p ppHandle=%p",
@@ -48,6 +49,7 @@ st_error_t file_platform_dir_open(const char *szPath, void **ppHandle)
         return ST_ERROR;
     }
 
+    /* -- [WIN_FILE]2. Build the "path\*" search pattern; reject if too long -- */
     iLen = snprintf(szPat, sizeof(szPat), "%s\\*", szPath);
     if (iLen < 0 || iLen >= (int)sizeof(szPat))
     {
@@ -55,6 +57,7 @@ st_error_t file_platform_dir_open(const char *szPath, void **ppHandle)
         return ST_ERROR;
     }
 
+    /* -- [WIN_FILE]3. Allocate the enumeration handle -- */
     ptDir = (win_file_dir_t *)malloc(sizeof(win_file_dir_t));
     if (ptDir == NULL)
     {
@@ -62,6 +65,7 @@ st_error_t file_platform_dir_open(const char *szPath, void **ppHandle)
         return ST_ERROR;
     }
 
+    /* -- [WIN_FILE]4. FindFirstFileA() failure -> free the handle, ST_ERROR -- */
     ptDir->hFind = FindFirstFileA(szPat, &ptDir->tFd);
     if (ptDir->hFind == INVALID_HANDLE_VALUE)
     {
@@ -71,6 +75,7 @@ st_error_t file_platform_dir_open(const char *szPath, void **ppHandle)
         return ST_ERROR;
     }
 
+    /* -- [WIN_FILE]5. Mark the first entry pending and return the handle -- */
     ptDir->bPending = ST_TRUE;
     *ppHandle = ptDir;
     return ST_NO_ERROR;
@@ -86,6 +91,7 @@ st_error_t file_platform_dir_next(void      *pHandle,
     // No LOG_TRACE - R22: called once per directory entry in a scan
     // loop, would flood the log.
 
+    /* -- [WIN_FILE]6. Reject NULL/invalid parameters -- */
     if (pHandle == NULL || szName == NULL || uiMax == 0 || pbFound == NULL)
     {
         LOG_ERROR("NULL/invalid parameter: pHandle=%p szName=%p "
@@ -99,18 +105,22 @@ st_error_t file_platform_dir_next(void      *pHandle,
 
     for (;;)
     {
+        /* -- [WIN_FILE]7. Consume the pending first entry or call FindNextFileA() -- */
         if (ptDir->bPending)
         {
             ptDir->bPending = ST_FALSE;
         }
         else if (!FindNextFileA(ptDir->hFind, &ptDir->tFd))
         {
+            /* -- [WIN_FILE]8. End of directory -> ST_NO_ERROR, *pbFound=FALSE -- */
             return ST_NO_ERROR; /* end of directory */
         }
 
+        /* -- [WIN_FILE]9. Skip "." and ".." entries -- */
         if (strcmp(ptDir->tFd.cFileName, ".")  == 0) continue;
         if (strcmp(ptDir->tFd.cFileName, "..") == 0) continue;
 
+        /* -- [WIN_FILE]10. Copy the entry name into the caller's buffer -- */
         strncpy(szName, ptDir->tFd.cFileName, uiMax - 1);
         szName[uiMax - 1] = '\0';
         *pbFound = ST_TRUE;
@@ -125,11 +135,13 @@ st_error_t file_platform_dir_close(void *pHandle)
     // No LOG_TRACE - R22: trivial handle-release helper (FindClose +
     // free), no side effect worth logging.
 
+    /* -- [WIN_FILE]11. NULL handle is a safe idempotent no-op -- */
     if (pHandle == NULL)
     {
         return ST_NO_ERROR; /* idempotent */
     }
 
+    /* -- [WIN_FILE]12. FindClose() the handle and free it -- */
     ptDir = (win_file_dir_t *)pHandle;
     FindClose(ptDir->hFind);
     free(ptDir);
@@ -146,6 +158,7 @@ st_error_t file_platform_mkdir(const char *szPath, st_bool_t *pbAlreadyExists)
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "(null)");
 
+    /* -- [WIN_FILE]13. Reject NULL szPath or pbAlreadyExists -- */
     if (szPath == NULL || pbAlreadyExists == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p pbAlreadyExists=%p",
@@ -155,14 +168,17 @@ st_error_t file_platform_mkdir(const char *szPath, st_bool_t *pbAlreadyExists)
 
     *pbAlreadyExists = ST_FALSE;
 
+    /* -- [WIN_FILE]14. _mkdir() the directory -- */
     iRet = _mkdir(szPath);
     if (iRet != 0)
     {
+        /* -- [WIN_FILE]15. EEXIST is not an error, set bAlreadyExists -- */
         if (errno == EEXIST)
         {
             *pbAlreadyExists = ST_TRUE;
             return ST_NO_ERROR;
         }
+        /* -- [WIN_FILE]16. Any other failure -> LOG_ERROR + ST_ERROR -- */
         LOG_ERROR("_mkdir('%s') failed: %s", szPath, strerror(errno));
         return ST_ERROR;
     }

@@ -574,6 +574,8 @@ requirement that will expose it (`UFR-EXE-*`, planned UC21–27).
 | REQ-FIL-020  | When `bShowHidden == ST_FALSE`, `file_list_dir()` shall exclude entries whose name starts with `.`.                                          | UFR-FIL-007 | ✓ UC6    | UC6  |
 | REQ-FIL-021  | The callback shall receive: `szFull` (full path = `szDir/szName`), `szName` (entry name only), and `ptStat` (pre-filled via `file_stat()`). | UFR-FIL-007 | ✓ UC6    | UC6  |
 | REQ-FIL-022  | The `file_t` handle type shall be opaque: defined only in `file.c`; callers must not access the underlying `FILE *` directly.               | UFR-FIL-002 | ✓ UC6    | UC6  |
+| REQ-FIL-023  | `file_open()` with an out-of-range `file_mode_t` value (not READ/WRITE/APPEND) shall return `ST_ERROR` without touching the filesystem.     | UFR-FIL-002 | ✓ UC6/UC31 | UC6/UC31 |
+| REQ-FIL-024  | `file_mkdir()` shall return `ST_ERROR` when the backend reports a failure other than `EEXIST` (e.g. the parent directory does not exist).   | UFR-FIL-006 | ✓ UC6/UC31 | UC6/UC31 |
 
 ### 2.11 Load Command — `load.h` / `load.c`
 

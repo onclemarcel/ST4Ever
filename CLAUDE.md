@@ -363,7 +363,7 @@ Règles :
 - La mise en œuvre est à la charge de chaque UC de vue (UC3.3 dir, UC8 edit, UC25 execute…).
 - Sur Windows : `SetWindowTextA(ptState->hWnd, szTitle)` depuis `gui_platform_window_set_title()` à ajouter dans `gui_backend.h`.
 
-**R19 — Flow en 2 phases par UC : code/tests puis documentation/traçabilité** *(établie UC3.3, 2026-05-31)*
+**R19 — Flow en 2 phases par UC : code/tests puis documentation/traçabilité** *(établie UC3.3, 2026-05-31 — allégée 2026-07-27)*
 
 Chaque UC suit deux phases distinctes avant clôture :
 
@@ -381,24 +381,23 @@ Chaque UC suit deux phases distinctes avant clôture :
     - **Section 7**: Propose des améliorations UX/algorithmiques en supplément des concepts opérationnels pour une meilleure expérience utilisateur et "revival" de l'ATARI ST
     - **Section 6 (tableau)** : mettre à jour le statut du UC courant ; réviser le tableau après décision d'arbitrage (amélioration/découpage);valide le UC en cours et modifie les autres UC si nécessaire/décidé pendant le UC en cours
     - **Section 7** : créer si des améliorations fonctionnelles/UX/algorithmique émergeant pendant le UC. Les soumettre à validation pour planification parmi les UCs existants ou en tant que nouveau UC. L'objectif est de proposer des concepts opérationnels supplémentaires pour améliorer l'expérience utilisateur et la pertinence du revival ATARI ST.
-  - Met à jour le fichier **6 - UC.md**: 
-    - créer ou compléter selon le modèle de la section 1 de **6 - UC.md"**: périmètre implémenté, infrastructure validée, matrice de tests (N/R/S), anomalies résolues
-    - un paragraphe **"Contrats comportementaux validés"** par module — ces contrats assurent la traçabilité verticale : Concepts Opérationnels (**1 - OC.md**) → invariant technique (**6 - UC.md**) → preuve exécutable (`use_case_XX.c`). Ils guident les sessions futures lors de l'implémentation réelle.
-    - un paragraphe **Points d'attention pour les UCs suivants :** permettant de tracer les points clés entre UC - Claude met à jour le tableau de CLAUDE.md section 6 en cohérence avec les sections **Points d'attention** de **6 - UC.md**. Les points d'attention résolus sont marqués explicitement dans **6 - UC.md** avec la mention **RÉSOLU UCxx** (cf modèle en section 1 de **6 - UC.md**)
+  - Met à jour le fichier **6 - UC.md** *(allégé depuis 2026-07-27 — voir note ci-dessous)* : 
+    - uniquement un paragraphe **Points d'attention pour les UCs suivants :** — dépendances entre UCs, pièges connus, ce qu'un futur UC doit savoir avant de toucher tel module. Claude met à jour le tableau de CLAUDE.md section 6 en cohérence. Les points d'attention résolus sont marqués explicitement avec la mention **RÉSOLU UCxx**.
   - rend la main à Tonton Marcel pour relecture, passage des tests manuels (`make manual`), validation fonctionnelle.
 
-- **Phase 2 — Documentation Concepts Operationnels / UFR / REQ / TC / INT** :
+- **Phase 2 — Documentation Concepts Operationnels / UFR / REQ / TC / INT** *(SR.md/TC.md en pause depuis 2026-07-27 — voir note ci-dessous)* :
   - Mise à jour de **Tonton**:
-    - **1 - OC.md**: mise à jour des concepts opérationnels sur la base de la nouvelle section ajoutée par Claude dans **6 - UC.md**.
+    - **1 - OC.md**: mise à jour des concepts opérationnels sur la base des points d'attention ajoutés par Claude dans **6 - UC.md**.
 
   - Mise à jour de **Claude**:
-    - Mise à jour traçabilité dans `use_cases_XX.c` (INTENT, ADAPTED, TEST MATRIX).
-    - **2 - SR.md**: UFRs, REQs, Tables fonctions  en conséquence des nouveaux contrats fonctionnels de **6 - UC.md**
-    - **3 - TC.md**: Tests, Matrices, Open Items et des modifications des `use_cases_XX.c`.
+    - Mise à jour traçabilité dans `use_cases_XX.c` (INTENT, ADAPTED, TEST MATRIX) — pour les modules déjà migrés à la stratégie R23-R28, ceci inclut les tags source `[MODULE]N` + Code Coverage header (R23-R25) : c'est cette traçabilité-là, pas SR.md/TC.md, qui sert désormais de référence courante pour évaluer la couverture et le comportement.
+    - **2 - SR.md** / **3 - TC.md** : non mis à jour par défaut ; à réactiver ponctuellement sur demande explicite de Tonton Marcel (ex. audit externe, revue partagée nécessitant une vue REQ/TC formelle).
   
   - **Revue §7** : analyser chaque proposition non arbitrée du UC courant — donner l'avis Claude (ACCEPTÉ / REFUSÉ / MODIFIÉ + justification) et planifier dans le tableau §6 ou clore. Déposer toute nouvelle proposition UX/fonctionnelle émergente du UC dans §7 (avec numéro P séquentiel) avant de demander l'arbitrage de Tonton Marcel.
 
-Règle : **un UC n'est clos que lorsque les deux phases sont complètes** et §7 ne contient plus de propositions non arbitrées pour ce UC. 
+Règle : **un UC n'est clos que lorsque les deux phases sont complètes** (au sens allégé ci-dessus) et §7 ne contient plus de propositions non arbitrées pour ce UC.
+
+**Note (2026-07-27)** : depuis que la campagne de tagging R23-R28 fait vivre la traçabilité comportementale directement dans les tags `[MODULE]N` du code source et les blocs `INTENT[...]`/`Code Coverage` des `use_case_NN.c`, Tonton Marcel constate qu'il ne se réfère plus à `6 - UC.md` (contrats comportementaux, matrice de tests) ni à `2 - SR.md`/`3 - TC.md` pour comprendre le comportement d'un module ou évaluer sa couverture — ces documents sont devenus redondants avec ce que le code + les tests documentent déjà nativement. `6 - UC.md` reste utile pour un seul usage : un journal de points d'attention et de dépendances entre UCs (ce qu'un futur UC doit savoir avant de toucher tel module), pas une redite du comportement déjà tagué dans le code. Cet allègement ne s'applique pas rétroactivement aux modules déjà couverts (UC00-UC06 et les modules déjà migrés dans la campagne R23-R28), ni à CLAUDE.md lui-même (sections 0/6/7 restent à jour à chaque UC, cf ci-dessus).
 
 **R20 — Mise à jour de `ST_VERSION` à chaque UCx.y** *(établie UC3.3, 2026-05-31)*
 

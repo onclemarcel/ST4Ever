@@ -40,6 +40,18 @@
 /*
  * file_extract_ext() - Fill szExt with the lowercase extension of
  * szName (without the dot).  Sets szExt[0]='\0' if none found.
+ *
+ * Parameters:
+ *   szName [in]  : File name or path to extract the extension from.
+ *   szExt  [out] : Receives the lowercase extension (no dot), or "".
+ *   uiMax  [in]  : Size of the szExt buffer.
+ *
+ * Returns:
+ *   Void.
+ *
+ * This helper is currently called by:
+ *   - file_stat() ([FILE]8) - tested whenever file_stat() runs on an
+ *     existing path with an extension.
  */
 static void file_extract_ext(const char *szName,
                                char       *szExt,
@@ -51,12 +63,13 @@ static void file_extract_ext(const char *szName,
 
     szExt[0] = '\0';
 
+    /* -- [FILE]1. Reject NULL szName or a zero-length output buffer -- */
     if (szName == NULL || uiMax == 0)
     {
         return;
     }
 
-    /* Find the last '.' after the last path separator */
+    /* -- [FILE]2. Scan for the last '.' after the last path separator -- */
     pDot = NULL;
     for (p = szName; *p != '\0'; p++)
     {
@@ -70,6 +83,7 @@ static void file_extract_ext(const char *szName,
         }
     }
 
+    /* -- [FILE]3. No extension or trailing dot -> leave szExt empty -- */
     if (pDot == NULL || pDot[1] == '\0')
     {
         return; /* no extension or trailing dot */
@@ -77,6 +91,7 @@ static void file_extract_ext(const char *szName,
 
     pDot++; /* skip the dot */
 
+    /* -- [FILE]4. Copy the lowercase extension into the output buffer -- */
     uiIdx = 0;
     while (*pDot != '\0' && uiIdx < uiMax - 1)
     {
@@ -95,6 +110,7 @@ st_error_t file_stat(const char *szPath, file_stat_t *ptStat)
     struct stat tSt;
     int         iRet;
 
+    /* -- [FILE]5. Reject NULL szPath or ptStat -- */
     if (szPath == NULL || ptStat == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p ptStat=%p",
@@ -102,10 +118,12 @@ st_error_t file_stat(const char *szPath, file_stat_t *ptStat)
         return ST_ERROR;
     }
 
+    /* -- [FILE]6. Zero the output struct before filling it -- */
     memset(ptStat, 0, sizeof(file_stat_t));
 
     iRet = stat(szPath, &tSt);
 
+    /* -- [FILE]7. Non-existent path is not an error - bExists stays FALSE -- */
     if (iRet != 0)
     {
         /* Non-existent path is not an error — bExists stays ST_FALSE */
@@ -113,6 +131,7 @@ st_error_t file_stat(const char *szPath, file_stat_t *ptStat)
         return ST_NO_ERROR;
     }
 
+    /* -- [FILE]8. Fill bExists/bIsDir/uiSize/szExt from the stat() result -- */
     ptStat->bExists = ST_TRUE;
     ptStat->bIsDir  = S_ISDIR(tSt.st_mode) ? ST_TRUE : ST_FALSE;
     ptStat->uiSize  = (st_u64_t)tSt.st_size;
@@ -135,6 +154,7 @@ st_error_t file_open(const char  *szPath,
 
     LOG_TRACE("szPath='%s' eMode=%d", szPath ? szPath : "(null)", (int)eMode);
 
+    /* -- [FILE]9. Reject NULL szPath or pptFile -- */
     if (szPath == NULL || pptFile == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p pptFile=%p",
@@ -142,6 +162,7 @@ st_error_t file_open(const char  *szPath,
         return ST_ERROR;
     }
 
+    /* -- [FILE]10. Map file_mode_t to an fopen() mode string -- */
     switch (eMode)
     {
     case FILE_MODE_READ:   szFopenMode = "rb";  break;
@@ -152,6 +173,7 @@ st_error_t file_open(const char  *szPath,
         return ST_ERROR;
     }
 
+    /* -- [FILE]11. Allocate the file_t handle -- */
     ptFile = (file_t *)malloc(sizeof(file_t));
     if (ptFile == NULL)
     {
@@ -159,6 +181,7 @@ st_error_t file_open(const char  *szPath,
         return ST_ERROR;
     }
 
+    /* -- [FILE]12. fopen() failure -> free the handle and ST_ERROR -- */
     ptFile->pHandle = fopen(szPath, szFopenMode);
     if (ptFile->pHandle == NULL)
     {
@@ -168,6 +191,7 @@ st_error_t file_open(const char  *szPath,
         return ST_ERROR;
     }
 
+    /* -- [FILE]13. Fill the handle fields and hand it back to the caller -- */
     ptFile->eMode = eMode;
     strncpy(ptFile->szPath, szPath, ST_MAX_PATH - 1);
     ptFile->szPath[ST_MAX_PATH - 1] = '\0';
@@ -185,6 +209,7 @@ st_error_t file_read(file_t *ptFile,
 {
     size_t uiGot;
 
+    /* -- [FILE]14. Reject NULL ptFile, pBuf or puiRead -- */
     if (ptFile == NULL || pBuf == NULL || puiRead == NULL)
     {
         LOG_ERROR("NULL parameter: ptFile=%p pBuf=%p puiRead=%p",
@@ -192,15 +217,18 @@ st_error_t file_read(file_t *ptFile,
         return ST_ERROR;
     }
 
+    /* -- [FILE]15. uiLen==0 short-circuits to *puiRead=0 -- */
     if (uiLen == 0)
     {
         *puiRead = 0;
         return ST_NO_ERROR;
     }
 
+    /* -- [FILE]16. fread() and report the byte count actually read -- */
     uiGot    = fread(pBuf, 1, uiLen, ptFile->pHandle);
     *puiRead = uiGot;
 
+    /* -- [FILE]17. Short read + ferror() -> ST_ERROR -- */
     if (uiGot < uiLen && ferror(ptFile->pHandle))
     {
         LOG_ERROR("fread error on '%s': %s",
@@ -217,6 +245,7 @@ st_error_t file_write(file_t     *ptFile,
 {
     size_t uiWritten;
 
+    /* -- [FILE]18. Reject NULL ptFile or pBuf -- */
     if (ptFile == NULL || pBuf == NULL)
     {
         LOG_ERROR("NULL parameter: ptFile=%p pBuf=%p",
@@ -224,12 +253,14 @@ st_error_t file_write(file_t     *ptFile,
         return ST_ERROR;
     }
 
+    /* -- [FILE]19. Reject uiLen==0 -- */
     if (uiLen == 0)
     {
         LOG_ERROR("file_write called with uiLen == 0");
         return ST_ERROR;
     }
 
+    /* -- [FILE]20. fwrite() and detect a short write -> ST_ERROR -- */
     uiWritten = fwrite(pBuf, 1, uiLen, ptFile->pHandle);
 
     if (uiWritten != uiLen)
@@ -246,17 +277,20 @@ st_error_t file_close(file_t **pptFile)
 {
     int iRet;
 
+    /* -- [FILE]21. Reject NULL pptFile -- */
     if (pptFile == NULL)
     {
         LOG_ERROR("pptFile is NULL");
         return ST_ERROR;
     }
 
+    /* -- [FILE]22. *pptFile==NULL is a safe idempotent no-op -- */
     if (*pptFile == NULL)
     {
         return ST_NO_ERROR; /* idempotent */
     }
 
+    /* -- [FILE]23. fclose() failure -> free the handle, ST_ERROR -- */
     iRet = fclose((*pptFile)->pHandle);
     if (iRet != 0)
     {
@@ -267,6 +301,7 @@ st_error_t file_close(file_t **pptFile)
         return ST_ERROR;
     }
 
+    /* -- [FILE]24. Free the handle and NULL the caller's pointer -- */
     LOG_INFO("closed '%s'", (*pptFile)->szPath);
     free(*pptFile);
     *pptFile = NULL;
@@ -284,14 +319,17 @@ st_error_t file_mkdir(const char *szPath)
 
     LOG_TRACE("szPath='%s'", szPath ? szPath : "(null)");
 
+    /* -- [FILE]25. Reject NULL szPath -- */
     if (szPath == NULL)
     {
         LOG_ERROR("szPath is NULL");
         return ST_ERROR;
     }
 
+    /* -- [FILE]26. Delegate to the file_platform_mkdir() backend -- */
     bAlreadyExists = ST_FALSE;
     eResult = file_platform_mkdir(szPath, &bAlreadyExists);
+    /* -- [FILE]27. Backend failure -> ST_ERROR -- */
     if (eResult != ST_NO_ERROR)
     {
         LOG_ERROR("file_platform_mkdir('%s') failed", szPath);
@@ -318,6 +356,7 @@ st_error_t file_list_dir(const char   *szPath,
     LOG_TRACE("szPath='%s' bShowHidden=%d",
               szPath ? szPath : "(null)", (int)bShowHidden);
 
+    /* -- [FILE]28. Reject NULL szPath or pfnCallback -- */
     if (szPath == NULL || pfnCallback == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p pfnCallback=%p",
@@ -325,6 +364,7 @@ st_error_t file_list_dir(const char   *szPath,
         return ST_ERROR;
     }
 
+    /* -- [FILE]29. Open the directory via the backend; failure -> ST_ERROR -- */
     if (file_platform_dir_open(szPath, &pHandle) != ST_NO_ERROR)
     {
         LOG_ERROR("file_platform_dir_open('%s') failed", szPath);
@@ -333,6 +373,7 @@ st_error_t file_list_dir(const char   *szPath,
 
     for (;;)
     {
+        /* -- [FILE]30. Fetch the next entry; backend failure -> close + ST_ERROR -- */
         if (file_platform_dir_next(pHandle, szName, sizeof(szName), &bFound)
             != ST_NO_ERROR)
         {
@@ -341,14 +382,16 @@ st_error_t file_list_dir(const char   *szPath,
             return ST_ERROR;
         }
 
+        /* -- [FILE]31. End of directory -> break the loop -- */
         if (bFound == ST_FALSE)
         {
             break; /* end of directory */
         }
 
+        /* -- [FILE]32. Hidden entry filtered when bShowHidden==FALSE -- */
         if (bShowHidden == ST_FALSE && szName[0] == '.') continue;
 
-        /* Build full path */
+        /* -- [FILE]33. Build the full path; too-long path is skipped -- */
         iLen = snprintf(szFull, sizeof(szFull), "%s/%s", szPath, szName);
         if (iLen < 0 || iLen >= (int)sizeof(szFull))
         {
@@ -356,14 +399,17 @@ st_error_t file_list_dir(const char   *szPath,
             continue;
         }
 
+        /* -- [FILE]34. Stat failure is skipped silently -- */
         if (file_stat(szFull, &tStat) != ST_NO_ERROR)
         {
             continue; /* stat failed — skip silently */
         }
 
+        /* -- [FILE]35. Invoke the callback for each visible entry -- */
         pfnCallback(szFull, szName, &tStat, pCtx);
     }
 
+    /* -- [FILE]36. Close the directory handle on completion -- */
     file_platform_dir_close(pHandle);
     LOG_INFO("list_dir '%s' complete", szPath);
     return ST_NO_ERROR;

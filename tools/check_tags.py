@@ -17,7 +17,7 @@ same tag text in two places:
   2. Inline, immediately upstream of an "INTENT[...]" block, inside
      the test function's body.
 
-This script performs 10 checks (see CLAUDE.md R24):
+This script performs 14 checks (see CLAUDE.md R24):
 
   [0] Every "/* -- [MODULE]N. ... -- */" tag is well-formed (closing
       '--' present) - a malformed one silently swallows source code
@@ -46,10 +46,10 @@ This script performs 10 checks (see CLAUDE.md R24):
       each module's source tags into TESTED / RATIONALE / MISSING
       (TESTED + RATIONALE is expected to reach 100% - CLAUDE.md
       R24.2). Only use_case_00.c, use_case_01.c, use_case_02.c,
-      use_case_03.c, use_case_04.c and use_case_05.c currently apply
-      the full R24 strategy (Code Coverage header + inline tag +
-      INTENT linking); other use_case_*.c files are reported
-      informationally.
+      use_case_03.c, use_case_04.c, use_case_05.c and use_case_06.c
+      currently apply the full R24 strategy (Code Coverage header +
+      inline tag + INTENT linking); other use_case_*.c files are
+      reported informationally.
   [7] Informational: static functions in src/win/linux with no
       preceding docstring comment (CLAUDE.md 4.6/4.7 expects one).
   [8] Informational: functions (static or public) whose body has
@@ -78,6 +78,21 @@ This script performs 10 checks (see CLAUDE.md R24):
        body (marking a chunk of code), never in the comment chain that
        precedes a function signature (its "header"/docstring) and never
        free-floating between two functions.
+  [12] Informational: an INTENT[...] block with no tag accumulated
+       since the previous INTENT (or since the start of the function)
+       often means its TC(s) actually belong under the *previous*
+       INTENT rather than a fresh one - CLAUDE.md groups one scenario
+       under one INTENT, using TC ranges for its individual assertions.
+       Flagged so a reviewer can decide: keep as a genuinely distinct
+       scenario, or fold its TC(s) into the INTENT above.
+  [13] Informational: check [3]'s "upstream of at least one INTENT"
+       rule only requires a tag to precede *some* later INTENT[...]
+       block - it does not care which one. If a UC_CHECK/UC_TEST
+       citing an *earlier*, already-declared INTENT still appears
+       between a tag and the *next* INTENT declaration that will
+       silently claim it, the tag is almost always misplaced: it
+       documents code that conceptually belongs to the earlier INTENT
+       and should be moved to precede that INTENT's own declaration.
 
 Usage:
     python tools/check_tags.py [--src DIR [DIR ...]] [--uc DIR]
@@ -138,6 +153,13 @@ TC_CHAIN_REF_RE = re.compile(
 # a "[SKIP] (TC-xxx-NNN) ..." printf() fallback isn't double-counted.
 INLINE_TC_RE = re.compile(
     r'\bUC_(?:TEST|CHECK)\(\s*"[^"]*?\(TC-(?P<module>[A-Za-z]+)-(?P<num>\d+)\)')
+
+# An INT id used as an inline citation, e.g. UC_CHECK("(INT-FIL-005)
+# [Chk] ..." ...) / UC_TEST("[N] (INT-FIL-005) ..." ...). Same
+# UC_TEST(/UC_CHECK( restriction as INLINE_TC_RE, for the same reason
+# (skip mirrored ids inside a printf() fallback string).
+INLINE_INT_RE = re.compile(
+    r'\bUC_(?:TEST|CHECK)\(\s*"[^"]*?\(INT-(?P<module>[A-Za-z]+)-(?P<num>\d+)\)')
 
 CODE_COVERAGE_RE = re.compile(
     r'Code Coverage:(?P<body>.*?)(?:\*\s*Parameters:|\Z)',
@@ -950,6 +972,7 @@ class TestFunction:
         self.intents = []       # list of dict {id, chain, desc, pos, line}
         self.upstream = defaultdict(set)  # intent_id -> set of (mod,num)
         self.tc_inline = []     # list of dict {module,num,line}
+        self.int_inline = []    # list of dict {module,num,id,pos,line}
 
 
 def parse_usecase_file(path):
@@ -1027,6 +1050,16 @@ def parse_usecase_file(path):
                 'module': tcm.group('module'),
                 'num': int(tcm.group('num')),
                 'line': line_of(text, body_start + tcm.start()),
+            })
+
+        # --- INT ids used as inline citations (UC_CHECK/UC_TEST) ---
+        for intm in INLINE_INT_RE.finditer(body_text):
+            tf.int_inline.append({
+                'module': intm.group('module'),
+                'num': int(intm.group('num')),
+                'id': 'INT-%s-%s' % (intm.group('module'), intm.group('num')),
+                'pos': intm.start(),
+                'line': line_of(text, body_start + intm.start()),
             })
 
         # --- segment inline tags into "upstream of next INTENT" ---
@@ -1458,6 +1491,98 @@ def check5_heuristic_alerts(functions_by_file, source_tags, out, threshold):
     return alerts
 
 
+def check12_orphaned_intents(functions_by_file, out, verbose):
+    out.append('')
+    out.append('=' * 78)
+    out.append('[12] INTENT blocks with no dedicated upstream tag'
+                ' (informational)')
+    out.append('=' * 78)
+    out.append('')
+    out.append('  An INTENT[...] block with nothing accumulated since the'
+                ' previous INTENT (or since the start of the function)'
+                ' often means its TC(s) actually belong under the'
+                ' *previous* INTENT instead of a fresh one - CLAUDE.md'
+                ' groups one scenario under one INTENT, using TC ranges'
+                ' for its individual assertions. Review each one below:'
+                ' keep it distinct, or fold its TC(s) upstream.')
+    findings = []
+    for path, functions in sorted(functions_by_file.items()):
+        for tf in functions:
+            for intent in sorted(tf.intents, key=lambda i: i['pos']):
+                if not tf.upstream.get(intent['id']):
+                    findings.append((path, tf.name, intent))
+    if not findings:
+        out.append('')
+        out.append('  None found.')
+        return findings
+    out.append('')
+    for path, fname, intent in findings:
+        out.append('  %s:%-4d  %s()  %s has no preceding tag' %
+                    (rel(path), intent['line'], fname, intent['id']))
+        if verbose:
+            out.append('      "%s"' % intent['desc'])
+    return findings
+
+
+def check13_tag_citation_mismatch(functions_by_file, out, verbose):
+    out.append('')
+    out.append('=' * 78)
+    out.append('[13] Tags citing a stale INTENT before being claimed by a'
+                ' later one (informational)')
+    out.append('=' * 78)
+    out.append('')
+    out.append('  Check [3] only requires a tag to precede *some*'
+                ' INTENT[...] block later in the function - it does not'
+                ' care which one. If a UC_CHECK/UC_TEST citing an'
+                ' *earlier*, already-declared INTENT still appears'
+                ' between a tag and the *next* INTENT declaration that'
+                ' will silently claim it, the tag is almost always'
+                ' misplaced: move it (and any sibling tags in the same'
+                ' cluster) to precede the earlier INTENT it actually'
+                ' documents.')
+    findings = []
+    for path, functions in sorted(functions_by_file.items()):
+        for tf in functions:
+            if not tf.inline_tags or len(tf.intents) < 2:
+                continue
+            intents_sorted = sorted(tf.intents, key=lambda i: i['pos'])
+            citations_sorted = sorted(tf.int_inline, key=lambda c: c['pos'])
+            for t in tf.inline_tags:
+                claimed_by = next((i for i in intents_sorted
+                                    if i['pos'] > t['pos']), None)
+                if claimed_by is None:
+                    continue  # unclaimed tag - already flagged by check [3]
+                earlier_ids = {i['id'] for i in intents_sorted
+                                if i['pos'] < t['pos']}
+                if not earlier_ids:
+                    continue
+                stray = next(
+                    (c for c in citations_sorted
+                     if t['pos'] < c['pos'] < claimed_by['pos']
+                     and c['id'] in earlier_ids
+                     and c['id'] != claimed_by['id']),
+                    None)
+                if stray:
+                    findings.append((path, t['line'], tf.name,
+                                      t['module'], t['num'],
+                                      claimed_by['id'], stray['id'],
+                                      stray['line']))
+    if not findings:
+        out.append('')
+        out.append('  None found.')
+        return findings
+    out.append('')
+    for path, tline, fname, mod, num, claimed_id, stray_id, stray_line \
+            in findings:
+        out.append('  %s:%-4d  %s()  [%s]%d ends up attributed to %s, but'
+                    ' the UC_CHECK/UC_TEST at line %d right after it still'
+                    ' cites %s - move [%s]%d before %s\'s own INTENT[...]'
+                    ' block' %
+                    (rel(path), tline, fname, mod, num, claimed_id,
+                     stray_line, stray_id, mod, num, stray_id))
+    return findings
+
+
 def check7_static_docstrings(source_functions, out, verbose):
     out.append('')
     out.append('=' * 78)
@@ -1636,9 +1761,10 @@ def check6_coverage_report(source_tags, uc_tag_index, rationale_tags,
     out.append('')
     out.append('  NOTE: per CLAUDE.md R24/R25, only use_case_00.c,'
                 ' use_case_01.c, use_case_02.c, use_case_03.c,')
-    out.append('        use_case_04.c and use_case_05.c currently'
-                ' implement the full tag traceability strategy (Code')
-    out.append('        Coverage header + inline tag + INTENT linking).')
+    out.append('        use_case_04.c, use_case_05.c and use_case_06.c'
+                ' currently implement the full tag traceability')
+    out.append('        strategy (Code Coverage header + inline tag'
+                ' + INTENT linking).')
     out.append('        Other use_case_*.c files are scanned for inline'
                 ' tag reuse only, informationally.')
 
@@ -1677,11 +1803,13 @@ def main():
     parser.add_argument('--strategy-files', nargs='+',
                          default=['use_case_00.c', 'use_case_01.c',
                                   'use_case_02.c', 'use_case_03.c',
-                                  'use_case_04.c', 'use_case_05.c'],
+                                  'use_case_04.c', 'use_case_05.c',
+                                  'use_case_06.c'],
                          help='use_case_*.c basenames considered to fully'
                               ' apply the R24 strategy (default:'
                               ' use_case_00.c use_case_01.c use_case_02.c'
-                              ' use_case_03.c use_case_04.c use_case_05.c)')
+                              ' use_case_03.c use_case_04.c use_case_05.c'
+                              ' use_case_06.c)')
     args = parser.parse_args()
 
     src_files = gather_source_files(args.src)
@@ -1761,6 +1889,10 @@ def main():
     check6_coverage_report(source_tags, uc_tag_index, rationale_tags,
                             functions_by_file, uc_files,
                             set(args.strategy_files), out)
+    orphaned_intents = check12_orphaned_intents(functions_by_file, out,
+                                                 args.verbose)
+    stale_citations = check13_tag_citation_mismatch(functions_by_file, out,
+                                                      args.verbose)
 
     source_functions = scan_source_functions(src_files)
     if args.module:
@@ -1778,9 +1910,11 @@ def main():
     out.append('')
     out.append('=' * 78)
     out.append('SUMMARY: %d error(s), %d alert(s) for manual review,'
-                ' %d missing tag(s) [2], %d missing LOG_TRACE [8]' %
+                ' %d missing tag(s) [2], %d missing LOG_TRACE [8],'
+                ' %d orphaned INTENT(s) [12], %d stale tag citation(s) [13]' %
                 (n_errors, len(alerts4), len(missing_tags),
-                 len(missing_trace)))
+                 len(missing_trace), len(orphaned_intents),
+                 len(stale_citations)))
     out.append('=' * 78)
 
     print('\n'.join(out))

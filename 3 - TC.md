@@ -1135,19 +1135,46 @@ Source: `use_cases/use_case_05.c`
 Source: `use_cases/use_case_06.c`
 Fixture: `use_cases/UC01/hello.prg` (32-byte PRG, PRG magic `0x601A`)
 
+Renumbered/extended UC31 (2026-07-26, "file.c/dir.c backend split" tag
+traceability migration, CLAUDE.md §5 R23-R28): file.c has no context
+structure, so `use_case_06.c` bootstraps via `ST4Ever_init()` (standard
+trace/log setup) then calls the stateless `file_*()` API directly, with
+no `UC_CHECK_OBJ` gating. Four scenarios genuinely new to this pass
+(FILE_MODE_APPEND round-trip, an out-of-range `file_mode_t` value,
+`file_mkdir()` with a missing parent, and an overlong `file_list_dir()`
+path) close gaps left by the pre-R23 version of this file.
+
+Follow-up 2026-07-27 (Tonton Marcel review): the original pass declared
+a separate `INT-FIL-014` for the `bShowHidden=TRUE` list_dir call —
+merged into `INT-FIL-013` (same scenario, same underlying code path,
+just a parameter variant of the same call already covered there) once
+`tools/check_tags.py` gained checks `[12]`/`[13]` (see CLAUDE.md/memory)
+which flag exactly this: an `INTENT[...]` block with no dedicated
+upstream tag is a signal to fold its TC(s) into the previous INTENT
+instead. `INT-FIL-015`/`016` renumbered down to `014`/`015`
+accordingly. A second, unrelated placement bug caught by the same new
+checks (`[FILE]14`/`[FILE]16` in `uc06_test_open_read_close()` ending
+up attributed to `INT-FIL-006` while the code right after them still
+cited `INT-FIL-005`) was fixed by moving both tags to precede
+`INT-FIL-005`'s declaration — no id renumbering needed for that one.
+
 | ID          | INTENT text                                                                                                    |
 |-------------|----------------------------------------------------------------------------------------------------------------|
-| INT-FIL-001 | `file_stat()` on an existing file fills bExists, bIsDir, uiSize, and szExt (lowercase, no dot); on a directory bIsDir=TRUE, uiSize=0 |
-| INT-FIL-002 | `file_stat()` on a non-existent path returns ST_NO_ERROR with bExists=FALSE — querying existence is not an error |
-| INT-FIL-003 | `file_stat(NULL,*)` and `file_stat(*,NULL)` return ST_ERROR before any side effect                             |
-| INT-FIL-004 | `file_open(READ)` on an existing binary file succeeds; reading 4 bytes returns exactly 4 bytes including PRG magic `0x601A` |
-| INT-FIL-005 | Reading past EOF returns ST_NO_ERROR with `*puiRead == 0` — end-of-file is not an error                        |
-| INT-FIL-006 | `file_open(WRITE)` + `file_write` + `file_close` creates a file; subsequent `file_stat` confirms size == written bytes; re-open + read verifies content |
-| INT-FIL-007 | NULL params on file_open/read/write/close return ST_ERROR; `file_close(&NULL)` is a safe idempotent no-op; `file_write(uiLen=0)` → ST_ERROR |
-| INT-FIL-008 | `file_mkdir` creates a new directory (stat confirms bIsDir=TRUE); a second call on the same path → ST_NO_ERROR (EEXIST silent) |
-| INT-FIL-009 | `file_list_dir(src/, FALSE)` returns > 0 entries, always includes "common.h", never delivers a '.' or '..' entry and no hidden names |
-| INT-FIL-010 | `file_list_dir(src/, TRUE)` count >= `file_list_dir(src/, FALSE)` count — hidden filter can only reduce the set |
-| INT-FIL-011 | `file_list_dir(NULL,*)` and `(*,*,NULL,*)` return ST_ERROR; listing a non-existent dir returns ST_ERROR         |
+| INT-FIL-001 | `file_stat()` on an existing file fills bExists=TRUE, bIsDir=FALSE, uiSize>0, and szExt (lowercase, no dot) correctly |
+| INT-FIL-002 | `file_stat()` on a directory sets bIsDir=TRUE, uiSize==0, and szExt stays empty (no '.' in "src")               |
+| INT-FIL-003 | `file_stat()` on a non-existent path returns ST_NO_ERROR with bExists=FALSE — querying existence is not an error |
+| INT-FIL-004 | `file_stat(NULL,*)` and `file_stat(*,NULL)` return ST_ERROR before any side effect                             |
+| INT-FIL-005 | `file_open(READ)` on an existing binary file succeeds; reading 4 bytes then the rest returns the PRG magic 0x601A and a positive remainder |
+| INT-FIL-006 | Reading past EOF or with uiLen==0 both return ST_NO_ERROR with `*puiRead == 0`; closing frees the handle and nulls the caller's pointer |
+| INT-FIL-007 | `file_open(WRITE)` + `file_write` + `file_close` creates a file; subsequent `file_stat` confirms size == written bytes; re-open + read verifies content |
+| INT-FIL-008 | `FILE_MODE_APPEND` creates the file if absent; two separate open/write/close cycles concatenate their content rather than truncating — final size and content equal "AB"+"CD" |
+| INT-FIL-009 | NULL params on file_open/read/write/close return ST_ERROR; `file_close(&NULL)` is a safe idempotent no-op        |
+| INT-FIL-010 | An out-of-range `file_mode_t` value (not READ/WRITE/APPEND) is rejected with ST_ERROR by the switch's default branch |
+| INT-FIL-011 | `file_mkdir` creates a new directory (stat confirms bIsDir=TRUE); a second call on the same path → ST_NO_ERROR (EEXIST silent); NULL is rejected |
+| INT-FIL-012 | `file_mkdir()` on a path whose parent directory does not exist fails (ENOENT != EEXIST) and returns ST_ERROR — `_mkdir()` creates a single level only |
+| INT-FIL-013 | `file_list_dir(src/, FALSE)` returns > 0 entries, always includes "common.h", never delivers a hidden ('.'-prefix) entry, and covers at least one .h and one .c file; with bShowHidden=TRUE the count is >= the FALSE count — the hidden filter can only reduce the set |
+| INT-FIL-014 | `file_list_dir(NULL,*)` and `(*,*,NULL,*)` return ST_ERROR; listing a non-existent dir returns ST_ERROR         |
+| INT-FIL-015 | A path long enough that the backend's "path\*" search pattern would overflow its internal buffer is rejected with ST_ERROR before any filesystem access |
 
 ---
 
@@ -1156,95 +1183,115 @@ Fixture: `use_cases/UC01/hello.prg` (32-byte PRG, PRG magic `0x601A`)
 Source: `use_cases/use_case_06.c`
 
 | ID          | Functional description                                                           | Type | UFR         | REQ                    | INTENT      | Expected outcome                                                          | Status   |
-|-------------|----------------------------------------------------------------------------------|------|-------------|------------------------|-------------|---------------------------------------------------------------------------|----------|
-| TC-FIL-001  | `file_stat(hello.prg)` → ST_NO_ERROR                                            | [N]  | UFR-FIL-001 | REQ-FIL-001, REQ-FIL-003 | INT-FIL-001 | ST_NO_ERROR                                                             | PASS UC6 |
-| TC-FIL-002  | hello.prg: `bExists == TRUE`                                                    | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | bExists == TRUE                                                           | PASS UC6 |
-| TC-FIL-003  | hello.prg: `bIsDir == FALSE`                                                    | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | bIsDir == FALSE                                                           | PASS UC6 |
-| TC-FIL-004  | hello.prg: `uiSize > 0`                                                         | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | uiSize > 0                                                                | PASS UC6 |
-| TC-FIL-005  | hello.prg: `szExt == "prg"`                                                     | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | szExt == "prg"                                                            | PASS UC6 |
-| TC-FIL-006  | `file_stat(src/)`: `bExists=TRUE`, `bIsDir=TRUE`                                | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | directory detected correctly                                              | PASS UC6 |
-| TC-FIL-007  | `file_stat(non-existent)` → ST_NO_ERROR + `bExists=FALSE`                       | [N]  | UFR-FIL-001 | REQ-FIL-002            | INT-FIL-002 | ST_NO_ERROR; bExists == FALSE                                             | PASS UC6 |
-| TC-FIL-008  | `file_stat(NULL, &tStat)` and `file_stat(path, NULL)` → ST_ERROR               | [R]  | UFR-FIL-001 | REQ-FIL-001            | INT-FIL-003 | both → ST_ERROR                                                           | PASS UC6 |
-| TC-FIL-009  | `file_open(hello.prg, READ)` → ST_NO_ERROR; handle != NULL                     | [N]  | UFR-FIL-002 | REQ-FIL-004, REQ-FIL-006 | INT-FIL-004 | ST_NO_ERROR; ptFile != NULL                                             | PASS UC6 |
-| TC-FIL-010  | `file_read(4 bytes)` → ST_NO_ERROR; puiRead == 4                               | [N]  | UFR-FIL-003 | REQ-FIL-007..009       | INT-FIL-004 | ST_NO_ERROR; uiRead == 4                                                  | PASS UC6 |
-| TC-FIL-011  | First 2 bytes of hello.prg == PRG magic 0x60 0x1A                              | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-004 | buf[0]==0x60 && buf[1]==0x1A                                              | PASS UC6 |
-| TC-FIL-012  | `file_read` remaining bytes → ST_NO_ERROR; uiRead > 0                          | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-004 | ST_NO_ERROR; uiRead > 0                                                   | PASS UC6 |
-| TC-FIL-013  | `file_read` at EOF → ST_NO_ERROR; uiRead == 0                                  | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-005 | ST_NO_ERROR; uiRead == 0                                                  | PASS UC6 |
-| TC-FIL-014  | `file_close` → ST_NO_ERROR; handle == NULL                                     | [N]  | UFR-FIL-005 | REQ-FIL-013..014       | INT-FIL-004 | ST_NO_ERROR; ptFile == NULL                                               | PASS UC6 |
-| TC-FIL-015  | `file_open(WRITE)` on write path → ST_NO_ERROR                                 | [N]  | UFR-FIL-002 | REQ-FIL-004, REQ-FIL-006 | INT-FIL-006 | ST_NO_ERROR; ptFile != NULL                                             | PASS UC6 |
-| TC-FIL-016  | `file_write(8 bytes)` → ST_NO_ERROR                                            | [N]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-006 | ST_NO_ERROR                                                               | PASS UC6 |
-| TC-FIL-017  | `file_close` after write → ST_NO_ERROR                                         | [N]  | UFR-FIL-005 | REQ-FIL-013            | INT-FIL-006 | ST_NO_ERROR; ptFile == NULL                                               | PASS UC6 |
-| TC-FIL-018  | `file_stat` on written file: `bExists=TRUE`; `uiSize == 8`                     | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-006 | bExists=TRUE; uiSize==8                                                   | PASS UC6 |
-| TC-FIL-019  | Re-open written file for READ + read 8 bytes = pattern                         | [N]  | UFR-FIL-002..003 | REQ-FIL-006, REQ-FIL-009 | INT-FIL-006 | content matches written pattern                                        | PASS UC6 |
-| TC-FIL-020  | `file_open(NULL, *, *)` → ST_ERROR                                             | [R]  | UFR-FIL-002 | REQ-FIL-004            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-021  | `file_open(path, READ, NULL)` → ST_ERROR                                       | [R]  | UFR-FIL-002 | REQ-FIL-004            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-022  | `file_open(non-existent, READ, &h)` → ST_ERROR                                 | [R]  | UFR-FIL-002 | REQ-FIL-005            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-023  | `file_read(NULL, …)` → ST_ERROR                                                | [R]  | UFR-FIL-003 | REQ-FIL-007            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-024  | `file_write(NULL, …)` → ST_ERROR                                               | [R]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-025  | `file_close(NULL)` → ST_ERROR                                                  | [R]  | UFR-FIL-005 | REQ-FIL-013            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-026  | `file_close(&NULL)` → ST_NO_ERROR (idempotent)                                 | [R]  | UFR-FIL-005 | REQ-FIL-013            | INT-FIL-007 | ST_NO_ERROR                                                               | PASS UC6 |
-| TC-FIL-027  | `file_write(ptFile, buf, 0)` → ST_ERROR                                        | [R]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-007 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-028  | `file_mkdir(new dir)` → ST_NO_ERROR; `file_stat` confirms `bIsDir=TRUE`        | [N]  | UFR-FIL-006 | REQ-FIL-015..016       | INT-FIL-008 | ST_NO_ERROR; bIsDir=TRUE                                                  | PASS UC6 |
-| TC-FIL-029  | `file_mkdir(existing dir)` → ST_NO_ERROR (EEXIST silent)                       | [N]  | UFR-FIL-006 | REQ-FIL-016            | INT-FIL-008 | ST_NO_ERROR                                                               | PASS UC6 |
-| TC-FIL-030  | `file_mkdir(NULL)` → ST_ERROR                                                  | [R]  | UFR-FIL-006 | REQ-FIL-015            | INT-FIL-008 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-031  | `file_list_dir(src/, FALSE)` → ST_NO_ERROR; count > 0                          | [N]  | UFR-FIL-007 | REQ-FIL-017..021       | INT-FIL-009 | ST_NO_ERROR; iCount > 0                                                   | PASS UC6 |
-| TC-FIL-032  | `file_list_dir(src/, FALSE)` includes "common.h"                               | [N]  | UFR-FIL-007 | REQ-FIL-021            | INT-FIL-009 | bFoundCommonH == TRUE                                                     | PASS UC6 |
-| TC-FIL-033  | `file_list_dir(src/, FALSE)` delivers no hidden (`.`-prefix) entries           | [N]  | UFR-FIL-007 | REQ-FIL-019..020       | INT-FIL-009 | bFoundHidden == FALSE                                                     | PASS UC6 |
-| TC-FIL-034  | `file_list_dir(src/, TRUE)` count >= `file_list_dir(src/, FALSE)` count        | [N]  | UFR-FIL-007 | REQ-FIL-020            | INT-FIL-010 | iCountAll >= iCountVisible                                                | PASS UC6 |
-| TC-FIL-035  | `file_list_dir(src/, FALSE)` count >= 2 (at least one .h and one .c)           | [N]  | UFR-FIL-007 | REQ-FIL-021            | INT-FIL-009 | iCount >= 2                                                               | PASS UC6 |
-| TC-FIL-036  | `file_list_dir(NULL, …)` → ST_ERROR                                            | [R]  | UFR-FIL-007 | REQ-FIL-017            | INT-FIL-011 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-037  | `file_list_dir(path, FALSE, NULL, …)` → ST_ERROR                               | [R]  | UFR-FIL-007 | REQ-FIL-017            | INT-FIL-011 | ST_ERROR                                                                  | PASS UC6 |
-| TC-FIL-038  | `file_list_dir(non-existent dir, …)` → ST_ERROR                                | [R]  | UFR-FIL-007 | REQ-FIL-018            | INT-FIL-011 | ST_ERROR                                                                  | PASS UC6 |
+|-------------|------------------------------------------------------------------------------------|------|-------------|------------------------|-------------|---------------------------------------------------------------------------|----------|
+| TC-FIL-001  | hello.prg: `bExists == TRUE`                                                    | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | bExists == TRUE                                                           | PASS UC6/UC31 |
+| TC-FIL-002  | hello.prg: `bIsDir == FALSE`                                                    | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | bIsDir == FALSE                                                           | PASS UC6/UC31 |
+| TC-FIL-003  | hello.prg: `uiSize > 0`                                                         | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | uiSize > 0                                                                | PASS UC6/UC31 |
+| TC-FIL-004  | hello.prg: `szExt == "prg"`                                                     | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-001 | szExt == "prg"                                                            | PASS UC6/UC31 |
+| TC-FIL-005  | `file_stat(src/)`: `bIsDir == TRUE`                                             | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-002 | bIsDir == TRUE                                                            | PASS UC6/UC31 |
+| TC-FIL-006  | `file_stat(src/)`: `uiSize == 0`                                                | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-002 | uiSize == 0                                                               | PASS UC6/UC31 |
+| TC-FIL-007  | `file_stat(src/)`: `szExt == ""` (no extension)                                 | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-002 | szExt[0] == '\0'                                                          | PASS UC6/UC31 |
+| TC-FIL-008  | `file_stat(non-existent)` → `bExists=FALSE`                                     | [N]  | UFR-FIL-001 | REQ-FIL-002            | INT-FIL-003 | bExists == FALSE                                                          | PASS UC6/UC31 |
+| TC-FIL-009  | `file_stat(NULL, &tStat)` → ST_ERROR                                            | [R]  | UFR-FIL-001 | REQ-FIL-001            | INT-FIL-004 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-010  | `file_stat(path, NULL)` → ST_ERROR                                              | [R]  | UFR-FIL-001 | REQ-FIL-001            | INT-FIL-004 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-011  | `file_open(hello.prg, READ)` → handle != NULL                                   | [N]  | UFR-FIL-002 | REQ-FIL-006            | INT-FIL-005 | ptFile != NULL                                                            | PASS UC6/UC31 |
+| TC-FIL-012  | `file_read(4 bytes)` → uiRead == 4                                              | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-005 | uiRead == 4                                                               | PASS UC6/UC31 |
+| TC-FIL-013  | First 2 bytes of hello.prg == PRG magic 0x60 0x1A                               | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-005 | buf[0]==0x60 && buf[1]==0x1A                                              | PASS UC6/UC31 |
+| TC-FIL-014  | `file_read` remaining bytes → uiRead > 0                                        | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-005 | uiRead > 0                                                                | PASS UC6/UC31 |
+| TC-FIL-015  | `file_read` at EOF → uiRead == 0                                                | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-006 | uiRead == 0                                                               | PASS UC6/UC31 |
+| TC-FIL-052  | `file_read(ptFile, buf, 0, &uiRead)` → uiRead == 0                              | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-006 | uiRead == 0                                                               | PASS UC31 |
+| TC-FIL-016  | `file_close` → handle == NULL                                                   | [N]  | UFR-FIL-005 | REQ-FIL-014            | INT-FIL-006 | ptFile == NULL                                                            | PASS UC6/UC31 |
+| TC-FIL-017  | `file_open(WRITE)` on write path → handle != NULL                               | [N]  | UFR-FIL-002 | REQ-FIL-006            | INT-FIL-007 | ptFile != NULL                                                            | PASS UC6/UC31 |
+| TC-FIL-018  | `file_write(8 bytes)` → ST_NO_ERROR                                             | [N]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-007 | ST_NO_ERROR                                                               | PASS UC6/UC31 |
+| TC-FIL-019  | `file_stat` on written file: `bExists=TRUE`                                     | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-007 | bExists == TRUE                                                           | PASS UC6/UC31 |
+| TC-FIL-020  | `file_stat` on written file: `uiSize == 8`                                      | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-007 | uiSize == 8                                                               | PASS UC6/UC31 |
+| TC-FIL-021  | Re-open written file for READ, read back 8 bytes                                | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-007 | uiRead == 8                                                               | PASS UC6/UC31 |
+| TC-FIL-022  | Read-back content matches written pattern                                       | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-007 | content matches pattern                                                   | PASS UC6/UC31 |
+| TC-FIL-023  | `file_open(APPEND)` first cycle → handle != NULL                                | [N]  | UFR-FIL-002 | REQ-FIL-006            | INT-FIL-008 | ptFile != NULL                                                            | PASS UC31 |
+| TC-FIL-024  | `file_write("AB")` first append cycle → ST_NO_ERROR                             | [N]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-008 | ST_NO_ERROR                                                               | PASS UC31 |
+| TC-FIL-025  | `file_write("CD")` second append cycle → ST_NO_ERROR                            | [N]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-008 | ST_NO_ERROR                                                               | PASS UC31 |
+| TC-FIL-026  | Appended file `uiSize == 4` (not truncated by the 2nd open)                     | [N]  | UFR-FIL-001 | REQ-FIL-003            | INT-FIL-008 | uiSize == 4                                                               | PASS UC31 |
+| TC-FIL-027  | Re-open appended file for READ, read back 4 bytes                               | [N]  | UFR-FIL-003 | REQ-FIL-009            | INT-FIL-008 | uiRead == 4                                                               | PASS UC31 |
+| TC-FIL-028  | Appended content is the concatenation "ABCD"                                    | [N]  | UFR-FIL-003 | REQ-FIL-009, REQ-FIL-006 | INT-FIL-008 | content == "ABCD"                                                       | PASS UC31 |
+| TC-FIL-029  | `file_open(NULL, *, *)` → ST_ERROR                                              | [R]  | UFR-FIL-002 | REQ-FIL-004            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-030  | `file_open(path, READ, NULL)` → ST_ERROR                                        | [R]  | UFR-FIL-002 | REQ-FIL-004            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-031  | `file_open(non-existent, READ, &h)` → ST_ERROR                                  | [R]  | UFR-FIL-002 | REQ-FIL-005            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-032  | `file_read(NULL, …)` → ST_ERROR                                                 | [R]  | UFR-FIL-003 | REQ-FIL-007            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-033  | `file_write(NULL, …)` → ST_ERROR                                                | [R]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-034  | `file_close(NULL)` → ST_ERROR                                                   | [R]  | UFR-FIL-005 | REQ-FIL-013            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-035  | `file_close(&NULL)` → ST_NO_ERROR (idempotent)                                  | [R]  | UFR-FIL-005 | REQ-FIL-013            | INT-FIL-009 | ST_NO_ERROR                                                               | PASS UC6/UC31 |
+| TC-FIL-036  | `file_write(ptFile, buf, 0)` → ST_ERROR                                         | [R]  | UFR-FIL-004 | REQ-FIL-011            | INT-FIL-009 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-037  | `file_open(path, (file_mode_t)99, &h)` → ST_ERROR                               | [R]  | UFR-FIL-002 | REQ-FIL-023            | INT-FIL-010 | ST_ERROR                                                                  | PASS UC31 |
+| TC-FIL-038  | `file_mkdir(new dir)` → `file_stat` confirms `bExists=TRUE`                     | [N]  | UFR-FIL-006 | REQ-FIL-016            | INT-FIL-011 | bExists == TRUE                                                           | PASS UC6/UC31 |
+| TC-FIL-039  | `file_mkdir(new dir)` → `file_stat` confirms `bIsDir=TRUE`                      | [N]  | UFR-FIL-006 | REQ-FIL-016            | INT-FIL-011 | bIsDir == TRUE                                                            | PASS UC6/UC31 |
+| TC-FIL-040  | `file_mkdir(existing dir)` → ST_NO_ERROR (EEXIST silent)                        | [N]  | UFR-FIL-006 | REQ-FIL-016            | INT-FIL-011 | ST_NO_ERROR                                                               | PASS UC6/UC31 |
+| TC-FIL-041  | `file_mkdir(NULL)` → ST_ERROR                                                   | [R]  | UFR-FIL-006 | REQ-FIL-015            | INT-FIL-011 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-042  | `file_mkdir(missing-parent path)` → ST_ERROR                                    | [R]  | UFR-FIL-006 | REQ-FIL-024            | INT-FIL-012 | ST_ERROR                                                                  | PASS UC31 |
+| TC-FIL-043  | `file_list_dir(src/, FALSE)` → count > 0                                        | [N]  | UFR-FIL-007 | REQ-FIL-017            | INT-FIL-013 | iCount > 0                                                                | PASS UC6/UC31 |
+| TC-FIL-044  | `file_list_dir(src/, FALSE)` includes "common.h"                                | [N]  | UFR-FIL-007 | REQ-FIL-021            | INT-FIL-013 | bFoundCommonH == TRUE                                                     | PASS UC6/UC31 |
+| TC-FIL-045  | `file_list_dir(src/, FALSE)` delivers no hidden (`.`-prefix) entries            | [N]  | UFR-FIL-007 | REQ-FIL-019, REQ-FIL-020 | INT-FIL-013 | bFoundHidden == FALSE                                                   | PASS UC6/UC31 |
+| TC-FIL-046  | `file_list_dir(src/, FALSE)` count >= 2 (at least one .h and one .c)            | [N]  | UFR-FIL-007 | REQ-FIL-021            | INT-FIL-013 | iCount >= 2                                                               | PASS UC6/UC31 |
+| TC-FIL-047  | `file_list_dir(src/, TRUE)` count >= `file_list_dir(src/, FALSE)` count         | [N]  | UFR-FIL-007 | REQ-FIL-020            | INT-FIL-013 | iCountAll >= iCountVisible                                                | PASS UC6/UC31 |
+| TC-FIL-048  | `file_list_dir(NULL, …)` → ST_ERROR                                             | [R]  | UFR-FIL-007 | REQ-FIL-017            | INT-FIL-014 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-049  | `file_list_dir(path, FALSE, NULL, …)` → ST_ERROR                                | [R]  | UFR-FIL-007 | REQ-FIL-017            | INT-FIL-014 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-050  | `file_list_dir(non-existent dir, …)` → ST_ERROR                                 | [R]  | UFR-FIL-007 | REQ-FIL-018            | INT-FIL-014 | ST_ERROR                                                                  | PASS UC6/UC31 |
+| TC-FIL-051  | `file_list_dir(overlong path, …)` → ST_ERROR                                    | [R]  | UFR-FIL-007 | REQ-FIL-018            | INT-FIL-015 | ST_ERROR                                                                  | PASS UC31 |
 
-#### Test Summary — UC6
+#### Test Summary — UC6/UC31
 
 | Module | [N] | [R] | [S] | Total | Result    |
 |--------|-----|-----|-----|-------|-----------|
-| FIL    | 26  | 12  | 0   | 38    | ALL PASS  |
+| FIL    | 35  | 17  | 0   | 52    | ALL PASS  |
 
-> Note: `use_case_06.c` header reports 28N+12R+0S=40; the SRTD table (26N+12R+0S=38) groups a few
-> compound assertions (e.g. TC-FIL-018 covers two UC_TEST calls, TC-FIL-034 covers the count comparison).
+> Renumbered 2026-07-26 (UC31 tag-traceability migration): every TC-FIL id now maps to exactly
+> one `UC_TEST`/`UC_CHECK` inline citation in `use_case_06.c` (no compound rows), per the
+> check_tags.py check [1] uniqueness rule adopted across the R23-R28 campaign. 10 new TCs
+> (append round-trip, invalid mode enum, mkdir missing parent, overlong list_dir path,
+> file_read(uiLen=0)) close gaps found while tagging `file.c`/`win/win_file.c` — see
+> REQ-FIL-023/024 in `2 - SR.md` §2.10.
 
-#### REQ → TC coverage (UC6)
+#### REQ → TC coverage (UC6/UC31)
 
 | REQ          | TC(s)                                    | Status   |
 |--------------|------------------------------------------|----------|
-| REQ-FIL-001  | TC-FIL-008                               | ✓ UC6    |
-| REQ-FIL-002  | TC-FIL-007                               | ✓ UC6    |
-| REQ-FIL-003  | TC-FIL-001..006, TC-FIL-018              | ✓ UC6    |
-| REQ-FIL-004  | TC-FIL-009, TC-FIL-015, TC-FIL-020..021 | ✓ UC6    |
-| REQ-FIL-005  | TC-FIL-022                               | ✓ UC6    |
-| REQ-FIL-006  | TC-FIL-009, TC-FIL-015, TC-FIL-019      | ✓ UC6    |
-| REQ-FIL-007  | TC-FIL-023                               | ✓ UC6    |
+| REQ-FIL-001  | TC-FIL-009..010                          | ✓ UC6/UC31 |
+| REQ-FIL-002  | TC-FIL-008                               | ✓ UC6/UC31 |
+| REQ-FIL-003  | TC-FIL-001..007, TC-FIL-019..020, TC-FIL-026 | ✓ UC6/UC31 |
+| REQ-FIL-004  | TC-FIL-029..030                          | ✓ UC6/UC31 |
+| REQ-FIL-005  | TC-FIL-031                               | ✓ UC6/UC31 |
+| REQ-FIL-006  | TC-FIL-011, TC-FIL-017, TC-FIL-023, TC-FIL-028 | ✓ UC6/UC31 |
+| REQ-FIL-007  | TC-FIL-032                               | ✓ UC6/UC31 |
 | REQ-FIL-008  | (uiLen=0 → *puiRead=0 — implied by read) | ✓ UC6    |
-| REQ-FIL-009  | TC-FIL-010..013, TC-FIL-019             | ✓ UC6    |
+| REQ-FIL-009  | TC-FIL-012..015, TC-FIL-021..022, TC-FIL-027..028, TC-FIL-052 | ✓ UC6/UC31 |
 | REQ-FIL-010  | (ferror path — no injected I/O error in headless tests; covered by design) | ✓ UC6 |
-| REQ-FIL-011  | TC-FIL-024, TC-FIL-027                  | ✓ UC6    |
+| REQ-FIL-011  | TC-FIL-018, TC-FIL-024..025, TC-FIL-033, TC-FIL-036 | ✓ UC6/UC31 |
 | REQ-FIL-012  | (short write — fwrite contract; no mock in headless) | ✓ UC6 |
-| REQ-FIL-013  | TC-FIL-014, TC-FIL-025..026             | ✓ UC6    |
-| REQ-FIL-014  | TC-FIL-014 (handle==NULL after close)   | ✓ UC6    |
-| REQ-FIL-015  | TC-FIL-030                              | ✓ UC6    |
-| REQ-FIL-016  | TC-FIL-029                              | ✓ UC6    |
-| REQ-FIL-017  | TC-FIL-036..037                         | ✓ UC6    |
-| REQ-FIL-018  | TC-FIL-038                              | ✓ UC6    |
-| REQ-FIL-019  | TC-FIL-033                              | ✓ UC6    |
-| REQ-FIL-020  | TC-FIL-033..034                         | ✓ UC6    |
-| REQ-FIL-021  | TC-FIL-031..032, TC-FIL-035            | ✓ UC6    |
+| REQ-FIL-013  | TC-FIL-034..035                          | ✓ UC6/UC31 |
+| REQ-FIL-014  | TC-FIL-016                               | ✓ UC6/UC31 |
+| REQ-FIL-015  | TC-FIL-041                               | ✓ UC6/UC31 |
+| REQ-FIL-016  | TC-FIL-038..040                          | ✓ UC6/UC31 |
+| REQ-FIL-017  | TC-FIL-043, TC-FIL-048..049              | ✓ UC6/UC31 |
+| REQ-FIL-018  | TC-FIL-050..051                          | ✓ UC6/UC31 |
+| REQ-FIL-019  | TC-FIL-045                               | ✓ UC6/UC31 |
+| REQ-FIL-020  | TC-FIL-045, TC-FIL-047                   | ✓ UC6/UC31 |
+| REQ-FIL-021  | TC-FIL-044, TC-FIL-046                   | ✓ UC6/UC31 |
 | REQ-FIL-022  | (opaque handle — verified by absence of FILE* in file.h) | ✓ UC6 |
+| REQ-FIL-023  | TC-FIL-037                               | ✓ UC31   |
+| REQ-FIL-024  | TC-FIL-042                               | ✓ UC31   |
 
 ---
 
-#### UFR traceability update (UC6)
+#### UFR traceability update (UC6/UC31)
 
 | UFR         | REQ(s)                    | TC(s)                                      | Status   |
 |-------------|---------------------------|--------------------------------------------|----------|
-| UFR-FIL-001 | REQ-FIL-001..003          | TC-FIL-001..008                            | ✓ UC6    |
-| UFR-FIL-002 | REQ-FIL-004..006, REQ-FIL-022 | TC-FIL-009, TC-FIL-015, TC-FIL-020..022 | ✓ UC6  |
-| UFR-FIL-003 | REQ-FIL-007..010          | TC-FIL-010..013, TC-FIL-019, TC-FIL-023   | ✓ UC6    |
-| UFR-FIL-004 | REQ-FIL-011..012          | TC-FIL-016, TC-FIL-024, TC-FIL-027        | ✓ UC6    |
-| UFR-FIL-005 | REQ-FIL-013..014          | TC-FIL-014, TC-FIL-017, TC-FIL-025..026   | ✓ UC6    |
-| UFR-FIL-006 | REQ-FIL-015..016          | TC-FIL-028..030                            | ✓ UC6    |
-| UFR-FIL-007 | REQ-FIL-017..021          | TC-FIL-031..038                            | ✓ UC6    |
+| UFR-FIL-001 | REQ-FIL-001..003          | TC-FIL-001..010, TC-FIL-019..020, TC-FIL-026 | ✓ UC6/UC31 |
+| UFR-FIL-002 | REQ-FIL-004..006, REQ-FIL-022..023 | TC-FIL-011, TC-FIL-017, TC-FIL-023, TC-FIL-029..031, TC-FIL-037 | ✓ UC6/UC31 |
+| UFR-FIL-003 | REQ-FIL-007..010          | TC-FIL-012..015, TC-FIL-021..022, TC-FIL-027..028, TC-FIL-032, TC-FIL-052 | ✓ UC6/UC31 |
+| UFR-FIL-004 | REQ-FIL-011..012          | TC-FIL-018, TC-FIL-024..025, TC-FIL-033, TC-FIL-036 | ✓ UC6/UC31 |
+| UFR-FIL-005 | REQ-FIL-013..014          | TC-FIL-016, TC-FIL-034..035                | ✓ UC6/UC31 |
+| UFR-FIL-006 | REQ-FIL-015..016, REQ-FIL-024 | TC-FIL-038..042                         | ✓ UC6/UC31 |
+| UFR-FIL-007 | REQ-FIL-017..021          | TC-FIL-043..051                            | ✓ UC6/UC31 |
 
 ---
 
