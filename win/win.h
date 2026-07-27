@@ -328,6 +328,22 @@ st_error_t win_evt_send_ctrl_key(struct gui_window_s *ptWnd, int iVk);
 st_error_t win_evt_send_alt_key(struct gui_window_s *ptWnd, int iVk);
 
 /*
+ * win_evt_send_shift_key() - Same real-modifier technique as
+ * win_evt_send_ctrl_key(), for VK_SHIFT. Needed for views (e.g.
+ * edit_txt.c) whose SHIFT+<navigation key> selection-extend branches
+ * read the live OS modifier state via GetKeyState(VK_SHIFT), which
+ * win_evt_send_key() alone cannot fake.
+ *
+ * Parameters:
+ *   ptWnd [in] : Open window to send the event to (must hold OS focus).
+ *   iVk   [in] : Virtual-key code to chord with SHIFT (e.g. VK_RIGHT).
+ *
+ * Returns:
+ *   ST_NO_ERROR on success, ST_ERROR if ptWnd has no native handle.
+ */
+st_error_t win_evt_send_shift_key(struct gui_window_s *ptWnd, int iVk);
+
+/*
  * win_evt_send_resize() - Inject a client-area resize as a real
  * WM_SIZE, the same message Windows sends when the user drags an
  * edge/corner or the window is maximized/restored.

@@ -955,6 +955,35 @@ st_error_t win_evt_send_alt_key(struct gui_window_s *ptWnd, int iVk)
     return ST_NO_ERROR;
 }
 
+st_error_t win_evt_send_shift_key(struct gui_window_s *ptWnd, int iVk)
+{
+    HWND hNative;
+
+    // No LOG_TRACE - R22: test-only event injector.
+    if (ptWnd == NULL)
+    {
+        LOG_ERROR("NULL parameter: ptWnd=%p", (void *)ptWnd);
+        return ST_ERROR;
+    }
+
+    hNative = (HWND)gui_platform_get_native_handle(ptWnd);
+    if (hNative == NULL)
+    {
+        LOG_ERROR("gui_platform_get_native_handle failed: ptWnd=%p",
+                  (void *)ptWnd);
+        return ST_ERROR;
+    }
+
+    /* -- [EVT]8. Inject a real SHIFT+<key> chord via bracketing keybd_event() -- */
+    keybd_event((BYTE)VK_SHIFT, 0, 0, 0);
+    platform_sleep_ms(ptWnd->uiEventDelayMs);
+    SendMessageA(hNative, WM_KEYDOWN, (WPARAM)iVk, 0);
+    platform_sleep_ms(ptWnd->uiEventDelayMs);
+    keybd_event((BYTE)VK_SHIFT, 0, KEYEVENTF_KEYUP, 0);
+    platform_sleep_ms(ptWnd->uiEventDelayMs);
+    return ST_NO_ERROR;
+}
+
 st_error_t win_evt_send_resize(struct gui_window_s *ptWnd,
                                  int iWidth, int iHeight)
 {

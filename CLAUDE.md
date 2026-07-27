@@ -2143,6 +2143,132 @@ UC31 — d'où **UC32** dédié (tableau §6), positionné après UC31 et avant 
 
 ---
 
+### Arbitrage session use_case_08.c / edit_txt.c (2026-07-27) — campagne de tagging R23-R28, module EDIT_TXT
+
+Migration complète de `use_case_08.c` (UC8, `edit_txt.c`) vers la stratégie R23-R28 :
+138 tags `[EDIT_TXT]N` posés, `check_tags.py --module EDIT_TXT --strict` → 0 erreur,
+96% couverture (109 testés + 25 rationale = 134/139 ; 5 tags restent `MISSING` — guards
+malloc/realloc/gui_open_window sans hook d'injection de faute, même classe que les
+autres modules). `check_tags.py --strict` global toujours limité aux 4 erreurs
+préexistantes (ST.c/CPU.c/EXEC.c/GUI.c). `make tests` (UC00-08) et deux relances
+consécutives de `test/use_case_08.exe` : 0 warning/0 failure. Nouvelle fonction
+`win_evt_send_shift_key()` ajoutée à `win_gui.c`/`win.h` (`[EVT]8`), même pattern que
+`win_evt_send_ctrl_key()`/`win_evt_send_alt_key()` (R28) — nécessaire car aucun module
+précédent du projet n'avait encore eu besoin d'injecter un vrai chord SHIFT+touche.
+
+**BUG-14 — `etxt_load()` n'exploitait jamais `file_stat()->bExists` : ouvrir un fichier
+inexistant "réussissait" silencieusement comme un fichier vide** → **CORRIGÉ**
+
+Découvert en écrivant `TC-EDT-005/006` (robustesse `edit_txt_open()` sur un chemin
+inexistant) : `file.h`/`file.c` documente explicitement que `file_stat()` retourne
+`ST_NO_ERROR` avec `bExists == ST_FALSE` pour un chemin absent (ce n'est pas une
+erreur — `[FILE]7`, établi lors de la campagne FILE) ; `file_stat()` ne retourne
+`ST_ERROR` que sur paramètre `NULL`. `etxt_load()` ne testait que
+`file_stat(...) != ST_NO_ERROR`, jamais `tStat.bExists` — un chemin inexistant
+retombait donc dans la branche `uiBufSz == 0` (mémoire non initialisée par `memset`)
+et `edit_txt_open()` "ouvrait" une fenêtre d'édition vide sur un fichier fantôme (log
+`TRACE_LOGFILE` confirmé : `edit_txt opened 'use_cases/UC08/no_such_file.txt' (1
+lines)`). Un CTRL+S ultérieur aurait alors créé ce fichier de toutes pièces. Fix :
+nouveau tag `[EDIT_TXT]139` — garde explicite `if (tStat.bExists == ST_FALSE) { ...
+goto done; }` juste après le guard `file_stat()` existant (`[EDIT_TXT]15`, désormais
+inatteignable en pratique puisque `file_stat()` ne renvoie `ST_ERROR` que sur `NULL`
+et `etxt_load()` ne l'appelle jamais ainsi — classé en rationale Catégorie 3).
+
+**P74 — Première `WM_PAINT` d'une vue GUI : `ptV->hWnd` encore `NULL` au moment de
+l'appel, le premier `gui_set_title()` échoue silencieusement** → **ACCEPTÉ DIFFÉRÉ —
+UC31**
+
+Découvert en écrivant `TC-EDT-039` (titre de fenêtre après ouverture) : le tout premier
+`GUI_EVT_PAINT` d'une fenêtre `edit_txt` (et potentiellement toute vue du projet suivant
+le même schéma `gui.c`/`win_gui.c`) peut être dispatché — via `ShowWindow()`/
+`CreateWindowEx()`, qui semblent le déclencher de façon synchrone dans certains cas —
+*avant* que `gui_open_window()` n'ait fini d'assigner `*phWnd`/`ptV->hWnd` côté appelant.
+`etxt_update_title()` lit alors `ptV->hWnd == NULL` et `gui_set_title()` retourne
+`ST_ERROR` sans effet (pas de crash — juste un titre resté à la valeur initiale
+`tDesc.szTitle` jusqu'au prochain repaint). Confirmé par instrumentation directe
+(`fprintf` temporaire dans `etxt_update_title()`) : chaque fenêtre ouverte puis fermée
+rapidement (Groupes 1-3, sans attente) n'a jamais eu de second repaint pour corriger le
+titre. Le test a été adapté (`TC-EDT-039` vérifie le titre après au moins une touche
+gérée, pas immédiatement après l'ouverture) plutôt que de "corriger" le test pour
+cacher le symptôme. Avis Claude : **ACCEPTÉ DIFFÉRÉ** — la faille est bénigne (aucune
+vue du projet ne dépend aujourd'hui d'un titre correct dès la toute première peinture)
+mais touche potentiellement `gui.c`/`gui_open_window()` de façon transversale (toutes
+les vues, pas seulement `edit_txt`) ; corriger proprement demande d'étudier si
+`*phWnd` peut être assigné *avant* que le thread fenêtre n'entre dans sa boucle de
+messages (ou de rendre `gui_set_title()`/le premier `PAINT` tolérants à un `hWnd`
+pas encore prêt). Regroupé avec les autres correctifs transversaux de **UC31**.
+
+**Limitation d'environnement confirmée, non liée au code** : lors de cette session,
+les tests dépendant d'un vrai chord CTRL/SHIFT (`win_evt_send_ctrl_key()`/
+`win_evt_send_shift_key()`, R28) ont échoué de façon intermittente — `GetKeyState()`
+ne voyait pas l'état synthétisé par `keybd_event()` dans le thread de la fenêtre
+cible. Reproduit à l'identique sur `use_case_04.c` (DIR, déjà établi et validé dans une
+session antérieure) : 12 échecs CTRL+SPACE/ALT+LEFT/RIGHT lors d'une relance, puis 0
+échec lors des relances suivantes — confirmé comme la même classe de flakiness déjà
+documentée dans la mémoire de campagne ("known CTRL+SPACE flake"), pas une régression
+introduite par cette session. Deux relances consécutives complètes de
+`test/use_case_08.exe` après stabilisation : 0 warning/0 failure.
+
+| Proposition | Décision | UC cible |
+|-------------|----------|----------|
+| P74 (première WM_PAINT : ptV->hWnd encore NULL, titre pas mis à jour) | ACCEPTÉ DIFFÉRÉ | UC31 |
+
+---
+
+### Suivi immédiat (2026-07-27, même jour) — nouveau check `[14]` de `check_tags.py`
+
+Tonton Marcel a relu `use_case_08.c` et repéré, à l'œil, une variante du défaut
+déjà documenté lors du suivi FILE (checks `[12]`/`[13]`, section précédente) :
+plusieurs tags `[EDIT_TXT]N` étaient placés **après** le bloc `INTENT[...]` de
+la scène qu'ils documentaient (juste avant les `UC_TEST`/appels réels), au lieu
+d'être groupés **avant** ce même bloc `INTENT[...]` — la convention R24/R25 exige
+que tous les tags d'une scène précèdent son unique `INTENT[...]`, jamais
+l'inverse. Symptôme concret côté algorithme (`check[3]`'s pending-tag flush,
+inchangé) : un tag ainsi mal placé se retrouve silencieusement attribué au
+**prochain** `INTENT[...]` déclaré plus loin dans la fonction, pas à celui
+juste au-dessus de lui.
+
+**Pourquoi les checks `[12]`/`[13]` existants ne l'ont pas détecté** : `[13]`
+ne repère que les cas où une citation explicite `(INT-xxx-NNN)` apparaît en
+ligne entre le tag et l'`INTENT[...]` qui le récupère à tort — or la quasi-
+totalité des `UC_TEST`/`UC_CHECK` du projet ne cite qu'un id `(TC-xxx-NNN)`,
+jamais l'id `INT-` lui-même (citation optionnelle, réservée aux `UC_CHECK`
+préliminaires). Sans citation `INT-` à comparer, `[13]` ne voit rien à signaler.
+
+**Nouveau check `[14]`** (`check14_tag_after_prior_scenario_citation()`,
+`tools/check_tags.py`) : généralise `[13]` en comparant plutôt les citations
+`(TC-xxx-NNN)` (quasi systématiques) à la plage `TC-xxx-N...M` déclarée par
+chaque `INTENT[...]` (via `parse_tc_chain_refs()`, déjà utilisé par le rapport
+de couverture `[6]`). Si un tag se retrouve, dans l'ordre physique du fichier,
+après la citation d'un TC appartenant à un `INTENT[...]` **antérieur**, mais
+avant le prochain `INTENT[...]` qui va le réclamer, il est signalé — même sans
+aucune citation `INT-` explicite. Informationnel (n'affecte pas `--strict`),
+même statut que `[12]`/`[13]`. Docstring d'en-tête mis à jour ("14 checks" →
+"15 checks"), ligne `SUMMARY` étendue avec `%d stale TC citation(s) [14]`.
+
+**Corrections appliquées dans `use_case_08.c` suite à ce nouveau check** :
+6 tags mal placés corrigés (`[EDIT_TXT]1/2/136` groupés avant `INT-EDT-003`,
+fusion de `INT-EDT-004`/`TC-EDT-015` dans `INT-EDT-003` — reprendre `edit_txt_open()`
+après fermeture n'exerçait aucun tag distinct des tags déjà couverts par
+`INT-EDT-003` ; `[EDIT_TXT]49/64` et `[EVT]1/5` groupés avant `INT-EDT-017` ;
+`[SPY]13` avant `INT-EDT-016` ; `[EVT]8` avant `INT-EDT-042` ; `[EVT]3` avant
+`INT-EDT-022` ; `[EVT]2` avant `INT-EDT-043`). Le bloc de vérification du titre
+de fenêtre (`INT-EDT-041`, P74) a aussi été déplacé : il était imbriqué **au
+milieu** de la séquence de touches d'`INT-EDT-017` (DOWN/UP puis
+END/HOME/CTRL+END/CTRL+HOME), ce qui cassait la contiguïté de la plage
+`TC-EDT-040...045` — déplacé après la fin complète d'`INT-EDT-017`, avant
+`INT-EDT-018` (PAGE_UP/PAGE_DOWN).
+
+**Passif restant, hors périmètre de cette session** : le check `[14]` global
+(`check_tags.py --strict`, sans `--module`) retrouve 9 occurrences pré-
+existantes de ce même défaut dans des fichiers déjà migrés et clos
+(`use_case_02.c` ×4, `use_case_04.c` ×1, `use_case_05.c` ×3, `use_case_07.c`
+×1) — laissées telles quelles pour la prochaine session qui retouchera
+chacun de ces fichiers, même traitement que les trouvailles rétroactives de
+`[12]`/`[13]` lors du suivi FILE.
+
+---
+
 ## 8. NOTES à propos de l'extension : ST Revival sur Pi Zero Bare Metal
 
 ### 8.1 Vision et objectif
