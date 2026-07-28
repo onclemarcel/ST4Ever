@@ -99,6 +99,23 @@ static void     etxt_event_callback(gui_window_t  hWnd,
  * Line buffer helpers
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_free_lines() - release every line buffer and the aszLines
+ *                     array itself, resetting the view to an empty
+ *                     (unallocated) line buffer.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose line buffer is freed
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_load() - frees a partially-built buffer on load failure
+ * - edit_txt_open() - frees the buffer if gui_open_window() fails
+ * - edit_txt_close() - frees the buffer when the view is closed
+ *
+ */
 static void etxt_free_lines(edit_txt_view_t *ptV)
 {
     int i;
@@ -118,9 +135,26 @@ static void etxt_free_lines(edit_txt_view_t *ptV)
  * Undo ring buffer
  * ------------------------------------------------------------------ */
 
-/* Deep-copy the current buffer into the next undo slot.
- * Consecutive printable-char inserts are grouped: push is skipped
- * when bUndoGroupInsert is already TRUE (caller sets it). */
+/*
+ * etxt_undo_push() - deep-copy the current line buffer into the next
+ *                    undo ring slot (overwriting the oldest slot once
+ *                    the ring is full). Consecutive printable-char
+ *                    inserts are grouped by the caller, which skips
+ *                    this call while bUndoGroupInsert is already
+ *                    ST_TRUE.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose current buffer is snapshotted
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - before any edit operation that should be
+ *   undoable (cut/paste/enter/tab/backspace/delete/first char of an
+ *   insert run)
+ *
+ */
 static void etxt_undo_push(edit_txt_view_t *ptV)
 {
     int    iSlot;
@@ -181,7 +215,21 @@ static void etxt_undo_push(edit_txt_view_t *ptV)
     ptV->iUndoHead = (iSlot + 1) % EDIT_TXT_UNDO_LEVELS;
 }
 
-/* Restore the most recent undo snapshot and free current buffer. */
+/*
+ * etxt_undo_pop() - restore the most recent undo snapshot as the
+ *                   live buffer, freeing what was live before, and
+ *                   clear the current selection/dirty state.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose buffer is restored from the undo ring
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+Z
+ *
+ */
 static void etxt_undo_pop(edit_txt_view_t *ptV)
 {
     int iSlot;
@@ -216,7 +264,20 @@ static void etxt_undo_pop(edit_txt_view_t *ptV)
     ptV->bDirty           = ST_TRUE;
 }
 
-/* Release all entries in the undo ring (called on close). */
+/*
+ * etxt_undo_free_all() - release every occupied slot of the undo
+ *                        ring and reset its head/count indices.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose undo ring is released
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - edit_txt_close() - releases the ring when the view is closed
+ *
+ */
 static void etxt_undo_free_all(edit_txt_view_t *ptV)
 {
     int i;
@@ -237,7 +298,23 @@ static void etxt_undo_free_all(edit_txt_view_t *ptV)
     ptV->iUndoCount = 0;
 }
 
-/* Grow aszLines array by LINE_ALLOC_STEP if full. */
+/*
+ * etxt_alloc_line_slot() - grow the aszLines array by
+ *                          LINE_ALLOC_STEP slots if it is full;
+ *                          a no-op when room already remains.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose aszLines array is grown if needed
+ *
+ * Returns:
+ *   ST_NO_ERROR  room already available, or the array was grown
+ *   ST_ERROR     realloc() failed
+ *
+ * This helper is currently called by:
+ * - etxt_load() - before appending each split line while loading
+ * - etxt_insert_newline() - before inserting the new split line
+ *
+ */
 static st_error_t etxt_alloc_line_slot(edit_txt_view_t *ptV)
 {
     char **aszNew;
@@ -264,6 +341,27 @@ static st_error_t etxt_alloc_line_slot(edit_txt_view_t *ptV)
  * File load / save
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_load() - read szPath into a freshly allocated aszLines array,
+ *               splitting on LF (stripping a preceding CR) and
+ *               synthesizing a single empty line for an empty file.
+ *               Creates a timestamped backup of szPath first (via
+ *               etxt_create_backup()) when backups are enabled.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view whose aszLines/iLineCount/iLineAlloc are
+ *                      populated
+ *   szPath [IN]     : path of the file to load
+ *
+ * Returns:
+ *   ST_NO_ERROR  the file was loaded (or synthesized empty)
+ *   ST_ERROR     file_stat()/file_open()/file_read() failed, the
+ *                path does not exist, or an allocation failed
+ *
+ * This helper is currently called by:
+ * - edit_txt_open() - loads the file being opened
+ *
+ */
 static st_error_t etxt_load(edit_txt_view_t *ptV, const char *szPath)
 {
     file_t    *ptFile   = NULL;
@@ -415,6 +513,23 @@ done:
     return eRet;
 }
 
+/*
+ * etxt_save() - write every line of ptV->aszLines to ptV->szPath,
+ *               one '\n' between consecutive lines (none after the
+ *               last), and clear the dirty flag on success.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose buffer is written to disk; bDirty is
+ *                  cleared on success
+ *
+ * Returns:
+ *   ST_NO_ERROR  the file was written
+ *   ST_ERROR     file_open(WRITE) or file_write() failed
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+S, only when the buffer is dirty
+ *
+ */
 static st_error_t etxt_save(edit_txt_view_t *ptV)
 {
     file_t    *ptFile = NULL;
@@ -468,9 +583,26 @@ done:
  * Backup helpers
  * ------------------------------------------------------------------ */
 
-/* Create a timestamped copy of szSrcPath before editing begins.
- * Stores the backup path in ptV->szBackupPath, or "" on failure/skip.
- * Uses raw fopen/fread to avoid dependency on file_t lifecycle. */
+/*
+ * etxt_create_backup() - copy szSrcPath to a timestamped
+ *                        "<szSrcPath>_YYYYMMDD_HHMMSS.bak" file
+ *                        before editing begins, storing the backup
+ *                        path in ptV->szBackupPath (left empty on
+ *                        any failure or skip condition). Uses raw
+ *                        fopen()/fread() to avoid a dependency on
+ *                        the file_t lifecycle.
+ *
+ * Parameters:
+ *   ptV       [IN/OUT] : view whose szBackupPath is set
+ *   szSrcPath [IN]     : path of the file to back up (NULL skips)
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_load() - creates the backup before the file is loaded
+ *
+ */
 static void etxt_create_backup(edit_txt_view_t *ptV,
                                 const char      *szSrcPath)
 {
@@ -531,8 +663,26 @@ static void etxt_create_backup(edit_txt_view_t *ptV,
     LOG_INFO("backup created: '%s'", ptV->szBackupPath);
 }
 
-/* Compare current on-disk file with backup and delete backup if
- * they are byte-for-byte identical (meaning nothing was persisted). */
+/*
+ * etxt_finalize_backup() - compare the current on-disk file against
+ *                          ptV->szBackupPath and delete the backup
+ *                          when they are byte-for-byte identical
+ *                          (nothing was ever persisted during this
+ *                          edit session); otherwise the backup is
+ *                          kept. A no-op when szBackupPath is empty.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose backup is finalized; szBackupPath is
+ *                  cleared afterwards
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_event_callback() - on GUI_EVT_CLOSE, before releasing the
+ *   renderer
+ *
+ */
 static void etxt_finalize_backup(edit_txt_view_t *ptV)
 {
     FILE   *pFile;
@@ -595,6 +745,23 @@ static void etxt_finalize_backup(edit_txt_view_t *ptV)
  * Title and layout
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_update_title() - rebuild the window title from szPath's
+ *                       basename, appending " [*]" while the buffer
+ *                       is dirty, and apply it via gui_set_title().
+ *
+ * Parameters:
+ *   ptV [IN] : view whose hWnd/szPath/bDirty drive the title
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - after CTRL+S and after every handled key
+ * - etxt_event_callback() - on every GUI_EVT_PAINT once a renderer
+ *   exists
+ *
+ */
 static void etxt_update_title(edit_txt_view_t *ptV)
 {
     char szTitle[ST_MAX_PATH + 64];
@@ -617,6 +784,20 @@ static void etxt_update_title(edit_txt_view_t *ptV)
     gui_set_title(ptV->hWnd, szTitle);
 }
 
+/*
+ * etxt_digits() - count the base-10 digits of iN (at least 1).
+ *
+ * Parameters:
+ *   iN [IN] : value whose digit count is computed
+ *
+ * Returns:
+ *   the number of base-10 digits in iN
+ *
+ * This helper is currently called by:
+ * - etxt_recalc_gutter() - sizes the gutter from the line count
+ * - etxt_render() - sizes each row's right-aligned line number
+ *
+ */
 static int etxt_digits(int iN)
 {
     int iD = 1;
@@ -624,6 +805,24 @@ static int etxt_digits(int iN)
     return iD;
 }
 
+/*
+ * etxt_recalc_gutter() - recompute ptV->iGutterW from the current
+ *                        line count's digit width plus GUTTER_PAD,
+ *                        in cells of ptV->iCellW.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose iGutterW is recomputed
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - after any operation that can change the
+ *   line count (cut/paste/enter/backspace/delete/undo/insert)
+ * - etxt_event_callback() - once, right after the renderer/font
+ *   metrics are created on the first GUI_EVT_PAINT
+ *
+ */
 static void etxt_recalc_gutter(edit_txt_view_t *ptV)
 {
     /* -- [EDIT_TXT]44. STEP: compute gutter width from digit count plus padding -- */
@@ -635,8 +834,26 @@ static void etxt_recalc_gutter(edit_txt_view_t *ptV)
  * Display-column helpers (tab expansion)
  * ------------------------------------------------------------------ */
 
-/* Returns the display column of byte position iByteCol in szLine.
- * Tabs count as the number of spaces to the next tab stop. */
+/*
+ * etxt_display_len() - convert a byte column into its display
+ *                      column, expanding every '\t' up to iByteCol
+ *                      to its next EDIT_TXT_TAB_WIDTH tab stop.
+ *
+ * Parameters:
+ *   szLine   [IN] : line whose bytes up to iByteCol are scanned
+ *   iByteCol [IN] : byte column to convert (bytes beyond it, if
+ *                   any, are not scanned)
+ *
+ * Returns:
+ *   the display column corresponding to byte column iByteCol
+ *
+ * This helper is currently called by:
+ * - etxt_scroll_to_cursor() - converts the cursor's byte column for
+ *   horizontal-scroll clamping
+ * - etxt_render() - converts selection/cursor byte columns to
+ *   display columns for painting
+ *
+ */
 static int etxt_display_len(const char *szLine, int iByteCol)
 {
     int iDisp = 0;
@@ -654,7 +871,25 @@ static int etxt_display_len(const char *szLine, int iByteCol)
     return iDisp;
 }
 
-/* Returns the byte column closest to display column iDisp in szLine. */
+/*
+ * etxt_byte_col_from_disp() - convert a display column back into
+ *                             the closest byte column in szLine,
+ *                             expanding '\t' the same way as
+ *                             etxt_display_len().
+ *
+ * Parameters:
+ *   szLine [IN] : line being scanned
+ *   iDisp  [IN] : display column to convert
+ *
+ * Returns:
+ *   the byte column whose display column is closest to (without
+ *   overshooting) iDisp
+ *
+ * This helper is currently called by:
+ * - etxt_handle_click() - converts a clicked pixel's display column
+ *   into the byte column the cursor is placed at
+ *
+ */
 static int etxt_byte_col_from_disp(const char *szLine, int iDisp)
 {
     int iCurDisp = 0;
@@ -681,6 +916,22 @@ static int etxt_byte_col_from_disp(const char *szLine, int iDisp)
  * Scroll
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_scroll_to_cursor() - clamp iScrollLine/iScrollCol so the
+ *                           cursor's current line and display
+ *                           column stay within the visible window.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose iScrollLine/iScrollCol are adjusted
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - after CTRL+letter shortcuts and after every
+ *   other handled key
+ *
+ */
 static void etxt_scroll_to_cursor(edit_txt_view_t *ptV)
 {
     int iVisRows;
@@ -715,6 +966,22 @@ static void etxt_scroll_to_cursor(edit_txt_view_t *ptV)
  * Rendering
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_render() - paint one frame of the text view: gutter
+ *                 background, current-line highlight, selection
+ *                 highlight, line numbers, tab-expanded visible
+ *                 text and the cursor bar, for every visible row.
+ *
+ * Parameters:
+ *   ptV [IN] : view to paint; a no-op while hRenderer is NULL
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_event_callback() - on every GUI_EVT_PAINT
+ *
+ */
 static void etxt_render(edit_txt_view_t *ptV)
 {
     int    iVisRows;
@@ -920,6 +1187,25 @@ static void etxt_render(edit_txt_view_t *ptV)
  * Selection helpers
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_sel_order() - order the selection anchor and the cursor into
+ *                    a start/end pair (whichever comes first in the
+ *                    buffer becomes ptStart).
+ *
+ * Parameters:
+ *   ptV     [IN]  : view whose anchor/cursor are ordered
+ *   ptStart [OUT] : earlier of anchor/cursor
+ *   ptEnd   [OUT] : later of anchor/cursor
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_render() - to know which lines/columns to highlight
+ * - etxt_del_sel() - to know what range to delete
+ * - etxt_copy_sel() - to know what range to copy to the clipboard
+ *
+ */
 static void etxt_sel_order(const edit_txt_view_t *ptV,
                             edit_pos_t            *ptStart,
                             edit_pos_t            *ptEnd)
@@ -947,6 +1233,26 @@ static void etxt_sel_order(const edit_txt_view_t *ptV,
     }
 }
 
+/*
+ * etxt_has_sel() - report whether a non-empty selection is active
+ *                  (an anchor is set and differs from the cursor).
+ *
+ * Parameters:
+ *   ptV [IN] : view whose selection anchor/cursor are compared
+ *
+ * Returns:
+ *   ST_TRUE if a non-empty selection is active, ST_FALSE otherwise
+ *
+ * This helper is currently called by:
+ * - etxt_render() - decides whether to paint the selection highlight
+ * - etxt_del_sel() - guards against deleting an empty selection
+ * - etxt_copy_sel() - guards against copying an empty selection
+ * - etxt_paste() - decides whether to delete a selection before
+ *   pasting
+ * - etxt_handle_key() - decides whether a key should extend/replace
+ *   the selection
+ *
+ */
 static st_bool_t etxt_has_sel(const edit_txt_view_t *ptV)
 {
     /* -- [EDIT_TXT]62. GUARD: no anchor set (iSelAnchorLine<0) -> no selection -- */
@@ -956,6 +1262,21 @@ static st_bool_t etxt_has_sel(const edit_txt_view_t *ptV)
                     || ptV->iSelAnchorCol  != ptV->tCursor.iCol);
 }
 
+/*
+ * etxt_sel_clear() - reset the selection anchor to "no selection".
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose selection anchor is cleared
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_del_sel() - clears the selection once it has been deleted
+ * - etxt_handle_key() - on any navigation key pressed without SHIFT
+ * - etxt_handle_click() - on a click without SHIFT
+ *
+ */
 static void etxt_sel_clear(edit_txt_view_t *ptV)
 {
     /* -- [EDIT_TXT]64. STEP: etxt_sel_clear resets the anchor to "no selection" -- */
@@ -963,6 +1284,22 @@ static void etxt_sel_clear(edit_txt_view_t *ptV)
     ptV->iSelAnchorCol  =  0;
 }
 
+/*
+ * etxt_sel_set_anchor() - capture the current cursor position as
+ *                         the selection anchor.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose selection anchor is set to the cursor
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on a SHIFT+navigation key when no anchor is
+ *   set yet
+ * - etxt_handle_click() - on a SHIFT+click when no anchor is set yet
+ *
+ */
 static void etxt_sel_set_anchor(edit_txt_view_t *ptV)
 {
     /* -- [EDIT_TXT]65. STEP: etxt_sel_set_anchor captures the cursor as the selection anchor -- */
@@ -970,7 +1307,28 @@ static void etxt_sel_set_anchor(edit_txt_view_t *ptV)
     ptV->iSelAnchorCol  = ptV->tCursor.iCol;
 }
 
-/* Delete the selected text; cursor moves to selection start. */
+/*
+ * etxt_del_sel() - delete the active selection: a memmove() on the
+ *                  single line for a same-line selection, or a
+ *                  merge of the first line's prefix with the last
+ *                  line's suffix (freeing every line in between)
+ *                  for a multi-line selection. Moves the cursor to
+ *                  the selection start and clears the selection.
+ *                  A no-op when no selection is active.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose selection is deleted
+ *
+ * Returns:
+ *   ST_NO_ERROR  the selection was deleted (or there was none)
+ *   ST_ERROR     malloc() failed building the merged line
+ *
+ * This helper is currently called by:
+ * - etxt_paste() - deletes the selection before pasting over it
+ * - etxt_handle_key() - deletes the selection for CTRL+X, CTRL+V,
+ *   ENTER, TAB, BACKSPACE, DELETE and the first char of an insert
+ *
+ */
 static st_error_t etxt_del_sel(edit_txt_view_t *ptV)
 {
     edit_pos_t  tS;
@@ -1039,7 +1397,23 @@ static st_error_t etxt_del_sel(edit_txt_view_t *ptV)
     return ST_NO_ERROR;
 }
 
-/* Copy selection to clipboard. */
+/*
+ * etxt_copy_sel() - build the selected text (same-line direct copy,
+ *                   or first-line-suffix + middle-lines +
+ *                   last-line-prefix joined by '\n' for a
+ *                   multi-line selection) and push it to the OS
+ *                   clipboard. A no-op when no selection is active.
+ *
+ * Parameters:
+ *   ptV [IN] : view whose selection is copied
+ *
+ * Returns:
+ *   ST_NO_ERROR  always (clipboard failure is not propagated)
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+C and CTRL+X
+ *
+ */
 static st_error_t etxt_copy_sel(edit_txt_view_t *ptV)
 {
     char       szBuf[EDIT_TXT_CLIP_MAX];
@@ -1105,7 +1479,24 @@ static st_error_t etxt_copy_sel(edit_txt_view_t *ptV)
     return ST_NO_ERROR;
 }
 
-/* Paste clipboard text at cursor. */
+/*
+ * etxt_paste() - read the OS clipboard and insert it at the cursor,
+ *               deleting any active selection first; '\r' bytes are
+ *               skipped, '\n' inserts a new line, any other byte is
+ *               inserted as a character.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view the clipboard text is inserted into
+ *
+ * Returns:
+ *   ST_NO_ERROR  pasted (or the clipboard was empty/unreadable)
+ *   ST_ERROR     etxt_del_sel()/etxt_insert_newline()/
+ *                etxt_insert_char() failed
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+V
+ *
+ */
 static st_error_t etxt_paste(edit_txt_view_t *ptV)
 {
     char  szClip[EDIT_TXT_CLIP_MAX];
@@ -1143,6 +1534,26 @@ static st_error_t etxt_paste(edit_txt_view_t *ptV)
  * Edit operations
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_insert_char() - insert one character at the cursor, growing
+ *                      the current line by one byte and advancing
+ *                      the cursor; silently ignored once the line
+ *                      reaches EDIT_TXT_MAX_LINE_LEN-1.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view the character is inserted into
+ *   c   [IN]     : character to insert
+ *
+ * Returns:
+ *   ST_NO_ERROR  inserted (or silently ignored: line full)
+ *   ST_ERROR     realloc() failed
+ *
+ * This helper is currently called by:
+ * - etxt_paste() - inserts each non-newline byte of pasted text
+ * - etxt_handle_key() - inserts a literal TAB, and inserts the
+ *   character on any other printable key
+ *
+ */
 static st_error_t etxt_insert_char(edit_txt_view_t *ptV, char c)
 {
     char  *szLine;
@@ -1174,6 +1585,27 @@ static st_error_t etxt_insert_char(edit_txt_view_t *ptV, char c)
     return ST_NO_ERROR;
 }
 
+/*
+ * etxt_insert_newline() - split the current line at the cursor:
+ *                         the current line is truncated to what is
+ *                         before the cursor, and a new line holding
+ *                         what was after the cursor is inserted
+ *                         right after it; the cursor moves to
+ *                         column 0 of that new line.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose current line is split
+ *
+ * Returns:
+ *   ST_NO_ERROR  the line was split
+ *   ST_ERROR     etxt_alloc_line_slot() or malloc() failed
+ *
+ * This helper is currently called by:
+ * - etxt_paste() - inserts a line break for each '\n' in the
+ *   pasted text
+ * - etxt_handle_key() - on ENTER
+ *
+ */
 static st_error_t etxt_insert_newline(edit_txt_view_t *ptV)
 {
     char *szLine;
@@ -1216,6 +1648,25 @@ static st_error_t etxt_insert_newline(edit_txt_view_t *ptV)
     return ST_NO_ERROR;
 }
 
+/*
+ * etxt_del_back() - delete the character before the cursor
+ *                   (backspace): shifts the current line left when
+ *                   the cursor is mid-line, or merges the current
+ *                   line into the previous one when at column 0 of
+ *                   a non-first line. A no-op at the very start of
+ *                   the buffer.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view the character/line-merge is applied to
+ *
+ * Returns:
+ *   ST_NO_ERROR  deleted/merged (or a no-op at buffer start)
+ *   ST_ERROR     malloc() failed building the merged line
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on BACKSPACE, when no selection is active
+ *
+ */
 static st_error_t etxt_del_back(edit_txt_view_t *ptV)
 {
     char *szLine;
@@ -1263,6 +1714,25 @@ static st_error_t etxt_del_back(edit_txt_view_t *ptV)
     return ST_NO_ERROR;
 }
 
+/*
+ * etxt_del_fwd() - delete the character at the cursor (forward
+ *                  delete): shifts the current line left when the
+ *                  cursor is before end-of-line, or merges the next
+ *                  line into the current one when at end-of-line of
+ *                  a non-last line. A no-op at the very end of the
+ *                  buffer.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view the character/line-merge is applied to
+ *
+ * Returns:
+ *   ST_NO_ERROR  deleted/merged (or a no-op at buffer end)
+ *   ST_ERROR     malloc() failed building the merged line
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on DELETE, when no selection is active
+ *
+ */
 static st_error_t etxt_del_fwd(edit_txt_view_t *ptV)
 {
     char *szLine;
@@ -1310,11 +1780,43 @@ static st_error_t etxt_del_fwd(edit_txt_view_t *ptV)
  * Word navigation helpers
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_is_word_char() - report whether c is a "word" character
+ *                       (alphanumeric or '_') for word-navigation
+ *                       purposes.
+ *
+ * Parameters:
+ *   c [IN] : character to classify
+ *
+ * Returns:
+ *   non-zero if c is alphanumeric or '_', zero otherwise
+ *
+ * This helper is currently called by:
+ * - etxt_move_word_left() - finds the start of the previous word
+ * - etxt_move_word_right() - finds the end of the next word
+ *
+ */
 static int etxt_is_word_char(char c)
 {
     return (isalnum((unsigned char)c) || c == '_');
 }
 
+/*
+ * etxt_move_word_left() - move the cursor to the start of the
+ *                         previous word, skipping any separators
+ *                         first; wraps to the end of the previous
+ *                         line when already at column 0.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose cursor is moved
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+LEFT
+ *
+ */
 static void etxt_move_word_left(edit_txt_view_t *ptV)
 {
     const char *szLine = ptV->aszLines[ptV->tCursor.iLine];
@@ -1340,6 +1842,22 @@ static void etxt_move_word_left(edit_txt_view_t *ptV)
     ptV->tCursor.iCol = iCol;
 }
 
+/*
+ * etxt_move_word_right() - move the cursor to the end of the next
+ *                          word, skipping any separators first;
+ *                          wraps to the start of the next line when
+ *                          already at end-of-line.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose cursor is moved
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - on CTRL+RIGHT
+ *
+ */
 static void etxt_move_word_right(edit_txt_view_t *ptV)
 {
     const char *szLine = ptV->aszLines[ptV->tCursor.iLine];
@@ -1362,6 +1880,20 @@ static void etxt_move_word_right(edit_txt_view_t *ptV)
     ptV->tCursor.iCol = iCol;
 }
 
+/*
+ * etxt_clamp_col() - clamp the cursor's column to the length of its
+ *                    (possibly shorter) current line.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose cursor column is clamped
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_handle_key() - after UP, DOWN, PAGE_UP and PAGE_DOWN
+ *
+ */
 static void etxt_clamp_col(edit_txt_view_t *ptV)
 {
     int iLen = (int)strlen(ptV->aszLines[ptV->tCursor.iLine]);
@@ -1374,6 +1906,29 @@ static void etxt_clamp_col(edit_txt_view_t *ptV)
  * Key handler
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_handle_key() - dispatch one GUI_EVT_KEY_DOWN event: CTRL+
+ *                     letter shortcuts (select-all, copy, cut,
+ *                     paste, save, undo), navigation (with optional
+ *                     SHIFT to extend the selection), editing keys
+ *                     (ENTER/TAB/BACKSPACE/DELETE/ESCAPE) and
+ *                     printable-character insertion; rescrolls,
+ *                     refreshes the title and repaints on any
+ *                     handled key.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view the key is applied to
+ *   eKey   [IN]     : logical key code (GUI_KEY_*)
+ *   cChar  [IN]     : character payload for GUI_KEY_PRINTABLE keys
+ *   uiMods [IN]     : modifier bitmask (GUI_MOD_SHIFT/GUI_MOD_CTRL)
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_event_callback() - on GUI_EVT_KEY_DOWN
+ *
+ */
 static void etxt_handle_key(edit_txt_view_t *ptV,
                              gui_key_t        eKey,
                              char             cChar,
@@ -1672,6 +2227,26 @@ static void etxt_handle_key(edit_txt_view_t *ptV,
  * Mouse click: set cursor
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_handle_click() - map a clicked pixel position to a line and
+ *                       byte column and move the cursor there;
+ *                       SHIFT extends the selection from the
+ *                       existing (or newly set) anchor, otherwise
+ *                       the selection is cleared.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view the click is applied to
+ *   iX     [IN]     : clicked pixel X, window-relative
+ *   iY     [IN]     : clicked pixel Y, window-relative
+ *   uiMods [IN]     : modifier bitmask (GUI_MOD_SHIFT)
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - etxt_event_callback() - on GUI_EVT_MOUSE_DOWN, left button
+ *
+ */
 static void etxt_handle_click(edit_txt_view_t *ptV, int iX, int iY,
                                st_u8_t uiMods)
 {
@@ -1707,6 +2282,29 @@ static void etxt_handle_click(edit_txt_view_t *ptV, int iX, int iY,
  * GUI event callback
  * ------------------------------------------------------------------ */
 
+/*
+ * etxt_event_callback() - GUI event dispatcher for this view:
+ *                         creates the renderer and font metrics on
+ *                         the first GUI_EVT_PAINT then repaints on
+ *                         every one, tracks resize, forwards
+ *                         keyboard/mouse/scroll events to their
+ *                         handlers, and finalizes the backup and
+ *                         releases the renderer on GUI_EVT_CLOSE.
+ *
+ * Parameters:
+ *   hWnd    [IN] : window the event belongs to
+ *   ptEvent [IN] : event descriptor (type + payload)
+ *   pCtx    [IN] : edit_txt_view_t* passed back as pUserCtx
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - not called directly by name: registered as the pfnEvent
+ *   callback of the GUI window in edit_txt_open(), invoked by the
+ *   GUI dispatch thread for every event on this window
+ *
+ */
 static void etxt_event_callback(gui_window_t  hWnd,
                                  gui_event_t  *ptEvent,
                                  void         *pCtx)

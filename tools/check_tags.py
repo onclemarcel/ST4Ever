@@ -52,6 +52,14 @@ This script performs 15 checks (see CLAUDE.md R24):
       other use_case_*.c files are reported informationally.
   [7] Informational: static functions in src/win/linux with no
       preceding docstring comment (CLAUDE.md 4.6/4.7 expects one).
+      A comment merely ending right before the signature does not
+      count if it never actually names the function: a section
+      banner (e.g. "/* ---- Line buffer helpers ---- */") sitting
+      immediately above an undocumented function used to satisfy
+      this check by coincidence of position - check [7] now requires
+      the same "name() - description" line check [9] looks for,
+      so a banner with no real per-function docstring behind it is
+      correctly reported MISSING instead of silently passing.
   [8] Informational: functions (static or public) whose body has
       neither a LOG_TRACE(...) call nor a "// No LOG_TRACE - <reason>"
       justification comment (see src/trace.c for the convention, and
@@ -1663,15 +1671,27 @@ def check7_static_docstrings(source_functions, out, verbose):
     out.append('[7] static functions without a preceding docstring comment'
                 ' (informational)')
     out.append('=' * 78)
-    missing = [sf for sf in source_functions if sf.is_static and not sf.has_doc]
+    # A comment merely sitting immediately above the signature is not
+    # enough on its own - a section-banner comment (e.g. "/* ---- Line
+    # buffer helpers ---- */") can satisfy sig-adjacency (sf.has_doc)
+    # by coincidence of position without ever documenting *this*
+    # specific function. Require the same "name() - description" line
+    # check [9] looks for (sf.doc_name_ok, populated from the same
+    # gathered comment chain) so a banner-only "docstring" is reported
+    # MISSING instead of silently passing.
+    missing = [sf for sf in source_functions
+               if sf.is_static and not (sf.has_doc and sf.doc_name_ok)]
     n_static = sum(1 for sf in source_functions if sf.is_static)
     if not missing:
         out.append('')
         out.append('  None found (%d static function(s) checked).' % n_static)
         return missing
     for sf in sorted(missing, key=lambda s: (s.path, s.line)):
-        out.append('  MISSING docstring   %s:%-4d  static %s()' %
-                    (rel(sf.path), sf.line, sf.name))
+        reason = ('preceding comment never reads "%s() - ..." (banner and/or'
+                   ' free-form prose only)' % sf.name) if sf.has_doc \
+            else 'no preceding comment'
+        out.append('  MISSING docstring   %s:%-4d  static %s()  (%s)' %
+                    (rel(sf.path), sf.line, sf.name, reason))
     out.append('')
     out.append('  %d/%d static function(s) missing a docstring' %
                 (len(missing), n_static))
@@ -1717,9 +1737,13 @@ def check9_docstring_fields(source_functions, out, verbose):
     out.append('  docstring starts with "name() - description", documents')
     out.append('  every signature parameter under "Parameters:", documents')
     out.append('  "Returns:", and (R24.2) names its real callers under')
-    out.append('  "This helper is currently called by:". Only functions')
-    out.append('  already found to have a docstring by check [7] are')
-    out.append('  examined here.')
+    out.append('  "This helper is currently called by:". Examines every')
+    out.append('  static function with *any* comment immediately preceding')
+    out.append('  it (a superset of check [7]\'s pass/fail list) - a')
+    out.append('  function check [7] reports MISSING may still show up')
+    out.append('  here, detailing exactly what the preceding comment got')
+    out.append('  wrong (e.g. a section banner with no name/Parameters/')
+    out.append('  Returns of its own).')
 
     statics = [sf for sf in source_functions if sf.is_static and sf.doc_raw]
     n_clean = 0
@@ -1879,12 +1903,15 @@ def main():
                                   'use_case_02.c', 'use_case_03.c',
                                   'use_case_04.c', 'use_case_05.c',
                                   'use_case_06.c', 'use_case_07.c',
-                                  'use_case_08.c'],
+                                  'use_case_08.c', 'use_case_24A.c',
+                                  'use_case_09.c', 'use_case_10.c'],
                          help='use_case_*.c basenames considered to fully'
                               ' apply the R24 strategy (default:'
                               ' use_case_00.c use_case_01.c use_case_02.c'
                               ' use_case_03.c use_case_04.c use_case_05.c'
-                              ' use_case_06.c use_case_07.c use_case_08.c)')
+                              ' use_case_06.c use_case_07.c use_case_08.c'
+                              ' use_case_24A.c use_case_09.c'
+                              ' use_case_10.c)')
     args = parser.parse_args()
 
     src_files = gather_source_files(args.src)

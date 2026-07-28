@@ -155,21 +155,25 @@ static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
     size_t      uiRead = 0;
 
     memset(&tStat, 0, sizeof(tStat));
+    /* -- [EDIT_HEX]1. file_stat() call failure guard -- */
     if (file_stat(szPath, &tStat) != ST_NO_ERROR)
     {
         LOG_ERROR("file_stat failed for '%s'", szPath);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]2. path does not exist guard -- */
     if (!tStat.bExists)
     {
         LOG_ERROR("file not found: '%s'", szPath);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]3. path is a directory guard -- */
     if (tStat.bIsDir)
     {
         LOG_ERROR("'%s' is a directory", szPath);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]4. file exceeds EDIT_HEX_MAX_SIZE guard -- */
     if (tStat.uiSize > EDIT_HEX_MAX_SIZE)
     {
         LOG_ERROR("file too large (%llu bytes, max %u)",
@@ -179,6 +183,7 @@ static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
     }
 
     /* Allocate buffer; always at least 1 byte so pData != NULL        */
+    /* -- [EDIT_HEX]5. malloc() failure guard -- */
     pBuf = (st_u8_t *)malloc(tStat.uiSize > 0
                               ? (size_t)tStat.uiSize : 1u);
     if (pBuf == NULL)
@@ -190,12 +195,14 @@ static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
 
     if (tStat.uiSize > 0)
     {
+        /* -- [EDIT_HEX]6. file_open() failure guard -- */
         if (file_open(szPath, FILE_MODE_READ, &ptFile) != ST_NO_ERROR)
         {
             LOG_ERROR("file_open failed for '%s'", szPath);
             free(pBuf);
             return ST_ERROR;
         }
+        /* -- [EDIT_HEX]7. file_read() failure guard -- */
         if (file_read(ptFile, pBuf, (size_t)tStat.uiSize, &uiRead)
             != ST_NO_ERROR)
         {
@@ -207,6 +214,7 @@ static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
         file_close(&ptFile);
     }
 
+    /* -- [EDIT_HEX]8. success: assign pData/uiSize on the view -- */
     ptV->pData  = pBuf;
     ptV->uiSize = (size_t)tStat.uiSize;
     return ST_NO_ERROR;
@@ -247,6 +255,8 @@ static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
     spt   = EHEX_BPB16(p, 0x18u);
     hds   = EHEX_BPB16(p, 0x1Au);
 
+    /* -- [EDIT_HEX]9. BPB field validation guard chain (bps/spc/res/
+     * nfat/rde/media/spf/spt/hds) -- */
     if (bps != 512u) return ST_FALSE;
     if (spc == 0u || (spc & (spc - 1u)) != 0u) return ST_FALSE;
     if (res < 1u) return ST_FALSE;
@@ -257,11 +267,13 @@ static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
     if (spt < 1u || spt > 11u) return ST_FALSE;
     if (hds < 1u || hds > 2u) return ST_FALSE;
 
+    /* -- [EDIT_HEX]10. sector range computation (FAT1/root LBA) -- */
     /* Sector ranges */
     iFat1     = (int)res;
     iRoot     = iFat1 + (int)nfat * (int)spf;
     iRootSecs = ((int)rde * 32 + 511) / 512;
 
+    /* -- [EDIT_HEX]11. WD1772 bootsector checksum -> boot/noboot -- */
     /* Bootsector: WD1772 checksum determines bootable flag */
     uiSum = 0u;
     for (i = 0; i < 256; i++)
@@ -271,10 +283,12 @@ static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
         ptV->aeSecType[0] = bBoot ? SECTOR_BOOTSECTOR_BOOT
                                   : SECTOR_BOOTSECTOR_NOBOOT;
 
+    /* -- [EDIT_HEX]12. reserved sectors beyond boot marked NOBOOT -- */
     /* Reserved sectors beyond boot (uncommon, mark as boot) */
     for (iSec = 1; iSec < iFat1 && iSec < ptV->iSecCount; iSec++)
         ptV->aeSecType[iSec] = SECTOR_BOOTSECTOR_NOBOOT;
 
+    /* -- [EDIT_HEX]13. FAT sectors marked (all copies) -- */
     /* FAT sectors (all copies) */
     for (iFatCopy = 0; iFatCopy < (int)nfat; iFatCopy++)
     {
@@ -285,12 +299,14 @@ static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
             ptV->aeSecType[iSec] = SECTOR_FAT12;
     }
 
+    /* -- [EDIT_HEX]14. root directory sectors marked -- */
     /* Root directory */
     for (iSec = iRoot;
          iSec < iRoot + iRootSecs && iSec < ptV->iSecCount;
          iSec++)
         ptV->aeSecType[iSec] = SECTOR_DIRECTORY;
 
+    /* -- [EDIT_HEX]15. BPB layout cache assignment for info band -- */
     /* Cache BPB layout for info band (UC24C) */
     ptV->iBpbFat1Lba = iFat1;
     ptV->iBpbFat2Lba = ((int)nfat >= 2) ? iFat1 + (int)spf : -1;
@@ -322,16 +338,20 @@ static void ehex_classify_prg_at(edit_hex_view_t *ptV, int iSec)
     data_sz  = EHEX_PRG_BE32(p,  6);
     sym_sz   = EHEX_PRG_BE32(p, 14);
 
+    /* -- [EDIT_HEX]16. empty .text guard: not a valid PRG -- */
     if (text_sz == 0u) return; /* empty .text is not a valid PRG */
 
     uiTotal  = 28u + text_sz + data_sz + sym_sz;
     uiRemain = ptV->uiSize - (size_t)iSec * SA_SECTOR_SIZE;
+    /* -- [EDIT_HEX]17. declared size exceeds remaining file guard -- */
     if ((size_t)uiTotal > uiRemain) return; /* sizes corrupt */
 
     text_end = 28u + text_sz;
     data_end = text_end + data_sz;
     sym_end  = data_end + sym_sz;
 
+    /* -- [EDIT_HEX]18. per-sector section classification loop
+     * (.text/.data/.symbol) -- */
     nSecs = (int)((uiTotal + 511u) / 512u);
     for (s = 0; s < nSecs && (iSec + s) < ptV->iSecCount; s++)
     {
@@ -357,6 +377,7 @@ static st_bool_t ehex_sector_is_subdir(const st_u8_t *p)
     st_u8_t   uiF, uiA;
     st_bool_t bOk;
 
+    /* -- [EDIT_HEX]19. 16-slot directory-entry validity scan loop -- */
     for (i = 0; i < 16; i++)
     {
         uiF = p[i * 32];
@@ -377,6 +398,7 @@ static st_bool_t ehex_sector_is_subdir(const st_u8_t *p)
             iNonZero++;
         }
     }
+    /* -- [EDIT_HEX]20. >=10/16 valid slots AND >=1 real entry threshold -- */
     return (iValid >= 10 && iNonZero >= 1) ? ST_TRUE : ST_FALSE;
 }
 
@@ -399,12 +421,16 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
     const st_u8_t     *pSector;
     st_bool_t          bBpb;
 
+    /* -- [EDIT_HEX]21. no data / smaller than one sector guard -- */
     if (ptV->pData == NULL || ptV->uiSize < SA_SECTOR_SIZE)
         return;
 
     iTotal = (int)(ptV->uiSize / SA_SECTOR_SIZE);
+    /* -- [EDIT_HEX]22. iTotal<=0 guard (unreachable after []21, kept
+     * defensive) -- */
     if (iTotal <= 0) return;
 
+    /* -- [EDIT_HEX]23. malloc() failure guard for aeSecType -- */
     ptV->aeSecType = (sector_type_t *)malloc(
                       (size_t)iTotal * sizeof(sector_type_t));
     if (ptV->aeSecType == NULL)
@@ -416,9 +442,11 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
         ptV->aeSecType[iSec] = SECTOR_UNKNOWN;
     ptV->iSecCount = iTotal;
 
+    /* -- [EDIT_HEX]24. Phase 1: BPB-based structural layout -- */
     /* Phase 1 — BPB layout (reliable for disk images) */
     bBpb = ehex_classify_by_bpb(ptV);
 
+    /* -- [EDIT_HEX]25. Phase 2: PRG magic scan loop -- */
     /* Phase 2 — PRG magic scan (Atari ST executables) */
     for (iSec = 0; iSec < iTotal; iSec++)
     {
@@ -428,6 +456,7 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
             ehex_classify_prg_at(ptV, iSec);
     }
 
+    /* -- [EDIT_HEX]26. Phase 3: subdirectory scan loop -- */
     /* Phase 3 — Subdirectory scan (data-area dir clusters) */
     for (iSec = 0; iSec < iTotal; iSec++)
     {
@@ -437,6 +466,7 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
             ptV->aeSecType[iSec] = SECTOR_DIRECTORY;
     }
 
+    /* -- [EDIT_HEX]27. Phase 4: sector_db_create() failure guard -- */
     /* Phase 4 — ML classifier for remaining SECTOR_UNKNOWN */
     if (sector_db_create(&ptDb) != ST_NO_ERROR)
     {
@@ -446,6 +476,8 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
     sector_db_bootstrap_defaults(ptDb);
     sector_db_load(ptDb, "db/sector_db.bin"); /* ignore absence */
 
+    /* -- [EDIT_HEX]28. Phase 4: ML classify loop over remaining
+     * SECTOR_UNKNOWN sectors -- */
     for (iSec = 0; iSec < iTotal; iSec++)
     {
         if (ptV->aeSecType[iSec] != SECTOR_UNKNOWN) continue;
@@ -471,13 +503,16 @@ static st_error_t ehex_save(edit_hex_view_t *ptV)
 {
     file_t *ptFile = NULL;
 
+    /* -- [EDIT_HEX]29. zero-size guard: no-op success -- */
     if (ptV->uiSize == 0) return ST_NO_ERROR;
 
+    /* -- [EDIT_HEX]30. file_open(WRITE) failure guard -- */
     if (file_open(ptV->szPath, FILE_MODE_WRITE, &ptFile) != ST_NO_ERROR)
     {
         LOG_ERROR("file_open(WRITE) failed for '%s'", ptV->szPath);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]31. file_write() failure guard -- */
     if (file_write(ptFile, ptV->pData, ptV->uiSize) != ST_NO_ERROR)
     {
         LOG_ERROR("file_write failed for '%s'", ptV->szPath);
@@ -485,6 +520,7 @@ static st_error_t ehex_save(edit_hex_view_t *ptV)
         return ST_ERROR;
     }
     file_close(&ptFile);
+    /* -- [EDIT_HEX]32. success: clear dirty flag + LOG_INFO -- */
     ptV->bDirty = ST_FALSE;
     LOG_INFO("saved '%s' (%zu bytes)", ptV->szPath, ptV->uiSize);
     return ST_NO_ERROR;
@@ -500,10 +536,12 @@ static void ehex_update_title(edit_hex_view_t *ptV)
     const char *szBase = ptV->szPath;
     const char *p;
 
+    /* -- [EDIT_HEX]33. basename extraction loop -- */
     for (p = ptV->szPath; *p; p++)
     {
         if (*p == '/' || *p == '\\') szBase = p + 1;
     }
+    /* -- [EDIT_HEX]34. title formatting + gui_set_title() -- */
     snprintf(szTitle, sizeof(szTitle),
              "ST4Ever - Hex: %s%s", szBase,
              ptV->bDirty ? " [*]" : "");
@@ -514,6 +552,7 @@ static void ehex_recalc_layout(edit_hex_view_t *ptV)
 {
     int iAsciiEnd;
 
+    /* -- [EDIT_HEX]35. addr/hex/ascii column X computation -- */
     /* iAddrX = 0 (address column starts at left edge)                 */
     ptV->iAddrX  = 0;
     /* iHexX = after address column: (ADDR_CHARS + ADDR_PAD) cells     */
@@ -524,6 +563,8 @@ static void ehex_recalc_layout(edit_hex_view_t *ptV)
                  + (EDIT_HEX_HEX_CHARS + EDIT_HEX_SEP_CHARS)
                  * ptV->iCellW;
 
+    /* -- [EDIT_HEX]36. disasm panel X computation (bShowDisasm
+     * branch, UC10) -- */
     /* iDisasmX = after ASCII area + disasm separator                  */
     iAsciiEnd    = ptV->iAsciiX + EDIT_HEX_ASCII_CHARS * ptV->iCellW;
     if (ptV->bShowDisasm)
@@ -535,7 +576,9 @@ static void ehex_recalc_layout(edit_hex_view_t *ptV)
 
 static int ehex_row_count(const edit_hex_view_t *ptV)
 {
+    /* -- [EDIT_HEX]37. empty file guard: 1 row -- */
     if (ptV->uiSize == 0) return 1;
+    /* -- [EDIT_HEX]38. normal row-count ceiling-division formula -- */
     return (int)((ptV->uiSize + EDIT_HEX_BYTES_PER_ROW - 1)
                  / EDIT_HEX_BYTES_PER_ROW);
 }
@@ -546,6 +589,7 @@ static int ehex_hex_area_h(const edit_hex_view_t *ptV)
     int iBandH = (ptV->iCellH > 0)
                  ? HEXED_BAND_ROWS * ptV->iCellH : 0;
     int iAvail = ptV->iWndHeight - iBandH;
+    /* -- [EDIT_HEX]39. band-height subtraction + clamp to window height -- */
     return (iAvail > 0) ? iAvail : ptV->iWndHeight;
 }
 
@@ -559,8 +603,10 @@ static void ehex_scroll_to_cursor(edit_hex_view_t *ptV)
                ? ehex_hex_area_h(ptV) / ptV->iCellH : 1;
     if (iVisRows < 1) iVisRows = 1;
 
+    /* -- [EDIT_HEX]40. scroll-up clamp (cursor above view) -- */
     if (iCurRow < ptV->iScrollRow)
         ptV->iScrollRow = iCurRow;
+    /* -- [EDIT_HEX]41. scroll-down clamp (cursor below view) -- */
     if (iCurRow >= ptV->iScrollRow + iVisRows)
         ptV->iScrollRow = iCurRow - iVisRows + 1;
 }
@@ -579,6 +625,7 @@ static void ehex_build_hex_row(const edit_hex_view_t *ptV,
     memset(szOut, ' ', EDIT_HEX_HEX_CHARS);
     szOut[EDIT_HEX_HEX_CHARS] = '\0';
 
+    /* -- [EDIT_HEX]42. per-byte-in-range hex nibble formatting -- */
     for (i = 0; i < EDIT_HEX_BYTES_PER_ROW; i++)
     {
         /* Position in the string: col*3 + (col>=8 ? 1 : 0)            */
@@ -604,11 +651,13 @@ static void ehex_build_asc_row(const edit_hex_view_t *ptV,
     {
         if (uiBase + (size_t)i < ptV->uiSize)
         {
+            /* -- [EDIT_HEX]43. byte-in-range -> printable/dot -- */
             unsigned b = ptV->pData[uiBase + (size_t)i];
             szOut[i] = (b >= 0x20 && b < 0x7F) ? (char)b : '.';
         }
         else
         {
+            /* -- [EDIT_HEX]44. byte-out-of-range -> space -- */
             szOut[i] = ' ';
         }
     }
@@ -630,13 +679,16 @@ static void ehex_disasm_cache_update(edit_hex_view_t *ptV)
     size_t uiAvail;
     size_t uiLines = 0;
 
+    /* -- [EDIT_HEX]45. atDisasmCache NULL guard (UC10) -- */
     if (ptV->atDisasmCache == NULL) return;
+    /* -- [EDIT_HEX]46. no data / too-small-to-disassemble guard (UC10) -- */
     if (ptV->pData == NULL || ptV->uiSize < 2)
     {
         ptV->iDisasmCacheCount = 0;
         return;
     }
 
+    /* -- [EDIT_HEX]47. prebuf-window start computation (UC10) -- */
     /* Start PREBUF_BYTES before cursor, aligned to 2-byte boundary    */
     if (ptV->uiCursor > EDIT_HEX_DISASM_PREBUF_BYTES)
         uiStart = (ptV->uiCursor - EDIT_HEX_DISASM_PREBUF_BYTES) & ~1u;
@@ -646,6 +698,7 @@ static void ehex_disasm_cache_update(edit_hex_view_t *ptV)
     uiAvail               = ptV->uiSize - uiStart;
     ptV->uiDisasmCacheBase = (st_u32_t)uiStart;
 
+    /* -- [EDIT_HEX]48. disasm_range() call + cache line count (UC10) -- */
     disasm_range(ptV->pData + uiStart,
                  uiAvail,
                  (st_u32_t)uiStart,
@@ -668,8 +721,11 @@ static void ehex_disasm_find_cursor(edit_hex_view_t *ptV)
     int      iCount = ptV->iDisasmCacheCount;
 
     ptV->iDisasmCursorIdx = 0;
+    /* -- [EDIT_HEX]49. empty cache guard (UC10) -- */
     if (iCount <= 0) return;
 
+    /* -- [EDIT_HEX]50. scan loop: find instruction containing cursor
+     * (UC10) -- */
     for (i = 0; i < iCount - 1; i++)
     {
         st_u32_t uiNext = ptV->atDisasmCache[i + 1].uiAddr;
@@ -680,6 +736,7 @@ static void ehex_disasm_find_cursor(edit_hex_view_t *ptV)
             return;
         }
     }
+    /* -- [EDIT_HEX]51. cursor at/past last cached instruction (UC10) -- */
     /* Cursor is at or past the last cached instruction */
     ptV->iDisasmCursorIdx = iCount - 1;
     ehex_disasm_scroll_to_cursor(ptV);
@@ -697,6 +754,7 @@ static void ehex_disasm_scroll_to_cursor(edit_hex_view_t *ptV)
                ? ehex_hex_area_h(ptV) / ptV->iCellH : 1;
     if (iVisRows < 1) iVisRows = 1;
 
+    /* -- [EDIT_HEX]52. scroll-up/down clamp + floor at 0 (UC10) -- */
     if (iIdx < ptV->iDisasmScrollRow)
         ptV->iDisasmScrollRow = iIdx;
     if (iIdx >= ptV->iDisasmScrollRow + iVisRows)
@@ -720,6 +778,7 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
     renderer_rect_t tRect;
     char            szText[DISASM_LINE_MAX];
 
+    /* -- [EDIT_HEX]53. panel-hidden / no-renderer guard (UC10) -- */
     if (ptV->iDisasmX <= 0 || ptV->hRenderer == NULL) return;
 
     iSep2X   = ptV->iAsciiX + EDIT_HEX_ASCII_CHARS * ptV->iCellW;
@@ -737,6 +796,8 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
 
     /* Separator text " | " drawn on each row */
 
+    /* -- [EDIT_HEX]54. separator background + per-row render loop
+     * (UC10) -- */
     for (iRow = 0; iRow < iVisRows; iRow++)
     {
         iAbsRow = ptV->iDisasmScrollRow + iRow;
@@ -754,6 +815,7 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
                            &g_clrSep, RENDERER_FONT_MONO,
                            RENDERER_ALIGN_LEFT);
 
+        /* -- [EDIT_HEX]55. highlight bar for cursor instruction (UC10) -- */
         /* Highlight bar for cursor instruction */
         if (iAbsRow == ptV->iDisasmCursorIdx)
         {
@@ -772,6 +834,8 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
                  ptV->atDisasmCache[iAbsRow].szMnemonic,
                  ptV->atDisasmCache[iAbsRow].szOperands);
 
+        /* -- [EDIT_HEX]56. text color selection: cursor/valid/DC.W
+         * (UC10) -- */
         {
             const renderer_color_t *ptClr;
 
@@ -807,13 +871,16 @@ static void ehex_band_sync(edit_hex_view_t *ptV)
     int                   iCurSec;
     const annot_sector_t *ptSec;
 
+    /* -- [EDIT_HEX]57. note-edit zone no-op guard (preserve buffer) -- */
     if (ptV->eZone == HEX_ZONE_BAND_NOTE)
         return;
 
     iCurSec = (int)(ptV->uiCursor / SA_SECTOR_SIZE);
+    /* -- [EDIT_HEX]58. same-sector no-op guard -- */
     if (iCurSec == ptV->iBandLastSec)
         return;
 
+    /* -- [EDIT_HEX]59. sync note buffer from annotation / clear -- */
     ptV->iBandLastSec = iCurSec;
     ptSec = image_annot_get_sector(ptV->ptAnnot, iCurSec);
     if (ptSec != NULL)
@@ -856,6 +923,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
     size_t                  uiLen;
     char                    szChip[12];
 
+    /* -- [EDIT_HEX]60. no-renderer / no-metrics guard -- */
     if (ptV->hRenderer == NULL || ptV->iCellH <= 0)
         return;
 
@@ -866,6 +934,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
 
     iCurSec = (int)(ptV->uiCursor / SA_SECTOR_SIZE);
 
+    /* -- [EDIT_HEX]61. band background + top separator draw -- */
     /* -- Background ------------------------------------------------- */
     tRect.fX = 0.0f;
     tRect.fY = (float)iTop;
@@ -880,6 +949,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
     tRect.fH = 1.0f;
     renderer_fill_rect(ptV->hRenderer, &tRect, &g_clrSep);
 
+    /* -- [EDIT_HEX]62. row1 text formatting: dual-FAT / single-FAT /
+     * no-BPB branch -- */
     /* -- Row 1: sector info + BPB layout ----------------------------- */
     szTypeName = "—";
     if (ptV->iSecCount > 0
@@ -913,6 +984,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
                  iCurSec, szTypeName);
     }
 
+    /* -- [EDIT_HEX]63. BPB label detection FAT1/FAT2/Root/Data (P49) -- */
     /* -- UC24D: locate BPB labels and append JSON chips --------------- */
     ptV->iBandLabelCount = 0;
     if (ptV->iBpbFat1Lba >= 0 && ptV->iCellW > 0)
@@ -972,6 +1044,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
             ptV->iBandLabelCount++;
         }
     }
+    /* -- [EDIT_HEX]64. JSON labeled_sectors "[N]" chip append loop (P49) -- */
     /* Append JSON labeled_sectors as "[N]" chips to row 1 */
     if (ptV->ptAnnot != NULL)
     {
@@ -998,6 +1071,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         }
     }
 
+    /* -- [EDIT_HEX]65. row1 base text draw + label overlay draw (P49) -- */
     /* Row 1: full text in normal colour, then labels overlaid in link  */
     tRect.fX = 0.0f;
     tRect.fY = (float)iTop;
@@ -1022,6 +1096,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         }
     }
 
+    /* -- [EDIT_HEX]66. row2 note rendering: edit buffer / saved note /
+     * placeholder branch -- */
     /* -- Row 2: annotation note -------------------------------------- */
     ptSec = image_annot_get_sector(ptV->ptAnnot, iCurSec);
 
@@ -1085,6 +1161,7 @@ static void ehex_render(edit_hex_view_t *ptV)
     int    iAscCurX;
     int    iSepX;
 
+    /* -- [EDIT_HEX]67. no-renderer guard -- */
     if (ptV->hRenderer == NULL) return;
 
     iVisRows = (ptV->iCellH > 0)
@@ -1103,6 +1180,8 @@ static void ehex_render(edit_hex_view_t *ptV)
 
     renderer_begin_draw(ptV->hRenderer, &g_clrBg);
 
+    /* -- [EDIT_HEX]68. address gutter + hex/ascii separator background
+     * draw -- */
     /* Address gutter background */
     tRect.fX = 0.0f;
     tRect.fY = 0.0f;
@@ -1124,6 +1203,7 @@ static void ehex_render(edit_hex_view_t *ptV)
 
         fY = (float)(iRow * ptV->iCellH);
 
+        /* -- [EDIT_HEX]69. per-row sector tint draw (P46) -- */
         /* Sector tint (UC24B) — drawn before cursor-row highlight       */
         if (ptV->iSecCount > 0)
         {
@@ -1142,6 +1222,7 @@ static void ehex_render(edit_hex_view_t *ptV)
             }
         }
 
+        /* -- [EDIT_HEX]70. current-row highlight draw -- */
         /* Current-row highlight */
         if (iAbsRow == iCurRow)
         {
@@ -1153,6 +1234,7 @@ static void ehex_render(edit_hex_view_t *ptV)
             renderer_fill_rect(ptV->hRenderer, &tRect, &g_clrCurRow);
         }
 
+        /* -- [EDIT_HEX]71. address/hex/separator/ASCII row draw -- */
         /* Address */
         snprintf(szAddr, sizeof(szAddr), "%06X:",
                  (unsigned)(iAbsRow * EDIT_HEX_BYTES_PER_ROW));
@@ -1203,6 +1285,7 @@ static void ehex_render(edit_hex_view_t *ptV)
             }
         }
 
+        /* -- [EDIT_HEX]72. cursor overlay draw: HEX zone / ASCII zone -- */
         /* Cursor overlay on the current row                            */
         if (iAbsRow == iCurRow)
         {
@@ -1252,10 +1335,12 @@ static void ehex_render(edit_hex_view_t *ptV)
         }
     }
 
+    /* -- [EDIT_HEX]73. disasm panel render dispatch (bShowDisasm, UC10) -- */
     /* Disassembly panel (UC10) */
     if (ptV->bShowDisasm)
         ehex_disasm_render(ptV);
 
+    /* -- [EDIT_HEX]74. info band sync + render call -- */
     /* Info band (UC24C) */
     ehex_band_sync(ptV);
     ehex_render_band(ptV);
@@ -1269,6 +1354,7 @@ static void ehex_render(edit_hex_view_t *ptV)
 
 static void ehex_move(edit_hex_view_t *ptV, int iDelta)
 {
+    /* -- [EDIT_HEX]75. cursor delta clamp to [0, uiSize-1] -- */
     long long iNew = (long long)ptV->uiCursor + iDelta;
     if (iNew < 0) iNew = 0;
     if (ptV->uiSize > 0 && (size_t)iNew >= ptV->uiSize)
@@ -1297,6 +1383,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
                ? ehex_hex_area_h(ptV) / ptV->iCellH : 10;
     if (iVisRows < 1) iVisRows = 1;
 
+    /* -- [EDIT_HEX]76. F2 toggle disasm panel (all zones, UC10) -- */
     /* --- F2: toggle disasm panel (all zones) ---------------------- */
     if (eKey == GUI_KEY_F2)
     {
@@ -1314,10 +1401,12 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         return;
     }
 
+    /* -- [EDIT_HEX]77. CTRL shortcuts guard (all zones) -- */
     /* --- CTRL shortcuts (all zones) ------------------------------- */
     if (bCtrl && eKey >= GUI_KEY_PRINTABLE)
     {
         int iLetter = (int)(eKey - GUI_KEY_PRINTABLE);
+        /* -- [EDIT_HEX]78. CTRL+S: save file + save annotation note -- */
         if (iLetter == 'S' || iLetter == 's')
         {
             if (ptV->bDirty)
@@ -1346,6 +1435,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             }
             gui_invalidate(ptV->hWnd);
         }
+        /* -- [EDIT_HEX]79. CTRL+N: enter note-edit zone -- */
         else if (iLetter == 'N' || iLetter == 'n')
         {
             /* CTRL+N: enter note-edit zone for current sector */
@@ -1360,6 +1450,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         return;
     }
 
+    /* -- [EDIT_HEX]80. BAND_NOTE zone dispatch guard -- */
     /* --- BAND_NOTE zone: note text editing ----------------------- */
     if (ptV->eZone == HEX_ZONE_BAND_NOTE)
     {
@@ -1368,6 +1459,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         switch (eKey)
         {
         case GUI_KEY_LEFT:
+            /* -- [EDIT_HEX]81. BAND_NOTE LEFT/RIGHT/HOME/END navigation -- */
             if (ptV->iBandNotePos > 0)
                 ptV->iBandNotePos--;
             gui_invalidate(ptV->hWnd);
@@ -1389,6 +1481,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             gui_invalidate(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]82. BAND_NOTE BACKSPACE/DELETE edit -- */
         case GUI_KEY_BACKSPACE:
             if (ptV->iBandNotePos > 0)
             {
@@ -1412,6 +1505,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             gui_invalidate(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]83. BAND_NOTE ESC/TAB exit to HEX zone -- */
         case GUI_KEY_ESCAPE:
         case GUI_KEY_TAB:
             ptV->eZone   = HEX_ZONE_HEX;
@@ -1419,6 +1513,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             gui_invalidate(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]84. BAND_NOTE default: printable char insert -- */
         default:
             if (eKey >= GUI_KEY_PRINTABLE
             &&  iLen < ANNOT_NOTE_MAX - 1)
@@ -1435,6 +1530,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         }
     }
 
+    /* -- [EDIT_HEX]85. DISASM zone dispatch guard (read-only, UC10) -- */
     /* --- DISASM zone navigation (read-only) ----------------------- */
     if (ptV->eZone == HEX_ZONE_DISASM)
     {
@@ -1444,6 +1540,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         switch (eKey)
         {
         case GUI_KEY_UP:
+            /* -- [EDIT_HEX]86. DISASM UP/DOWN navigation (UC10) -- */
             if (iIdx > 0)
             {
                 ptV->iDisasmCursorIdx = iIdx - 1;
@@ -1469,6 +1566,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             gui_invalidate(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]87. DISASM PAGE_UP/PAGE_DOWN (UC10) -- */
         case GUI_KEY_PAGE_UP:
             {
                 int iNew = iIdx - iVisRows;
@@ -1498,6 +1596,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             }
             return;
 
+        /* -- [EDIT_HEX]88. DISASM HOME/END (UC10) -- */
         case GUI_KEY_HOME:
             if (iCount > 0)
             {
@@ -1523,12 +1622,14 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             }
             return;
 
+        /* -- [EDIT_HEX]89. DISASM TAB exit to HEX zone (UC10) -- */
         case GUI_KEY_TAB:
             ptV->eZone   = HEX_ZONE_HEX;
             ptV->iNibble = 0;
             gui_invalidate(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]90. DISASM ESC close window (UC10) -- */
         case GUI_KEY_ESCAPE:
             if (ptV->bDirty)
                 LOG_INFO("hex edit: closed '%s' with unsaved changes",
@@ -1536,6 +1637,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             gui_request_close(ptV->hWnd);
             return;
 
+        /* -- [EDIT_HEX]91. DISASM default: read-only no-op (UC10) -- */
         default:
             return; /* disasm zone is read-only */
         }
@@ -1545,6 +1647,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
     switch (eKey)
     {
     case GUI_KEY_LEFT:
+        /* -- [EDIT_HEX]92. HEX/ASCII LEFT (nibble step or byte step) -- */
         if (ptV->eZone == HEX_ZONE_HEX && ptV->iNibble == 1)
         {
             ptV->iNibble = 0;
@@ -1556,6 +1659,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         }
         break;
 
+    /* -- [EDIT_HEX]93. HEX/ASCII RIGHT (nibble step or byte step) -- */
     case GUI_KEY_RIGHT:
         if (ptV->eZone == HEX_ZONE_HEX && ptV->iNibble == 0)
         {
@@ -1570,6 +1674,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         }
         break;
 
+    /* -- [EDIT_HEX]94. HEX/ASCII UP/DOWN row move -- */
     case GUI_KEY_UP:
         ehex_move(ptV, -EDIT_HEX_BYTES_PER_ROW);
         break;
@@ -1578,6 +1683,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         ehex_move(ptV, +EDIT_HEX_BYTES_PER_ROW);
         break;
 
+    /* -- [EDIT_HEX]95. HEX/ASCII HOME (CTRL: file start / row start) -- */
     case GUI_KEY_HOME:
         if (bCtrl)
         {
@@ -1593,6 +1699,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         }
         break;
 
+    /* -- [EDIT_HEX]96. HEX/ASCII END (CTRL: file end / row end) -- */
     case GUI_KEY_END:
         if (bCtrl)
         {
@@ -1612,6 +1719,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         }
         break;
 
+    /* -- [EDIT_HEX]97. HEX/ASCII PAGE_UP/PAGE_DOWN screen scroll -- */
     case GUI_KEY_PAGE_UP:
         ehex_move(ptV, -(iVisRows * EDIT_HEX_BYTES_PER_ROW));
         break;
@@ -1620,6 +1728,8 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         ehex_move(ptV, +(iVisRows * EDIT_HEX_BYTES_PER_ROW));
         break;
 
+    /* -- [EDIT_HEX]98. TAB cycle HEX -> ASCII -> DISASM (if shown)
+     * -> HEX (UC10 for the DISASM leg) -- */
     case GUI_KEY_TAB:
         /* Cycle HEX → ASCII → DISASM (if visible) → HEX             */
         if (ptV->eZone == HEX_ZONE_HEX)
@@ -1631,6 +1741,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         ptV->iNibble = 0;
         break;
 
+    /* -- [EDIT_HEX]99. HEX/ASCII ESC close window -- */
     case GUI_KEY_ESCAPE:
         if (ptV->bDirty)
             LOG_INFO("hex edit: closed '%s' with unsaved changes",
@@ -1639,11 +1750,14 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         return;
 
     default:
+        /* -- [EDIT_HEX]100. default: unhandled navigation key guard -- */
         if (eKey < GUI_KEY_PRINTABLE) return;  /* unhandled nav key */
 
+        /* -- [EDIT_HEX]101. default: empty-file guard (no editing) -- */
         /* --- Editing ---------------------------------------------- */
         if (ptV->uiSize == 0) return;
 
+        /* -- [EDIT_HEX]102. default: HEX zone nibble edit -- */
         if (ptV->eZone == HEX_ZONE_HEX)
         {
             /* Accept 0-9 / A-F / a-f */
@@ -1682,6 +1796,7 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
             if (ptV->bShowDisasm)
                 ehex_disasm_cache_update(ptV);
         }
+        /* -- [EDIT_HEX]103. default: ASCII zone byte edit -- */
         else /* HEX_ZONE_ASCII */
         {
             /* Accept printable ASCII (0x20–0x7E) */
@@ -1701,6 +1816,8 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
         break;
     }
 
+    /* -- [EDIT_HEX]104. end-of-handler: scroll + title + disasm sync
+     * (UC10 branch) + invalidate -- */
     ehex_scroll_to_cursor(ptV);
     ehex_update_title(ptV);
     if (ptV->bShowDisasm)
@@ -1727,8 +1844,11 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
     int    iL;
     int    iLblW;
 
+    /* -- [EDIT_HEX]105. no-metrics guard (iCellH/iCellW <= 0) -- */
     if (ptV->iCellH <= 0 || ptV->iCellW <= 0) return;
 
+    /* -- [EDIT_HEX]106. band row1 click: BPB / JSON label hit-test
+     * (P49) -- */
     /* Click in the info band (UC24C/UC24D) ----------------------------- */
     iBandH     = HEXED_BAND_ROWS * ptV->iCellH;
     iBandTop   = ptV->iWndHeight - iBandH;
@@ -1755,6 +1875,7 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
                 }
             }
         }
+        /* -- [EDIT_HEX]107. band row2 click: enter BAND_NOTE zone -- */
         else
         {
             /* Click on note row: enter BAND_NOTE zone */
@@ -1765,11 +1886,14 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
             ptV->iBandNotePos = (int)strlen(ptV->szBandNote);
             gui_invalidate(ptV->hWnd);
         }
+        /* -- [EDIT_HEX]108. band click early-return: no hex cursor
+         * change -- */
         return; /* click in band → no hex cursor change */
     }
 
     iRow    = iY / ptV->iCellH;
 
+    /* -- [EDIT_HEX]109. disasm panel click (UC10) -- */
     /* Click in disasm panel (UC10) */
     if (ptV->bShowDisasm && ptV->iDisasmX > 0 && iX >= ptV->iDisasmX)
     {
@@ -1787,9 +1911,11 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
         return;
     }
 
+    /* -- [EDIT_HEX]110. click-out-of-bounds guard (row beyond EOF) -- */
     iAbsRow = ptV->iScrollRow + iRow;
     if (iAbsRow >= ehex_row_count(ptV)) return;
 
+    /* -- [EDIT_HEX]111. ASCII zone click -- */
     if (iX >= ptV->iAsciiX)
     {
         /* Click in ASCII zone */
@@ -1805,6 +1931,7 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
         ptV->iNibble  = 0;
         ptV->eZone    = HEX_ZONE_ASCII;
     }
+    /* -- [EDIT_HEX]112. HEX zone click: nibble hit-test loop -- */
     else if (iX >= ptV->iHexX)
     {
         /* Click in HEX zone: map char column → byte + nibble          */
@@ -1831,6 +1958,8 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
                 return;
             }
         }
+        /* -- [EDIT_HEX]113. HEX zone click: space-between-bytes
+         * fallback -- */
         /* Click on a space between bytes: nearest byte                 */
         iCol = iRelX / 3;
         if (iCol >= EDIT_HEX_BYTES_PER_ROW)
@@ -1844,6 +1973,8 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
         ptV->eZone    = HEX_ZONE_HEX;
     }
 
+    /* -- [EDIT_HEX]114. end-of-click: disasm sync (UC10 branch) +
+     * invalidate -- */
     if (ptV->bShowDisasm)
         ehex_disasm_find_cursor(ptV);
     gui_invalidate(ptV->hWnd);
@@ -1866,6 +1997,8 @@ static void ehex_event_callback(gui_window_t  hWnd,
     switch (ptEvent->eType)
     {
     case GUI_EVT_PAINT:
+        /* -- [EDIT_HEX]115. PAINT: lazy renderer create + layout +
+         * initial disasm cache (UC10) -- */
         if (ptV->hRenderer == NULL)
         {
             renderer_create(hWnd, &ptV->hRenderer);
@@ -1881,6 +2014,7 @@ static void ehex_event_callback(gui_window_t  hWnd,
                     ehex_disasm_cache_update(ptV);
             }
         }
+        /* -- [EDIT_HEX]116. PAINT: update title + render frame -- */
         if (ptV->hRenderer != NULL)
         {
             ehex_update_title(ptV);
@@ -1888,12 +2022,14 @@ static void ehex_event_callback(gui_window_t  hWnd,
         }
         break;
 
+    /* -- [EDIT_HEX]117. RESIZE: delegate to gui_handle_resize_event() -- */
     case GUI_EVT_RESIZE:
         gui_handle_resize_event(hWnd, ptEvent,
                                  &ptV->iWndWidth, &ptV->iWndHeight,
                                  ptV->hRenderer);
         break;
 
+    /* -- [EDIT_HEX]118. KEY_DOWN: dispatch to ehex_handle_key() -- */
     case GUI_EVT_KEY_DOWN:
         ehex_handle_key(ptV,
                          ptEvent->uData.tKey.eKey,
@@ -1901,6 +2037,8 @@ static void ehex_event_callback(gui_window_t  hWnd,
                          ptEvent->uData.tKey.uiMods);
         break;
 
+    /* -- [EDIT_HEX]119. MOUSE_DOWN: left-button guard + dispatch to
+     * ehex_handle_click() -- */
     case GUI_EVT_MOUSE_DOWN:
         if (ptEvent->uData.tMouse.eBtn == GUI_MOUSE_LEFT
         &&  ptV->iCellH > 0)
@@ -1912,6 +2050,7 @@ static void ehex_event_callback(gui_window_t  hWnd,
         break;
 
     case GUI_EVT_SCROLL:
+        /* -- [EDIT_HEX]120. SCROLL: disasm panel branch (UC10) -- */
         if (ptV->eZone == HEX_ZONE_DISASM && ptV->bShowDisasm)
         {
             /* Scroll disasm panel when cursor is in disasm zone       */
@@ -1924,6 +2063,7 @@ static void ehex_event_callback(gui_window_t  hWnd,
         }
         else
         {
+            /* -- [EDIT_HEX]121. SCROLL: hex panel branch -- */
             /* Scroll hex panel */
             iRowCount = ehex_row_count(ptV);
             iVisRows  = (ptV->iCellH > 0)
@@ -1937,6 +2077,7 @@ static void ehex_event_callback(gui_window_t  hWnd,
         gui_invalidate(hWnd);
         break;
 
+    /* -- [EDIT_HEX]122. CLOSE: destroy renderer -- */
     case GUI_EVT_CLOSE:
         if (ptV->hRenderer != NULL)
         {
@@ -1945,6 +2086,7 @@ static void ehex_event_callback(gui_window_t  hWnd,
         }
         break;
 
+    /* -- [EDIT_HEX]123. default: unhandled event type no-op -- */
     default:
         break;
     }
@@ -1963,8 +2105,11 @@ static void ehex_jump_to_lba(edit_hex_view_t *ptV, int iLba)
     size_t uiTarget;
     int    iTotalSecs;
 
+    /* -- [EDIT_HEX]124. negative LBA guard: no-op (P49) -- */
     if (iLba < 0) return;
 
+    /* -- [EDIT_HEX]125. out-of-range target clamped to last sector
+     * (P49) -- */
     uiTarget = (size_t)iLba * SA_SECTOR_SIZE;
     if (ptV->uiSize > 0 && uiTarget >= ptV->uiSize)
     {
@@ -1973,6 +2118,8 @@ static void ehex_jump_to_lba(edit_hex_view_t *ptV, int iLba)
                      ? (size_t)(iTotalSecs - 1) * SA_SECTOR_SIZE
                      : 0u;
     }
+    /* -- [EDIT_HEX]126. set cursor+zone+scroll+disasm-sync (UC10
+     * branch)+invalidate (P49) -- */
     ptV->uiCursor = uiTarget;
     ptV->iNibble  = 0;
     ptV->eZone    = HEX_ZONE_HEX;
@@ -1996,16 +2143,18 @@ st_error_t edit_hex_open(const char       *szPath,
     LOG_TRACE("szPath=%s pptView=%p",
               szPath ? szPath : "(null)", (void *)pptView);
 
+    /* -- [EDIT_HEX]127. NULL params guard -- */
     if (szPath == NULL || pptView == NULL)
     {
         LOG_ERROR("NULL parameter: szPath=%p pptView=%p",
-                  (void *)szPath, 
+                  (void *)szPath,
                   (void *)pptView);
         return ST_ERROR;
     }
 
     *pptView = NULL;
 
+    /* -- [EDIT_HEX]128. malloc() failure guard for the view struct -- */
     ptV = (edit_hex_view_t *)malloc(sizeof(*ptV));
     if (ptV == NULL)
     {
@@ -2014,6 +2163,7 @@ st_error_t edit_hex_open(const char       *szPath,
     }
     memset(ptV, 0, sizeof(*ptV));
 
+    /* -- [EDIT_HEX]129. default field init (zone, BPB cache, band) -- */
     strncpy(ptV->szPath, szPath, ST_MAX_PATH - 1);
     ptV->szPath[ST_MAX_PATH - 1] = '\0';
     ptV->eZone        = HEX_ZONE_HEX;
@@ -2025,6 +2175,7 @@ st_error_t edit_hex_open(const char       *szPath,
     ptV->iBpbDataLba  = -1;
     ptV->iBandLastSec = -1;
 
+    /* -- [EDIT_HEX]130. ehex_load() failure guard -- */
     if (ehex_load(ptV, szPath) != ST_NO_ERROR)
     {
         LOG_ERROR("failed to load '%s'", szPath);
@@ -2032,9 +2183,12 @@ st_error_t edit_hex_open(const char       *szPath,
         return ST_ERROR;
     }
 
+    /* -- [EDIT_HEX]131. sector classification call (P46) -- */
     /* Classify sectors for tinting (UC24B) and BPB cache (UC24C) */
     ehex_classify_sectors(ptV);
 
+    /* -- [EDIT_HEX]132. JSON annotation path derivation + load
+     * (non-fatal, P47) -- */
     /* Load JSON annotation (UC24C); absent file is non-fatal */
     image_annot_json_path(szPath, ptV->szJsonPath,
                           sizeof(ptV->szJsonPath));
@@ -2048,6 +2202,8 @@ st_error_t edit_hex_open(const char       *szPath,
         image_annot_load(ptV->szJsonPath, ptV->ptAnnot); /* non-fatal */
     }
 
+    /* -- [EDIT_HEX]133. disasm cache malloc() failure -> panel disabled
+     * (UC10) -- */
     /* Allocate disasm cache (UC10) */
     ptV->atDisasmCache = (disasm_result_t *)malloc(
         sizeof(disasm_result_t) * EDIT_HEX_DISASM_CACHE_LINES);
@@ -2058,6 +2214,8 @@ st_error_t edit_hex_open(const char       *szPath,
                   sizeof(disasm_result_t) * EDIT_HEX_DISASM_CACHE_LINES);
         ptV->bShowDisasm = ST_FALSE;
     }
+    /* -- [EDIT_HEX]134. disasm cache malloc() success -> panel enabled
+     * (UC10) -- */
     else
     {
         ptV->bShowDisasm = ST_TRUE;
@@ -2073,6 +2231,7 @@ st_error_t edit_hex_open(const char       *szPath,
                      : EDIT_HEX_WND_WIDTH_STD;
     tDesc.iHeight  = EDIT_HEX_WND_HEIGHT;
 
+    /* -- [EDIT_HEX]135. gui_open_window() failure guard: full cleanup -- */
     if (gui_open_window(&tDesc, &ptV->hWnd) != ST_NO_ERROR)
     {
         LOG_ERROR("gui_open_window failed for '%s'", szPath);
@@ -2083,6 +2242,7 @@ st_error_t edit_hex_open(const char       *szPath,
         return ST_ERROR;
     }
 
+    /* -- [EDIT_HEX]136. success: assign *pptView + LOG_INFO -- */
     *pptView = ptV;
     eRet = ST_NO_ERROR;
     LOG_INFO("edit_hex opened '%s' (%zu bytes, disasm=%s)",
@@ -2097,13 +2257,16 @@ st_error_t edit_hex_close(edit_hex_view_t **pptView)
 
     LOG_TRACE("pptView=%p", (void *)pptView);
 
+    /* -- [EDIT_HEX]137. NULL pptView guard -- */
     if (pptView == NULL)
     {
         LOG_ERROR("NULL parameter: pptView=%p", (void *)pptView);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]138. *pptView == NULL guard: idempotent no-op -- */
     if (*pptView == NULL) return ST_NO_ERROR;
 
+    /* -- [EDIT_HEX]139. free all owned resources + LOG_INFO -- */
     ptV = *pptView;
     gui_close_window(ptV->hWnd);
     free(ptV->atDisasmCache);
@@ -2123,15 +2286,19 @@ st_error_t edit_hex_close(edit_hex_view_t **pptView)
 st_error_t edit_hex_set_cursor_pos(edit_hex_view_t *ptView,
                                     size_t           uiOffset)
 {
+    /* -- [EDIT_HEX]140. NULL ptView guard -- */
     if (ptView == NULL)
     {
         LOG_ERROR("NULL parameter: ptView=%p", (void *)ptView);
         return ST_ERROR;
     }
+    /* -- [EDIT_HEX]141. clamp offset: zero-size / out-of-range (P49) -- */
     if (ptView->uiSize == 0u)
         uiOffset = 0u;
     else if (uiOffset >= ptView->uiSize)
         uiOffset = ptView->uiSize - 1u;
+    /* -- [EDIT_HEX]142. set cursor+zone+scroll+disasm-sync (UC10
+     * branch)+invalidate (P49) -- */
     ptView->uiCursor = uiOffset;
     ptView->iNibble  = 0;
     ptView->eZone    = HEX_ZONE_HEX;

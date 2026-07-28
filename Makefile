@@ -76,7 +76,10 @@ UC_FILES   := $(UC_DIR)/use_case_00.c \
 			  $(UC_DIR)/use_case_05.c \
 			  $(UC_DIR)/use_case_06.c \
 			  $(UC_DIR)/use_case_07.c \
-			  $(UC_DIR)/use_case_08.c
+			  $(UC_DIR)/use_case_08.c \
+			  $(UC_DIR)/use_case_24A.c \
+			  $(UC_DIR)/use_case_09.c \
+			  $(UC_DIR)/use_case_10.c
 
 SRC_OBJS   := $(patsubst src/%.c,          $(BUILD)/s_%.o, $(SRC_FILES))
 PLAT_OBJS  := $(patsubst $(PLATFORM)/%.c,  $(BUILD)/p_%.o, $(PLAT_FILES))

@@ -91,7 +91,7 @@ typedef struct sector_features_s
     float fBranchDensity;   /* BRA/BSR/Bcc fraction in decoded instrs  */
     float fRelBranchValid;  /* branches whose target is in-sector      */
     float fHwImmediate;     /* byte pairs 0xFF 0x8x..0xFx in sector    */
-    float fHwInContext;     /* HW immediates in valid MOVE/LEA opcodes  */
+    float fHwInContext;     /* HW immediates in valid MOVE/LEA opcodes */
     float fTimingLoops;     /* DBcc (0x51C8-CF) pattern density        */
     float fVblInstall;      /* MOVE.L #imm,$70.W  pattern present      */
 

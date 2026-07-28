@@ -35,7 +35,6 @@
 #include "../src/image_st.h"
 #include "../src/edit_txt.h"
 #include "../src/edit_hex.h"
-#include "../src/edit.h"
 #include "../src/exec.h"
 #include "../src/exec_mon.h"
 #include "../src/exec_mem.h"
