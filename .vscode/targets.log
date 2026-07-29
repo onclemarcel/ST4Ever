@@ -6,19 +6,17 @@ make.exe all --print-data-base --no-builtin-variables --no-builtin-rules --quest
 # This is free software: you are free to change and redistribute it.
 # There is NO WARRANTY, to the extent permitted by law.
 
-# Make data base, printed on Fri Jul 24 10:43:49 2026
+# Make data base, printed on Wed Jul 29 17:29:20 2026
 
 # Variables
 
 # environment
-FPS_BROWSER_APP_PROFILE_STRING = Internet Explorer
-# environment
 SYSTEMDRIVE = C:
 # environment
 LC_ALL = C
-# environme 
-nt
-MXC_BIN_DIR = c:\Users\march\AppData\Local\Programs\Microsoft VS Code\8a7abeba6e\resources\app\node_modules.asar.unpacked\@microsoft\mxc-sdk\bin
+# environment
+MXC_BIN_DIR = c:\Users\march\AppData\Local\Programs\Microsoft  
+VS Code\1b6a188127\resources\app\node_modules.asar.unpacked\@microsoft\mxc-sdk\bin
 # environment
 USERPROFILE = C:\Users\march
 # environment
@@ -31,11 +29,11 @@ VSCODE_CRASH_REPORTER_PROCESS_TYPE = extensionHost
 VSCODE_CWD = C:\Users\march\AppData\Local\Programs\Microsoft VS Code
 # environment
 SYSTEMROOT = C:\WINDOWS
-# e 
-nvironment
+# environment
 PROCESSOR_LEVEL = 6
 # environment
-PSMODULEPATH = C:\Program Files\WindowsPowerShell\Modules;C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules
+PSMODULEPATH = C:\Pr 
+ogram Files\WindowsPowerShell\Modules;C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules
 # environment
 NODEFAULTCURRENTDIRECTORYINEXEPATH = 1
 # default
@@ -43,22 +41,20 @@ MAKE_COMMAND := make.exe
 # automatic
 @D = $(patsubst %/,%,$(patsubst %\,%,$(dir $@)))
 # environment
-CHROME_CRASHPAD_PIPE_NAME = \\.\pipe\crashpad_13528_YBZEOELYLJNIQRTK
-# environment
-FPS_BROWSER_USER_PROFILE_STRING = Default
+CHROME_CRASHPAD_PIPE_NAME = \\.\pipe\crashpad_8848_BKZGPNNBMFPHBGKO
 # environment
 VSCODE_HANDLES_UNCAUGHT_ERRORS = true
 # default
-.VARIABL 
-ES := 
+.VARIABLES := 
 # automatic
 %D = $(patsubst %/,%,$(patsubst %\,%,$(dir $%)))
 # automatic
-^D = $(patsubst %/,%,$(patsubst %\,%,$(dir $^)))
+^D = $(patsubst %/,%,$(patsubst %\,%,$(dir 
+ $^)))
 # automatic
 %F = $(notdir $%)
 # environment
-VSCODE_CODE_CACHE_PATH = C:\Users\march\AppData\Roaming\Code\CachedData\8a7abeba6e03ea3af87bfbce9a1b7e48fed567b8
+VSCODE_CODE_CACHE_PATH = C:\Users\march\AppData\Roaming\Code\CachedData\1b6a188127eeaf9194f945eb6eb89a657e93c54c
 # environment
 LANG = C
 # default
@@ -72,24 +68,21 @@ MAKEFLAGS = pqrR
 # environment
 ONEDRIVE = C:\Users\march\OneDrive
 # makefile
-CURDIR := c 
-:/msys/home/claude/ST4Ever
-# environment
-EFC_4680_3789132940 = 1
+CURDIR := c:/msys/home/claude/ST4Ever
 # makefile (from 'Makefile', line 56)
 UC_DIR := use_cases
-# makefile (from 'Makefile', line 77)
-SRC_OBJS :=           build/s_CPU.o           build/s_ST.o           build/s_annotate.o           build/s_as.o           build/s_dir.o           build/s_disassemble.o           build/s_edit.o           build/s_edit_hex.o           build/s_edit_txt.o           build/s_exec.o           build/s_exec_asm.o           build/s_exec_cpu.o           build/s_ 
-exec_mem.o           build/s_exec_mon.o           build/s_exec_screen.o           build/s_file.o           build/s_gui.o           build/s_image_annot.o           build/s_image_msa.o           build/s_image_st.o           build/s_line.o           build/s_linea.o           build/s_load.o           build/s_main.o           build/s_mount.o           build/s_renderer.o           build/s_sector_analyze.o           build/s_shifter.o           build/s_tos.o           build/s_trace.o           build/s_utils.o
-# env 
-ironment
+# makefile (from 'Makefile', line 84)
+SRC_OBJS :=           build/s_CPU.o           build/s_ST.o           build/s_annotate.o           build/s_as.o           build/s_dir.o           build/s_disassemble.o           build/s_edit_hex.o           build/s_edit_txt.o           build/s_exec.o           build/s_exec_asm.o           build/s_exec_cpu.o           build/s_exec_mem.o           build/s_exec_mon.o           build/s_exec_screen.o           build/s_file.o           build/s_gui.o           build/s_image_annot.o           build/s_image_msa.o    
+        build/s_image_st.o           build/s_line.o           build/s_linea.o           build/s_load.o           build/s_main.o           build/s_mount.o           build/s_renderer.o           build/s_sector_analyze.o           build/s_shifter.o           build/s_tos.o           build/s_trace.o           build/s_utils.o
+# environment
 APPLICATION_INSIGHTS_NO_DIAGNOSTIC_CHANNEL = true
 # automatic
 *D = $(patsubst %/,%,$(patsubst %\,%,$(dir $*)))
 # environment
 PROGRAMFILES = C:\Program Files
 # environment
-MFLAGS = -pqrR
+MFLAG 
+S = -pqrR
 # default
 .SHELLFLAGS := -c
 # environment
@@ -99,16 +92,15 @@ COPILOT_OTEL_FILE_EXPORTER_PATH = \\.\nul
 # automatic
 +D = $(patsubst %/,%,$(patsubst %\,%,$(dir $+)))
 # makefile (from 'build/p_win_platform.d', line 1)
-MAKEFILE_LIST := Makefile build/s_CPU.d build/s_ST.d build/s_annotate.d build/s_as.d build/s_dir.d build/s_disassemble.d build/s_edit.d build/s_edit_hex.d build/s_edit_txt.d build/s_exec.d build/s_exec_asm.d build/s_exec_cpu.d build/s_exec_mem.d build/s_exec_mon.d build/s_exec_screen.d build/s_file.d build/s_gui.d build/s_image_annot.d build/s_image_msa.d build/s_image_st.d build/s_line.d build/s_linea.d build/s_load.d build/s_main.d build/s_mount.d build/s_renderer.d build/s_sector_analyze.d build/s_shifter.d build/s_tos.d build/s_trace.d build/s_utils.d build/ 
-p_win_D2D.d build/p_win_console.d build/p_win_gui.d build/p_win_platform.d
+MAKEFILE_LIST := Makefile build/s_CPU.d build/s_ST.d build/s_annotate.d build/s_as.d build/s_dir.d build/s_disassemble.d build/s_edit_hex.d build/s_edit_txt.d build/s_exec.d build/s_exec_asm.d build/s_exec_cpu.d build/s_exec_mem.d build/s_ex 
+ec_mon.d build/s_exec_screen.d build/s_file.d build/s_gui.d build/s_image_annot.d build/s_image_msa.d build/s_image_st.d build/s_line.d build/s_linea.d build/s_load.d build/s_main.d build/s_mount.d build/s_renderer.d build/s_sector_analyze.d build/s_shifter.d build/s_tos.d build/s_trace.d build/s_utils.d build/p_win_D2D.d build/p_win_console.d build/p_win_file.d build/p_win_gui.d build/p_win_platform.d
 # automatic
 @F = $(notdir $@)
 # environment
-EFC_4680_1262719628 = 1
-# environment
-VSCODE_PID = 13528
+VSCODE_PID = 8848
 # automatic
-?D = $(patsubst %/,%,$(patsubst %\,%,$(dir $?)))
+?D = $(patsubst %/,%,$(patsubst  
+%\,%,$(dir $?)))
 # automatic
 *F = $(notdir $*)
 # automatic
@@ -116,12 +108,12 @@ VSCODE_PID = 13528
 # makefile (from 'Makefile', line 40)
 PLATFORM := win
 # environment
-VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"fr-fr","resolvedLanguage":"en","defaultMessagesFile":"C:\\User 
-s\\march\\AppData\\Local\\Programs\\Microsoft VS Code\\8a7abeba6e\\resources\\app\\out\\nls.messages.json","locale":"en-us","availableLanguages":{}}
+VSCODE_NLS_CONFIG = {"userLocale":"en-us","osLocale":"fr-fr","resolvedLanguage":"en","defaultMessagesFile":"C:\\Users\\march\\AppData\\Local\\Programs\\Microsoft VS Code\\1b6a188127\\resources\\app\\out\\nls.messages.json","locale":"en-us","availableLanguages":{}}
 # environment
 ONEDRIVECONSUMER = C:\Users\march\OneDrive
 # default
-MAKE_HOST := x86_64-w64-mingw32
+MAKE 
+_HOST := x86_64-w64-mingw32
 # environment
 PROGRAMDATA = C:\ProgramData
 # default
@@ -134,30 +126,29 @@ MAKECMDGOALS := all
 DRIVERDATA = C:\Windows\System32\Drivers\DriverData
 # environment
 COMSPEC = C:\WINDOWS\system32\cmd.exe
-# environ 
-ment
-WINDIR = C:\WINDOWS
-# makefile (from 'Makefile', line 79)
-ALL_OBJS :=           build/s_CPU.o           build/s_ST.o           build/s_annotate.o           build/s_as.o           build/s_dir.o           build/s_disassemble.o           build/s_edit.o           build/s_edit_hex.o           build/s_edit_txt.o           build/s_exec.o           build/s_exec_asm.o           build/s_exec_cpu.o           build/s_exec_mem.o           build/s_exec_mon.o           build/s_exec_screen.o           build/s_file.o           build/s_gui.o           build/s_image_annot.o           build/s_image_msa.o           build/s_image_st.o           build/s_line.o           build/s_linea.o           build/s_load.o           build/s_main.o           build/s_mount.o           build/s_renderer.o           build/s_sector_analyze.o           build/s_shifter.o           build/s_tos.o           build/s_trace.o           build/s_utils.o   build/p_win_D2D.o   build/p_win_console.o   build/p_win_gui.o   build/p_win_platform.o
 # environment
- 
+WINDIR = C:\WINDOWS
+# makefile (from 'Makefile', line 86)
+ALL_OBJS :=           build/s_CPU.o           build/s_ST.o           build/s_annotate.o           build/s_as.o           build/s_dir.o           build/s_disassemble.o           build/s_edit_hex.o           build/s_edit_txt.o           build/s_exec.o           build/s_exec_asm.o           build/s_exec_cpu.o           build/s_exec_mem.o           build/s_exec_mon.o           build/s_exec_screen.o           build/s_file.o           build/s_gui.o           build/s_image_annot.o           build/s_image_msa.o           build/s_image_st.o           build/s_line.o           build/s_linea.o           build/s_load.o           build/s_main.o           build/s_mount.o      
+      build/s_renderer.o           build/s_sector_analyze.o           build/s_shifter.o           build/s_tos.o           build/s_trace.o           build/s_utils.o   build/p_win_D2D.o   build/p_win_console.o   build/p_win_file.o   build/p_win_gui.o   build/p_win_platform.o
+# environment
 MAKELEVEL := 0
 # default
 MAKE = $(MAKE_COMMAND)
 # environment
-PATH = C:\Program Files\Common Files\Oracle\Java\javapath;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\TDM-GCC-64\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program 
- Files\Git\cmd;C:\msys;C:\msys\mingw64\bin;C:\Users\march\AppData\Local\Microsoft\WindowsApps;C:\Program Files\Notepad++;C:\Users\march\AppData\Local\GitHubDesktop\bin;C:\Users\march\AppData\Local\Programs\Microsoft VS Code\bin;C:\msys\mingw64\bin;C:\Users\march\hatari-v2.6.1;
+PATH = C:\Program Files\Common Files\Oracle\Java\javapath;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\TDM-GCC-64\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\Git\cmd;C:\msys;C:\msys\mingw64\bin;C:\Users\march\AppData\Local\Microsoft\WindowsApps;C:\Program Files\Notepad++;C:\Users\march\AppData\Local\GitHubDesktop\bin;C:\Users\march\AppData\Local\Programs\Microsoft VS Code\ 
+bin;C:\msys\mingw64\bin;C:\Users\march\hatari-v2.6.1;
 # environment
 ZES_ENABLE_SYSMAN = 1
-# makefile (from 'Makefile', line 107)
-MANUAL_RUN :=  manual/use_case_00.exe  manual/use_case_01.exe  manual/use_case_02.exe  manual/use_case_03.exe  manual/use_case_04.exe
+# makefile (from 'Makefile', line 114)
+MANUAL_RUN :=  manual/use_case_00.exe  manual/use_case_01.exe  manual/use_case_02.exe  manual/use_case_03.exe  manual/use_case_04.exe  manual/use_case_05.exe  manual/use_case_06.exe  manual/use_case_07.exe  manual/use_case_08.exe  manual/use_case_24A.exe  manual/use_case_09.exe  manual/use_case_10.exe
 # environment
-COMPUTERNAM 
-E = ONCLEMARCEL
+COMPUTERNAME = ONCLEMARCEL
 # default
 MAKEFILES := 
 # automatic
-^F = $(notdir $^)
+^F  
+= $(notdir $^)
 # makefile (from 'Makefile', line 54)
 RELEASE := release
 # environment
@@ -165,73 +156,72 @@ PROMPT = $P$G
 # environment
 APPLICATION_INSIGHTS_NO_STATSBEAT = true
 # makefile (from 'Makefile', line 71)
-UC_FILES := use_cases/use_case_00.c use_cases/use_case_01.c use_cases/use_case_02.c use_cases/use_case_03.c use_cases/use_case_04.c
+UC_FILES := use_cases/use_case_00.c use_cases/use_case_01.c use_cases/use_case_02.c use_cases/use_case_03.c use_cases/use_case_04.c use_cases/use_case_05.c use_cases/use_case_06.c use_cases/use_case_07.c use_cases/use_case_08.c use_cases/use_case_24A.c use_cases/use_case_09.c use_cases/use_case_10.c
 # environment
-LOGONSERVER = \\ONCLEMARCEL
+LOGO 
+NSERVER = \\ONCLEMARCEL
 # makefile (from 'Makefile', line 55)
 TDIR := test
 # environment
 USERNAME = march
-# enviro 
-nment
+# environment
 COMMONPROGRAMFILES = C:\Program Files\Common Files
-# makefile (from 'Makefile', line 78)
-PLAT_OBJS :=   build/p_win_D2D.o   build/p_win_console.o   build/p_win_gui.o   build/p_win_platform.o
+# makefile (from 'Makefile', line 85)
+PLAT_OBJS :=   build/p_win_D2D.o   build/p_win_console.o   build/p_win_file.o   build/p_win_gui.o   build/p_win_platform.o
 # automatic
 ?F = $(notdir $?)
 # environment
 PROGRAMW6432 = C:\Program Files
-# makefile (from 'Makefile', line 225)
+# makefile (from 'Makefile', line 232)
 DD_ARGS := 
-# makefile (from 'Makefile', line 88)
-TEST_MAIN_OBJ := build/s_main_testing.o
+# makefile (from 'Makefile', line 95)
+TEST_MAIN_OBJ : 
+= build/s_main_testing.o
 # environment
 PATHEXT = .COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC
 # automatic
 +F = $(notdir $+)
-#  
-environment
+# environment
 USERDOMAIN = ONCLEMARCEL
 # 'override' directive
 GNUMAKEFLAGS := 
 # environment
 OS = Windows_NT
 # environment
-EFC_4680_2775293581 = 1
+__COMPAT_LAYER = DetectorsAppHealth
 # makefile (from 'Makefile', line 41)
 EXE := .exe
 # makefile
 .DEFAULT_GOAL := all
-# makefile (from 'Makefile', line 102)
-MANUAL_TARGETS :=  manual/use_case_00.exe  manual/use_case_01.exe  manual/use_case_02.exe  manual/use_case_03.exe  manual/use_case_04.exe
+# makefile (from 'Makefile', line 109)
+MANUAL_TARGETS :=  manual/use_case_00.exe  manual/use_case_01.exe  manual/use_case_02.exe  manual/u 
+se_case_03.exe  manual/use_case_04.exe  manual/use_case_05.exe  manual/use_case_06.exe  manual/use_case_07.exe  manual/use_case_08.exe  manual/use_case_24A.exe  manual/use_case_09.exe  manual/use_case_10.exe
 # default
 MAKE_VERSION := 4.4.1
 # makefile (from 'Makefile', line 65)
-SRC_FILES := src/CPU.c src/ST.c src/an 
-notate.c src/as.c src/dir.c src/disassemble.c src/edit.c src/edit_hex.c src/edit_txt.c src/exec.c src/exec_asm.c src/exec_cpu.c src/exec_mem.c src/exec_mon.c src/exec_screen.c src/file.c src/gui.c src/image_annot.c src/image_msa.c src/image_st.c src/line.c src/linea.c src/load.c src/main.c src/mount.c src/renderer.c src/sector_analyze.c src/shifter.c src/tos.c src/trace.c src/utils.c
-# environment
-EFC_4680_2283032206 = 1
+SRC_FILES := src/CPU.c src/ST.c src/annotate.c src/as.c src/dir.c src/disassemble.c src/edit_hex.c src/edit_txt.c src/exec.c src/exec_asm.c src/exec_cpu.c src/exec_mem.c src/exec_mon.c src/exec_screen.c src/file.c src/gui.c src/image_ 
+annot.c src/image_msa.c src/image_st.c src/line.c src/linea.c src/load.c src/main.c src/mount.c src/renderer.c src/sector_analyze.c src/shifter.c src/tos.c src/trace.c src/utils.c
 # environment
 PROGRAMFILES(X86) = C:\Program Files (x86)
-# makefile (from 'Makefile', l 
-ine 53)
+# makefile (from 'Makefile', line 53)
 BUILD := build
 # makefile (from 'Makefile', line 42)
 LDFLAGS := -lkernel32 -luser32 -lgdi32 -ld2d1 -ldwrite -lole32 -luuid
-# makefile (from 'Makefile', line 92)
-UC_TARGETS :=  test/use_case_00.exe  test/use_case_01.exe  test/use_case_02.exe  test/use_case_03.exe  test/use_case_04.exe
+# makefile (from 'Makefile', line 99)
+UC_TARGETS :=  test/use_case_00.exe  test/use_case_01.exe  test/use_case_02. 
+exe  test/use_case_03.exe  test/use_case_04.exe  test/use_case_05.exe  test/use_case_06.exe  test/use_case_07.exe  test/use_case_08.exe  test/use_case_24A.exe  test/use_case_09.exe  test/use_case_10.exe
 # environment
 USERDOMAIN_ROAMINGPROFILE = ONCLEMARCEL
 # makefile (from 'Makefile', line 66)
-PLAT_FILES := win/win_D2D.c win/win_console.c win/win_gui.c win/win_platform.c
+PLAT_FILES := win/win_D2D.c win/win_console.c win/win_file.c win/win_gui.c win/win_platform.c
 # environment
 NUMBER_OF_PROCESSORS = 12
-# enviro 
-nment
+# environment
 PUBLIC = C:\Users\Public
 # environment
 DEPOT_TOOLS_WIN_TOOLCHAIN = 0
-# makefile (from 'Makefile', line 101)
+ 
+# makefile (from 'Makefile', line 108)
 MDIR := manual
 # environment
 APPDATA = C:\Users\march\AppData\Roaming
@@ -245,31 +235,31 @@ ELECTRON_USE_REMOTE_CHECKSUMS = 1
 PROCESSOR_ARCHITECTURE = AMD64
 # environment
 COMMONPROGRAMFILES(X86) = C:\Program Files (x86)\Common Files
-# environment 
-
+# environment
 ELECTRON_RUN_AS_NODE = 1
 # environment
-TEMP = C:\Users\march\AppData\Local\Temp
+TEMP = C:\Users\march\AppData\Local 
+\Temp
 # environment
-VSCODE_IPC_HOOK = \\.\pipe\f2a30da9-1.129.1-main-sock
+VSCODE_IPC_HOOK = \\.\pipe\f2a30da9-1.130.0-main-sock
 # default
 .RECIPEPREFIX := 
 # automatic
 <F = $(notdir $<)
-# makefile (from 'Makefile', line 82)
-LIB_OBJS := build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_scr 
-een.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_gui.o build/p_win_platform.o
+# makefile (from 'Makefile', line 89)
+LIB_OBJS := build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image 
+_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o
 # default
 SUFFIXES := 
 # environment
 ALLUSERSPROFILE = C:\ProgramData
-# makefile (from 'Makefile', line 91)
+# makefile (from 'Makefile', line 98)
 TARGET := release/st4ever.exe
 # environment
-SESSIONNAME = 
- Console
+SESSIONNAME = Console
 # default
-.FEATURES := target-specific order-only second-expansion else-if shortest-stem undefine oneshell nocomment grouped-target extra-prereqs notintermediate shell-export archives jobserver output-sync load dospaths
+.FEATURES := target-specific order-only second-expan 
+sion else-if shortest-stem undefine oneshell nocomment grouped-target extra-prereqs notintermediate shell-export archives jobserver output-sync load dospaths
 # environment
 EFC_4680_4126798990 = 1
 # environment
@@ -281,10 +271,10 @@ EFC_4680_1592913036 = 1
 # environment
 VSCODE_ESM_ENTRYPOINT = vs/workbench/api/node/extensionHostProcess
 # environment
-PROCESSOR_IDENTIFIER = I 
-ntel64 Family 6 Model 141 Stepping 1, GenuineIntel
-# variable set hash-table stats:
-# Load=126/1024=12%, Rehash=0, Collisions=14/289=5%
+PROCESSOR_IDENTIFIER = Intel64 Family 6 Model 141 Stepping 1, GenuineIntel
+# variable set hash- 
+table stats:
+# Load=121/1024=12%, Rehash=0, Collisions=13/286=5%
 
 # Pattern-specific Variable Values
 
@@ -292,100 +282,104 @@ ntel64 Family 6 Model 141 Stepping 1, GenuineIntel
 
 # Directories
 
-# use_cases (key c:/msys/home/claude/ST4Ever/use_cases, mtime 1784564131): No files, no impossibilities so far.
-# src (key c:/msys/home/claude/ST4Ever/src, mtime 1784652247): 67 files, no impossibilities.
-# win (key c:/msys/home/claude/ST4Ever/win, mtime 1784369786): 7 files, no impo 
-ssibilities.
-# . (key c:/msys/home/claude/ST4Ever, mtime 1784564280): 29 files, no impossibilities.
+# use_cases (key c:/msys/home/claude/ST4Ever/use_cases, mtime 1785188191): 60 files, no impossibilities so far.
+# src (key c:/msys/home/claude/ST4Ever/src, mtime 1785188191): 68 files, no impossibilities.
+# win (key c:/msys/home/claude/ST4Ever/win, mtime 1785140378): 8 files, no impossibilities.
+# build (key c:/msys/home/claude/ST4Ever/build, mtime 1785 
+216233): No files, no impossibilities so far.
+# . (key c:/msys/home/claude/ST4Ever, mtime 1785188191): 29 files, no impossibilities.
 
-# 103 files, no impossibilities in 4 directories.
+# 165 files, no impossibilities in 5 directories.
 
 # Implicit Rules
 
 build/s_%.o: src/%.c
-#  recipe to execute (from 'Makefile', line 126):
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/p_%.o: win/%.c
-#  recipe to execute (from 'Makefile', line 130):
+#  recipe to execute (from 'Makefile', line 137):
 	$(CC) $(CFLAGS) -c $< -o $@
 
-test/%.exe: use_cases/%.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit.o buil 
-d/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
-#  recipe to execute (from 'Makefile', line 150):
+test/%.exe: use_cases/%.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_wi 
+n_platform.o build/s_main_testing.o
+#  recipe to execute (from 'Makefile', line 157):
 	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
 	@echo "  --> $@"
 
-manual/%.exe: use_cases/%.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o buil 
-d/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_gui.o build/p_win_platform.o build/s_renderer.o
-#  recipe to execute (from 'Makefile', line 183):
+manual/%.exe: use_cases/%.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o bu 
+ild/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_renderer.o
+#  recipe to execute (from 'Makefile', line 190):
 	mkdir -p $(MDIR)
 	$(CC) $(CFLAGS) -DST_MANUAL_TEST $< $(LIB_OBJS) $(BUILD)/s_renderer.o -o $@ $(LDFLAGS)
 	@echo "  --> $@"
 
-# 4 implicit rules, 0 (0.0%) terminal.
+# 4 implici 
+t rules, 0 (0.0%) terminal.
 # Files
 
-# No 
-t a target:
+# Not a target:
 build/s_ST.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
 
-build/s_renderer.o: src/renderer.c src/renderer_backend.h src/renderer.h src/common.h src/gui.h src/gui_backend.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+# Not a target:
+use_cases/use_case_10.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successfully updated.
 
-build/s_trace.o: src/trace.c src/trace.h src/common.h src/gui.h src/ren 
-derer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_renderer.o: src/renderer.c src/rendere 
+r.c src/renderer_backend.h src/renderer.h src/common.h src/gui.h src/gui_backend.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'renderer'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/s_trace.o: src/trace.c src/trace.c src/trace.h src/common.h src/gui.h src/renderer.h
+#  Implicit rule search  
+has been done.
+#  Implicit/static pattern stem: 'trace'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/exec_cpu.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-build/s_dir.o: src/dir.c src/dir.c src/dir.h src/common.h src/gui.h src/renderer.h src/line.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/trace.h
 #  Implicit rule search has been done.
-#  Implic 
-it/static pattern stem: 'dir'
-#  Last modified 2026-07-22 18:45:00
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-10 23:51:32
 #  File has been updated.
-#  Needs to be updated (-q is set).
-# automatic
-# @ := build/s_dir.o
-# automatic
-# * := dir
-# automatic
-# < := src/dir.c
-# automatic
-# + := src/dir.c src/dir.c src/dir.h src/common.h src/gui.h src/renderer.h src/line.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/trace.h
-# automatic
-# % := 
-# automatic
-# ^ := src/dir.c src/dir.h src/common.h sr 
-c/gui.h src/renderer.h src/line.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/trace.h
-# automatic
-# ? := src/dir.c
-# automatic
-# | := 
-# variable set hash-table stats:
-# Load=8/32=25%, Rehash=0, Collisions=2/15=13%
-#  recipe to execute (from 'Makefile', line 126):
+#  Successfully updated.
+
+build/s_dir.o: src/dir.c src/dir.c src/dir 
+.h src/common.h src/gui.h src/renderer.h src/line.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/trace.h src/file.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'dir'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:26
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
-manual/use_case_02.exe:
+manual/use 
+_case_02.exe:
 #  Implicit rule search has not been done.
 #  Modification time never checked.
-#  File has not been upd 
-ated.
+#  File has not been updated.
 
 src/trace.h:
 #  Implicit rule search has been done.
@@ -396,131 +390,226 @@ src/trace.h:
 
 # Not a target:
 src/edit_txt.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successf 
+ully updated.
+
+# Not a target:
+build/p_win_file.d:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:35
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_exec_mon.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
-#  File  
-has been updated.
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/exec_cpu.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been do 
+ne.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-19 20:04:46
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/p_win_gui.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:37
+#  Last modified 2026-07-27 23:35:35
 #  File has been updated.
 #  Successfully updated.
 
+src/file_backend.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 21:27:42
+#  File 
+ has been updated.
+#  Successfully updated.
+
+test/use_case_08.exe: use_cases/use_case_08.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o buil 
+d/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_08'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:34
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FW 
+K $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
+
 # Not a target:
 src/edit_hex.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-# 
-  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_renderer.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:20
+#  Last modified 2026-07-27 23:35:32
 #  File has been updated.
 #  Successfully updated.
 
-build/s_tos.o: src/tos.c src/tos.h src/common.h src/ST.h src/CPU.h src/trace.h src/gui.h src/renderer.h
+build/s_tos.o: s 
+rc/tos.c src/tos.c src/tos.h src/common.h src/ST.h src/CPU.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'tos'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Not a target:
+win/win_file.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDA 
+RY).
+#  Last modified 2026-07-26 22:12:20
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+manual/use_case_08.exe:
 #  Implicit rule search has not been done.
 #  Modification time never checked.
 #  File has not been updated.
 
 src/ST.h:
 #  Implicit rule search has been done.
-#  F 
-ile is secondary (prerequisite of .SECONDARY).
+#  File is secondary (prerequisite of .SECONDARY).
 #  Last modified 2026-06-29 23:05:04
 #  File has been updated.
 #  Successfully updated.
 
-build/s_utils.o: src/utils.c src/common.h src/trace.h src/gui.h src/renderer.h src/dir.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_utils.o: src/utils.c src/utils.c src/common.h src/trace.h src/gui.h src 
+/renderer.h src/dir.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'utils'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:33
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+win/../src/file_backend.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 21:27:42
+#  File has been updated.
+#  Successf 
+ully updated.
 
 win/../src/common.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 22:02:21
+#  File has been updated.
+#  Successfully updated.
 
 src/console.h:
-#  Implicit rule search has not 
- been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-10 13:48:45
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_dir.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 18:45:00
+#  File is secondary (prerequisit 
+e of .SECONDARY).
+#  Last modified 2026-07-28 07:23:26
 #  File has been updated.
 #  Successfully updated.
 
 build/s_main_testing.o: src/main.c
 #  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-#  recipe to execute (from 'Makefile', line 135):
-	$(CC) $(CFLAGS) -DST_TEST_FW 
-K -c $< -o $@
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:45
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 142):
+	$(CC) $(CFLAGS) -DST_TEST_FWK -c $< -o $@
 
 # Not a target:
 src/disassemble.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary 
+ (prerequisite of .SECONDARY).
+#  Last modified 2026-07-15 14:28:50
+#  File has been updated.
+#  Successfully updated.
 
 dd:
 #  Phony target (prerequisite of .PHONY).
 #  Implicit rule search has not been done.
 #  File does not exist.
 #  File has not been updated.
-#  recipe to execute (from 'Makefile', line 234):
+#  recipe to execute (from 'Makefile', line 241):
 	python tools/gen_dd.py --src src --plat $(PLATFORM) \
 	    --out "4 - DD.md" $(DD_ARGS)
 
 # Not a target:
 src/trace.c:
-#  Implicit rule search has not been don 
-e.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SE 
+CONDARY).
+#  Last modified 2026-07-25 14:36:13
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/file.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 22:12:50
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/line.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 21:36:21
+#  File has been updated.
+#  Successfully updated.
+ 
 
-build/s_edit_txt.o: src/edit_txt.c src/edit_txt.h src/common.h src/gui.h src/renderer.h src/file.h src/trace.h
+build/s_edit_txt.o: src/edit_txt.c src/edit_txt.c src/edit_txt.h src/common.h src/gui.h src/renderer.h src/file.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'edit_txt'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:27
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Not a target:
+manual/use_case_09.exe:
 #  Implicit rule search has not been done.
-#  Modificat 
-ion time never checked.
+ 
+#  Modification time never checked.
 #  File has not been updated.
 
 src/as.h:
@@ -534,31 +623,45 @@ build/s_ST.o: src/ST.c src/ST.c src/ST.h src/common.h src/trace.h src/gui.h src/
 #  Implicit rule search has been done.
 #  Implicit/static pattern stem: 'ST'
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
-#  File has  
-been updated.
+#  Last modified 2026-07-27 23:35:27
+ 
+#  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 126):
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
+
+# Not a target:
+manual/use_case_05.exe:
+#  Implicit rule search has not been done.
+#  Modification time never checked.
+#  File has not been updated.
 
 # Not a target:
 build/s_edit_hex.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:16
+#  Last modified 2026-07-28 07:23:26
 #  File has been updated.
 #  Successfully updated.
 
-win/../src/trace.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+win/../src/trace 
+.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-20 11:56:21
+#  File has been updated.
+#  Successfully updated.
 
-build/s_disassemble.o: src/disassemble.c src/dis 
-assemble.h src/common.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_disassemble.o: src/disassemble.c src/disassemble.c src/disassemble.h src/common.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'disassemble'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:28
+#  File has been updated.
+#  
+ Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 src/ST.c:
@@ -569,98 +672,144 @@ src/ST.c:
 #  Successfully updated.
 
 # Not a target:
-build/s_edit.d:
-#  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modifi 
-ed 2026-07-22 15:00:16
-#  File has been updated.
-#  Successfully updated.
+manual/use_case_06.exe:
+#  Implicit rule search has not been done.
+#  Modification time never checked.
+#  File has not been updated.
 
-build/s_CPU.o: src/CPU.c src/CPU.c src/CPU.h src/common.h src/ST.h src/linea.h src/tos.h src/trace.h src/gui.h src/renderer.h
+build/s_CPU.o: src/CPU.c src/CPU.c src/CPU.h src/commo 
+n.h src/ST.h src/linea.h src/tos.h src/trace.h src/gui.h src/renderer.h
 #  Implicit rule search has been done.
 #  Implicit/static pattern stem: 'CPU'
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 126):
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
 
-src/../win/win 
-.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+src/../win/win.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 10:19:3 
+8
+#  File has been updated.
+#  Successfully updated.
 
-build/s_image_st.o: src/image_st.c src/image_st.h src/common.h src/file.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+# Not a target:
+use_cases/use_case_09.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successfully updated.
+
+test/use_case_09.exe: use_cases/use_case_09.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/ 
+s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'us 
+e_case_09'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:35
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
+
+build/s_image_st.o: src/image_st.c src/image_st.c src/image_st.h src/common.h src/file.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'image_st'
+#  F 
+ile is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 Makefile:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-17 16:37:19
-#  File has been updated 
-.
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 build/s_mount.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:19
+#  File is secondary 
+ (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:28
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/tos.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-06 09:29:11
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/exec_screen.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been  
-updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-19 20:05:03
+#  File has been updated 
+.
+#  Successfully updated.
 
 # Not a target:
-src/edit.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+use_cases/use_case_05.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 21:36:21
+#  File has been updated.
+#  Successfully updated.
 
-build/s_file.o: src/file.c src/file.h src/common.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_file.o: src/file.c src/file.c src/file.h src/common.h src/file_backend.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'file'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 
+ 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 win/../src/console.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-10 13:48:45
+#  File has been updated.
+#  Successfully updated.
 
-build/s_exec_asm.o: src/exec_asm.c 
- src/exec_asm.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_exec_asm.o: src/exec_asm.c src/exec_asm.c src/exec_asm.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trac 
+e.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec_asm'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/sector_analyze.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-06-08 18:30:20
+#  Last modified 2026-07-27 23:36:31
 #  File has been updated.
 #  Successfully updated.
 
-src/tos.h:
+src/t 
+os.h:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of 
- .SECONDARY).
+#  File is secondary (prerequisite of .SECONDARY).
 #  Last modified 2026-07-06 09:29:18
 #  File has been updated.
 #  Successfully updated.
@@ -676,236 +825,352 @@ src/linea.h:
 src/as.c:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-06-14 20:19:16
+#  Last modified 20 
+26-06-14 20:19:16
 #  File has been updated.
 #  Successfully updated.
 
-win/../src/g 
-ui.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+win/../src/gui.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-20 11:56:00
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_image_st.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:18
+#  Last modified 2026-07-27 23:35:30
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/mount.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+# 
+  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-19 20:04:34
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/exec_asm.c:
-#  Implici 
-t rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-19 20:04:39
+#  File has been updated.
+#  Successfully updated.
 
-build/s_image_annot.o: src/image_annot.c src/image_annot.h src/common.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_image_annot.o: src/image_annot.c src/image_annot.c src/image_annot.h src/common.h src/trace.h src/gui.h src/rendere 
+r.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'image_annot'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 build/s_gui.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  Last modified 2026-07-27 23:35:30
 #  File has been updated.
-#  Succes 
-sfully updated.
+#  Successfully upd 
+ated.
 
 # Not a target:
 build/s_annotate.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
 
-build/p_win_platform.o: win/win_platform.c win/../src/common.h win/../src/trace.h win/../src/common.h win/../src/gui.h win/../src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/p_win_platform.o: win/win_platform.c win/win_platform.c win/../src/common.h win/../src/trace.h win/../src/common.h win/../src/gui.h win/../src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'win_platform'
+#  File is secondary (prerequisite of .SECO 
+NDARY).
+#  Last modified 2026-07-27 23:35:36
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 137):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+test/use_case_06.exe: use_cases/use_case_06.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_a 
+nnot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_06'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:33 
+
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 # Not a target:
-src/renderer. 
-c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+src/renderer.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 11:53:00
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/exec_mem.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequ 
+isite of .SECONDARY).
+#  Last modified 2026-07-19 20:04:52
+#  File has been updated.
+#  Successfully updated.
 
-# Not a target:
-test/use_case_04.exe:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+test/use_case_04.exe: use_cases/use_case_04.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o buil 
+d/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_04'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to  
+execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 clean:
 #  Phony target (prerequisite of .PHONY).
 #  Implicit rule search has not been done.
-#  File does not  
-exist.
+#  File does not exist.
 #  File has not been updated.
-#  recipe to execute (from 'Makefile', line 239):
+#  recipe to execute (from 'Makefile', line 246):
 	rm -rf $(BUILD) $(RELEASE) $(TDIR) $(MDIR)
 	rm -f out.txt st4ever_trace.log uc44_*.txt
 
-build/p_win_D2D.o: win/win_D2D.c win/../src/renderer_backend.h win/../src/renderer.h win/../src/common.h win/../src/gui.h win/../src/gui_backend.h win/../src/trace.h win/win.h win/../src/common.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/p_win_D2D.o: win/win_D2D.c win/win_D2D.c win/../src/renderer_backend.h win/../src/ren 
+derer.h win/../src/common.h win/../src/gui.h win/../src/gui_backend.h win/../src/trace.h win/win.h win/../src/common.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'win_D2D'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:33
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 137):
+	$(CC) $(CFLAGS) -c $< -o $@
 
-build/s_annotate.o: src/annota 
-te.c src/annotate.c src/annotate.h src/common.h src/disassemble.h src/trace.h src/gui.h src/renderer.h
+build/s_annotate.o: src/annotate.c src/annotate.c src/annotate.h src/common.h src/disassembl 
+e.h src/trace.h src/gui.h src/renderer.h
 #  Implicit rule search has been done.
 #  Implicit/static pattern stem: 'annotate'
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 126):
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 build/s_file.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite o 
-f .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
-#  File has been updated.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File ha 
+s been updated.
 #  Successfully updated.
 
-build/s_mount.o: src/mount.c src/mount.h src/common.h src/gui.h src/renderer.h src/image_st.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/image_msa.h src/file.h src/trace.h src/line.h src/dir.h src/edit_txt.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_mount.o: src/mount.c src/mount.c src/mount.h src/common.h src/gui.h src/renderer.h src/image_st.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/image_msa.h src/file.h src/trace.h src/line.h src/dir.h src/edit_txt.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'mount'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
+#  Successfully updated 
+.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Not a target:
+use_cases/use_case_24A.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_exec.d:
-#  Implicit rule search h 
-as been done.
+#  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:16
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated. 
+
+
+build/s_shifter.o: src/shifter.c src/shifter.c src/shifter.h src/common.h src/ST.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'shifter'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+src/renderer_backend.h:
+#  Implicit rule search has been done.
+#  File is secondary (prer 
+equisite of .SECONDARY).
+#  Last modified 2026-07-16 11:53:29
 #  File has been updated.
 #  Successfully updated.
 
-build/s_shifter.o: src/shifter.c src/shifter.h src/common.h src/ST.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-src/renderer_backend.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-# Not a  
-target:
+# Not a target:
 src/linea.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-04 15:32:17
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/exec.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-20 11:56:59
+#  File has been updated.
+#  Succes 
+sfully updated.
 
 src/line.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-21 20:55:27
+#  Last modified 2026-07-26 21:36:21
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/annotate.c:
-#  Implicit rule sea 
-rch has been done.
+#  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
 #  Last modified 2026-06-18 01:25:53
 #  File has been updated.
 #  Successfully updated.
 
-# Not a target:
-test/use_case_02.exe:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+test/use_case_02.exe: use_cases/use_case_02.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_f 
+ile.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_02'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 # Not a target:
 build/s_exec_mem.d:
-#  Implicit rule search has been done.
+#  Implicit rule search has been 
+ done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  Last modified 2026-07-27 23:35:29
 #  File has been updated.
-#  Successfully  
-updated.
+#  Successfully updated.
 
-build/s_exec_mon.o: src/exec_mon.c src/exec_mon.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_exec_mon.o: src/exec_mon.c src/exec_mon.c src/exec_mon.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec_mon'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Su 
+ccessfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 build/s_linea.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:19
+#  Last modified 2026-07-27 23:35:31
 #  File has been updated.
 #  Successfully updated.
 
-build/s_exec.o: src/exec.c src/e 
-xec.h src/common.h src/gui.h src/CPU.h src/ST.h src/disassemble.h src/exec_mon.h src/renderer.h src/exec_cpu.h src/exec_mem.h src/exec_asm.h src/exec_screen.h src/shifter.h src/linea.h src/load.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_exec.o: src/exec.c src/exec.c src/exec.h src/common.h src/gui.h src/CPU.h src/ST.h src/disassemble.h src/exec_mon.h src/renderer.h src/exec_cpu.h src/exec_mem.h src/exec_asm.h src/exec_screen. 
+h src/shifter.h src/linea.h src/load.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+win/../src/file.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 22:03:14
+#  File has been  
+updated.
+#  Successfully updated.
 
 src/../win/../src/common.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 22:02:21
+#  File has been updated.
+#  Successfully updated.
 
 src/exec.h:
-#  Implicit rule search has not been done.
-# 
-  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-20 11:56:43
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/main.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is s 
+econdary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 10:57:31
+#  File has been updated.
+#  Successfully updated.
 
 src/dir.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 14:45:27
+#  Last modified 2026-07-24 10:44:15
 #  File has been updated.
 #  Successfully updated.
+
+test/use_case_24A.exe: use_cases/use_case_24A.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec. 
+o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has b 
+een done.
+#  Implicit/static pattern stem: 'use_case_24A'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:34
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 tests: all
 #  Phony target (prerequisite of .PHONY).
 #  Implicit rule search has not been done.
-#  File does not exist 
-.
+#  File does not exist.
 #  File has not been updated.
-#  recipe to execute (from 'Makefile', line 160):
+#  recipe to exe 
+cute (from 'Makefile', line 167):
 	@echo ""
 	@echo "================================================================"
 	@echo " ST4Ever - Use Case Tests"
@@ -917,10 +1182,10 @@ tests: all
 	    echo "  Running: $$t"; \
 	    echo "  --------"; \
 	    $$t; STATUS=$$?; \
-	    if [ $$STATUS -ne 0 ]; then FAILS=$$( 
-(FAILS + 1)); break; fi; \
+	    if [ $$STATUS -ne 0 ]; then FAILS=$$((FAILS + 1)); break; fi; \
 	done; \
 	echo ""; \
+ 
 	echo "================================================================"; \
 	echo " Results: $$FAILS test program(s) reported failure (stopped at first)"; \
 	echo "================================================================"; \
@@ -931,13 +1196,13 @@ tests: all
 build/s_exec_cpu.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  Last modified 2026-07-27 23:35:29
 #  File has been updated.
-#  Successfully 
- updated.
+#  Successfully updated.
 
 src/edit_hex.h:
-#  Implicit rule search has been done.
+#  Implicit rule sear 
+ch has been done.
 #  File is secondary (prerequisite of .SECONDARY).
 #  Last modified 2026-07-01 16:42:12
 #  File has been updated.
@@ -953,9 +1218,9 @@ src/edit_txt.h:
 # Not a target:
 build/s_exec_screen.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisit 
-e of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23 
+:35:29
 #  File has been updated.
 #  Successfully updated.
 
@@ -963,7 +1228,7 @@ e of .SECONDARY).
 build/s_image_annot.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  Last modified 2026-07-27 23:35:30
 #  File has been updated.
 #  Successfully updated.
 
@@ -971,17 +1236,17 @@ build/s_image_annot.d:
 build/s_line.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:18
+#  Last modified 2026-07-28 07:23:27
 #  File has been updated.
-#  
- Successfully updated.
+#  Successfully updated.
 
-manual: all manual/use_case_00.exe manual/use_case_01.exe manual/use_case_02.exe manual/use_case_03.exe manual/use_case_04.exe
+manual: all manual/use_c 
+ase_00.exe manual/use_case_01.exe manual/use_case_02.exe manual/use_case_03.exe manual/use_case_04.exe manual/use_case_05.exe manual/use_case_06.exe manual/use_case_07.exe manual/use_case_08.exe manual/use_case_24A.exe manual/use_case_09.exe manual/use_case_10.exe
 #  Phony target (prerequisite of .PHONY).
 #  Implicit rule search has not been done.
 #  File does not exist.
 #  File has not been updated.
-#  recipe to execute (from 'Makefile', line 188):
+#  recipe to execute (from 'Makefile', line 195):
 	@echo ""
 	@echo "================================================================"
 	@echo " ST4Ever - Manual Validation Tests"
@@ -997,41 +1262,73 @@ manual: all manual/use_case_00.exe manual/use_case_01.exe manual/use_case_02.exe
 	    if [ $$STATUS -ne 0 ]; then FAILS=$$((FAILS + 1)); fi; \
 	done; \
 	echo ""; \
-	echo "================================================================"; \
+	echo "============================ 
+===================================="; \
 	echo " Results: $$FAILS manual test program(s) reported failure"; \
-	ech 
-o "================================================================"; \
+	echo "================================================================"; \
 	echo ""; \
 	exit $$FAILS
 
 # Not a target:
+use_cases/use_case_07.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 09:34:38
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
 src/gui.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is se 
+condary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-20 11:56:09
+#  File has been updated.
+#  Successfully updated.
 
-build/p_win_console.o: win/win_console.c win/../src/common.h win/../src/trace.h win/../src/common.h win/../src/gui.h win/../src/renderer.h win/../src/console.h win/win.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been update 
+build/p_win_console.o: win/win_console.c win/win_console.c win/../src/common.h win/../src/trace.h win/../src/common.h win/../src/gui.h win/../src/renderer.h win/../src/console.h win/win.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'win_console'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:34
+#  File has been update 
 d.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 137):
+	$(CC) $(CFLAGS) -c $< -o $@
 
-build/s_main.o: src/main.c src/common.h src/trace.h src/gui.h src/renderer.h src/line.h src/dir.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/ST.h src/load.h src/exec.h src/CPU.h src/main.h src/../win/win.h src/../win/../src/common.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_main.o: src/main.c src/main.c src/common.h src/trace.h src/gui.h src/renderer.h src/line.h src/dir.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/ST.h src/load.h src/exec.h src/CPU.h src/main.h src/../win/win.h src/../win/../src/common.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'main'
+#  Fil 
+e is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/exec_mem.h:
-#  Implicit rule search has not been done.
-#  Modification time never chec 
-ked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-11 07:24:50
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_load.d:
 #  Implicit rule search has been done.
+#  File is secondary (prerequisit 
+e of .SECONDARY).
+#  Last modified 2026-07-27 23:35:31
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+use_cases/use_case_01.c:
+#  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:19
+#  Last modified 2026-07-17 15:35:10
 #  File has been updated.
 #  Successfully updated.
 
@@ -1041,16 +1338,42 @@ manual/use_case_03.exe:
 #  Modification time never checked.
 #  File has not been updated.
 
+# Not a target:
+use_cases/use_case_ 
+06.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 08:26:03
+#  File has been updated.
+#  Successfully updated.
+
 win/../src/gui_backend.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File ha 
-s not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-17 21:04:14
+#  File has been updated.
+#  Successfully updated.
 
 src/exec_asm.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 
+ 2026-06-11 07:26:02
+#  File has been updated.
+#  Successfully updated.
+
+test/use_case_05.exe: use_cases/use_case_05.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mou 
+nt.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_05'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:32
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	 
+$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 # Not a target:
 .DEFAULT:
@@ -1058,16 +1381,14 @@ src/exec_asm.h:
 #  Modification time never checked.
 #  File has not been updated.
 
-all: build release test release/st4ever.exe test/use_case_00.exe test/use_case_01.exe test/use_case_02.exe test/use_case_03.exe test/use_case_04.exe
+all: build release test release/st4ever.exe test/use_case_00.exe test/use_case_01.exe test/use_case_02.exe test/use_case_03.exe test/use_case_04.exe test/use_case_05.exe test/use_case_06.exe test/use_case_07.exe test/use_case_08.exe test/use_case_24A.exe test/use_case_09.exe te 
+st/use_case_10.exe
 #  Phony target (prerequisite of .PHONY).
 #  Command line target.
-#  Implicit ru 
-le search has not been done.
+#  Implicit rule search has not been done.
 #  File does not exist.
 #  File has been updated.
-#  Needs to be updated (-q is set).
-# variable set hash-table stats:
-# Load=0/32=0%, Rehash=0, Collisions=0/5=0%
+#  Successfully updated.
 
 src/disassemble.h:
 #  Implicit rule search has been done.
@@ -1078,74 +1399,104 @@ src/disassemble.h:
 
 # Not a target:
 src/image_annot.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File 
- has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite o 
+f .SECONDARY).
+#  Last modified 2026-06-08 23:54:37
+#  File has been updated.
+#  Successfully updated.
 
 run: all
 #  Phony target (prerequisite of .PHONY).
 #  Implicit rule search has not been done.
 #  File does not exist.
 #  File has not been updated.
-#  recipe to execute (from 'Makefile', line 157):
+#  recipe to execute (from 'Makefile', line 164):
 	$(TARGET)
 
 # Not a target:
 build/s_main.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:19
+#  Last modified 2026-07-28 07:23:28
 #  File has been updated.
-#  Successfully updated.
+#  Successful 
+ly updated.
 
 # Not a target:
 src/exec_mon.c:
-#  Implicit rule search has not bee 
-n done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-19 20:04:57
+#  File has been updated.
+#  Successfully updated.
 
 src/load.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-01 10:07:28
+#  File has been updated.
+#  Successfully updated.
 
-src/edit.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-build/s_gui.o: src/gui.c src/gui_backend.h src/gui.h src/common.h src/renderer.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been  
-updated.
+build/s_gui.o: src/gui.c src/gui.c src/gui_backend.h src/gui.h src/common.h src/renderer.h src/tr 
+ace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'gui'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 build:
 #  Implicit rule search has not been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 18:45:00
+#  Last modified 2026-07-28 07:23:53
 #  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 118):
+#  recipe to execute 
+ (from 'Makefile', line 125):
 	mkdir -p $@
+
+# Not a target:
+manual/use_case_24A.exe:
+#  Implicit rule search has not been done.
+#  Modification time never checked.
+#  File has not been updated.
 
 # Not a target:
 build/s_trace.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:20
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+use_cases/use_case_02.c:
+#  Implicit rule search has been done.
+#  File is secondary (pre 
+requisite of .SECONDARY).
+#  Last modified 2026-07-26 21:36:21
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 build/s_exec_asm.d:
-# 
-  Implicit rule search has been done.
+#  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:16
+#  Last modified 2026-07-27 23:35:29
 #  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+use_cases/use_case_03.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-17 15:40:20
+#  File has be 
+en updated.
 #  Successfully updated.
 
 src/gui.h:
@@ -1159,123 +1510,176 @@ src/gui.h:
 src/dir.c:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 
- 18:50:35
+#  Last modified 2026-07-26 21:36:21
 #  File has been updated.
 #  Successfully updated.
 
-src/image_msa.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-release/st4ever.exe: build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_imag 
-e_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_main.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_gui.o build/p_win_platform.o
-#  Implicit rule search has not been done.
-#  Last modified 2026-07-22 18:45:00
+test/use_case_10.exe: use_cases/use_case_10.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console. 
+o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_10'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:36
 #  File has been updated.
-#  Needs to be updated (-q is set).
-# variable set hash-table stats:
-# Load=0/32=0%, Rehash 
-=0, Collisions=0/5=0%
-#  recipe to execute (from 'Makefile', line 143):
-	$(CC) $(ALL_OBJS) -o $@ $(LDFLAGS)
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
+
+src/image_msa.h:
+#  Implicit rule search has been don 
+e.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-06 11:49:20
+#  File has been updated.
+#  Successfully updated.
+
+release/st4ever.exe: build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line 
+.o build/s_linea.o build/s_load.o build/s_main.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o
+#  Implicit rule search has not been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 150):
+	$(CC)  
+$(ALL_OBJS) -o $@ $(LDFLAGS)
 	@echo "  --> $(TARGET)"
 
 src/main.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 10:57:54
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_shifter.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:20
+#  Last modified 2026-07-27 23:35:32
 #  File has been updated.
 #  Successfully updated.
 
 win/win.h:
-#  Implicit rule search has not 
- been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  
+ File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 10:19:38
+#  File has been updated.
+#  Successfully updated.
 
-build/s_exec_screen.o: src/exec_screen.c src/exec_screen.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/shifter.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_exec_screen.o: src/exec_screen.c src/exec_screen.c src/exec_screen.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/shifter.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec_screen'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has 
+ been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 test:
 #  Implicit rule search has not been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 18:45:03
-#  File has bee 
-n updated.
+#  Last modified 2026-07-28 07:23:36
+#  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 118):
+#  recipe to execute (from 'Makefile', line 125):
 	mkdir -p $@
 
 # Not a target:
 build/p_win_platform.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:38
+#  Last mo 
+dified 2026-07-27 23:35:36
 #  File has been updated.
 #  Successfully updated.
 
-build/s_exec_mem.o: src/exec_mem.c src/exec_mem.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
-#  Implicit rule search has not been done.
-#  
- Modification time never checked.
-#  File has not been updated.
+build/s_exec_mem.o: src/exec_mem.c src/exec_mem.c src/exec_mem.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec_mem'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133) 
+:
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 build/s_image_msa.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:17
+#  Last modified 2026-07-27 23:35:30
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/shifter.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 11:50:45
+#  File has been updated.
+#  Successfully updated.
 
-# Not a target:
-test/use_case_03.exe:
-#  Implicit rule search has not been done.
-#  Modifi 
-cation time never checked.
-#  File has not been updated.
+test/use_case_03.exe: use_cases/use_case_03.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2 
+D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_03'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:31
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 src/gui_backend.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implici 
+t rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-17 21:04:14
+#  File has been updated.
+#  Successfully updated.
+
+build/p_win_file.o: win/win_file.c win/win_file.c win/../src/common.h win/../src/file.h win/../src/common.h win/../src/file_backend.h win/../src/file.h win/../src/trace.h win/../src/gui.h win/../src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'win_file'
+#  File is secondary (prerequisite of .SECONDARY). 
+
+#  Last modified 2026-07-27 23:35:35
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 137):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 src/image_msa.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-08 13:00:02
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_sector_analyze.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:20
-#  File has b 
-een updated.
+#  File is secondary (prerequisite of .SECONDARY). 
+
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 win/win_console.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 21:36:21
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 src/CPU.c:
@@ -1285,43 +1689,58 @@ src/CPU.c:
 #  File has been updated.
 #  Successfully updated.
 
-build/s_line.o: src/line.c src/line.h src/common.h src/dir.h src/gui.h src/renderer.h src/mount.h src/image_st.h src/edit_ 
-txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/console.h src/load.h src/ST.h src/image_msa.h src/file.h src/trace.h src/exec.h src/CPU.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+bu 
+ild/s_line.o: src/line.c src/line.c src/line.h src/common.h src/dir.h src/gui.h src/renderer.h src/mount.h src/image_st.h src/edit_txt.h src/edit_hex.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/console.h src/load.h src/ST.h src/image_msa.h src/file.h src/trace.h src/exec.h src/CPU.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'line'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:27
+#  File has been updated.
+#  Successfully  
+updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/file.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-26 22:03:14
+#  File has been updated.
+#  Successfully updated.
 
-build/s_linea.o: src/linea.c src/linea.h src/common.h src/ST.h src/CPU.h src/trace.h src/gui.h src/renderer. 
-h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_linea.o: src/linea.c src/linea.c src/linea.h src/common.h src/ST.h src/CPU.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'linea'
+#  File is secondary (prerequi 
+site of .SECONDARY).
+#  Last modified 2026-07-27 23:35:31
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 build/s_edit_txt.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:16
+#  Last modified 2026-07-28 07:23:27
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 src/image_st.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of 
+ .SECONDARY).
+#  Last modified 2026-06-10 14:16:36
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_CPU.d:
-#  Implicit  
-rule search has been done.
+#  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:13
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
 
@@ -1329,141 +1748,204 @@ rule search has been done.
 build/s_tos.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:20
+#  Last modified 2026-07-27 23:35:32
+#  File has been updated.
+#  Successfully 
+ updated.
+
+build/p_win_gui.o: win/win_gui.c win/win_gui.c win/../src/gui_backend.h win/../src/gui.h win/../src/common.h win/../src/renderer.h win/../src/trace.h win/win.h win/../src/common.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'win_gui'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:35
 #  File has been updated.
 #  Successfully updated.
-
-build/p_win_gui.o: win/win_gui.c win/../src/gui_backend.h win/../src/gui.h win/../src/common.h win/../src/renderer.h win/../src/trace.h 
- win/win.h win/../src/common.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  recipe to execute (from 'Makefile', line 137):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/exec_screen.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+# 
+  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-11 19:27:06
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/s_disassemble.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:15
+#  Last modified 2026-07-27 23:35:28
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
-build/s_ 
-utils.d:
+build/s_utils.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:01:02
+#  File is secondary (prerequisite of .SECON 
+DARY).
+#  Last modified 2026-07-27 23:35:32
 #  File has been updated.
 #  Successfully updated.
 
-build/s_edit_hex.o: src/edit_hex.c src/edit_hex.h src/common.h src/gui.h src/renderer.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/file.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_edit_hex.o: src/edit_hex.c src/edit_hex.c src/edit_hex.h src/common.h src/gui.h src/renderer.h src/disassemble.h src/sector_analyze.h src/image_annot.h src/file.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'edit_hex'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:27
+#  File has been updated.
+#  Successfully updated.
+#  recipe t 
+o execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 manual/use_case_00.exe:
-#  Imp 
-licit rule search has not been done.
+#  Implicit rule search has not been done.
 #  Modification time never checked.
 #  File has not been updated.
 
 # Not a target:
+use_cases/use_case_08.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 14:26:01
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
 src/sector_analyze.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been do 
+ne.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:36:31
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
 build/p_win_D2D.d:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:36
+#  Last modified 2026-07-27 23:35:33
 #  File has been updated.
 #  Successfully updated.
 
 # Not a target:
 win/win_gui.c:
-#  Implicit rul 
-e search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
-
-win/../src/renderer_backend.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 10:19 
+:24
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
-src/utils.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+use_cases/use_case_00.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 10:57:00
+#  File has been updated.
+#  Successfully updated.
+
+win/../src/renderer_backend.h:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-16 11:53:29
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+src/utils. 
+c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-24 10:45:16
+#  File has been updated.
+#  Successfully updated.
 
 src/shifter.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-29 10:50:15
+#  File has been updated.
+#  Successfully updated.
 
-# Not a targ 
-et:
+# Not a target:
 win/win_D2D.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modifie 
+d 2026-07-20 11:14:07
+#  File has been updated.
+#  Successfully updated.
 
 src/exec_mon.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-06-10 23:50:15
+#  File has been updated.
+#  Successfully updated.
 
-build/s_load.o: src/load.c src/load.h src/common.h src/ST.h src/file.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_load.o: src/load.c src/load.c src/load.h src/common.h src/ST.h src/file.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'load'
+#  File is secondary (prerequisite of .SECOND 
+ARY).
+#  Last modified 2026-07-27 23:35:31
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
-build/s_as.o: src/as.c src/as.c src/as. 
-h src/common.h src/trace.h src/gui.h src/renderer.h
+build/s_as.o: src/as.c src/as.c src/as.h src/common.h src/trace.h src/gui.h src/renderer.h
 #  Implicit rule search has been done.
 #  Implicit/static pattern stem: 'as'
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:15
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 126):
+#  recipe to execute (from 'Makefile', line 133):
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Not a target:
 src/load.c:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 09:34:13
+#  File has been updated.
+#  Successfully updated.
 
 # Not a target:
-win/win_pl 
-atform.c:
+win/win_platform.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-17 16:06:32
+#  File has been updated.
+#  Successfully updated.
+
+# Not a target:
+manual/use_case_07.exe:
 #  Implicit rule search has not been done.
 #  Modification time never checked.
 #  File has not been updated.
 
-build/s_sector_analyze.o: src/sector_analyze.c src/sector_analyze.h src/common.h src/disassemble.h src/trace.h src/gui.h src/renderer.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_sector_analyze.o: src/sector_analyze.c src/sector_analyze.c src/sector_analyze.h src/common.h src/disassemble.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'sector_analyze'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
 
 release:
 #  Implicit rule search has not been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 18:45:00
-#  Fil 
-e has been updated.
+#  Last modified 2026-07-28 07:23:28
+#  File has been updated.
 #  Successfully updated.
-#  recipe to execute (from 'Makefile', line 118):
+#  recipe to execute (from 'Makefile', line 125):
 	mkdir -p $@
 
 # Not a target:
@@ -1472,18 +1954,23 @@ manual/use_case_04.exe:
 #  Modification time never checked.
 #  File has not been updated.
 
-# Not a target:
-test/use_case_00.exe:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+test/use_case_00.exe: use_cases/use_case_00.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_00'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 # Not a target:
-build/s_as.d:
+buil 
+d/s_as.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite o 
-f .SECONDARY).
-#  Last modified 2026-07-22 15:00:14
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:27
 #  File has been updated.
 #  Successfully updated.
 
@@ -1497,11 +1984,24 @@ src/image_annot.h:
 # Not a target:
 build/p_win_console.d:
 #  Implicit rule search has been done.
-#  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 15:00:37
+#  File is secondary (prerequisite of .SECONDAR 
+Y).
+#  Last modified 2026-07-27 23:35:34
 #  File has been updated.
-#  Successfully up 
-dated.
+#  Successfully updated.
+
+test/use_case_07.exe: use_cases/use_case_07.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/ 
+s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_07'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:33
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Mak 
+efile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 src/annotate.h:
 #  Implicit rule search has been done.
@@ -1517,12 +2017,12 @@ src/annotate.h:
 
 # Not a target:
 manual/use_case_01.exe:
-#  Implicit rule search has not been done.
+#  Implicit 
+ rule search has not been done.
 #  Modification time never checked.
 #  File has not been updated.
 
-src/rendere 
-r.h:
+src/renderer.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
 #  Last modified 2026-07-17 11:18:59
@@ -1532,40 +2032,55 @@ r.h:
 src/common.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-22 14:41:44
+#  Last modified 2026-07-26 22:02:21
 #  File has been updated.
 #  Successfully updated.
 
 src/image_st.h:
-#  Implicit rule search has been done.
+#  Implic 
+it rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-06-10 1 
-4:16:55
+#  Last modified 2026-06-10 14:16:55
 #  File has been updated.
 #  Successfully updated.
 
 win/../src/renderer.h:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-17 11:18:59
+#  File has been updated.
+#  Successfully updated.
 
-# Not a target:
-test/use_case_01.exe:
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+test/use_case_01.exe: use_cases/use_case_01.c build/s_CPU.o build/s_ST.o build/s_annotate.o build/s_as.o build/s_dir.o build/s_disassemble.o build/s_edit_hex.o build/s_edit_txt.o build/s_exec.o build/s_exec_asm.o build/s_exec_cpu.o build/s_exec_mem.o build/s_exec_mon.o build/s_exec_screen.o build/s_file.o build/s_gui.o build/s_image_annot.o build/s_image_msa.o build/s_image_st.o build/s_line.o build/s_linea.o build/s_load.o build/s_mount.o build/s_renderer.o build/s_sector_analyze.o build/s_shifter.o build/s_tos.o build/s_trace.o build/s_utils.o build/p_win_D2D.o build/p_win_console.o build/p_win_file.o build/p_win_gui.o build/p_win_platform.o  
+build/s_main_testing.o
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'use_case_01'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-28 07:23:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 157):
+	$(CC) $(CFLAGS) -DST_TEST_FWK $< $(TEST_MAIN_OBJ) $(LIB_OBJS) -o $@ $(LDFLAGS)
+	@echo "  --> $@"
 
 src/mount.h:
 #  Implicit rule search has been done.
 #  File is secondary (prerequisite of .SECONDARY).
-#  Last modified 2026-07-01 16:29:03
+#  Last modi 
+fied 2026-07-01 16:29:03
 #  File has been updated.
 #  Successfully updated.
 
-build/s_exec_cpu.o: src/exec_cpu.c src/exec_cpu.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+build/s_exec_cpu.o: src/exec_cpu.c src/exec_cpu.c src/exec_cpu.h src/common.h src/gui.h src/renderer.h src/exec.h src/CPU.h src/ST.h src/disassemble.h src/trace.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'exec_cpu'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:29
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+ 
+	$(CC) $(CFLAGS) -c $< -o $@
 
 src/CPU.h:
 #  Implicit rule search has been done.
@@ -1574,30 +2089,47 @@ src/CPU.h:
 #  File has been updated.
 #  Successfully updated.
 
-build/s_edit.o: src/edit.c src/edit.h src/common.h src/gui.h src/renderer.h src/trace.h
-#  Implicit rule search has not been done.
-#  Modification time never checked.
-#  File has not been updated.
+# Not a target:
+use_cases/use_case_04.c:
+#  Implicit rule search has been done.
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 10:32:49
+#  File has been updated.
+#  Successfully updated.
 
-build/s_image_msa.o: src/image_msa.c src/image_msa.h src/common.h src/image_st.h src/file.h src/trace.h src/gui.h src/renderer.h
+build/s_image_msa.o: src/image_msa.c src/image_msa.c src/image_msa.h src 
+/common.h src/image_st.h src/file.h src/trace.h src/gui.h src/renderer.h
+#  Implicit rule search has been done.
+#  Implicit/static pattern stem: 'image_msa'
+#  File is secondary (prerequisite of .SECONDARY).
+#  Last modified 2026-07-27 23:35:30
+#  File has been updated.
+#  Successfully updated.
+#  recipe to execute (from 'Makefile', line 133):
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Not a target:
+manual/use_case_10.exe:
 #  Implicit rule search has not been done.
 #  Modification time never checked.
-#  File has not been updated.
+#  File has not b 
+een updated.
 
 # files hash-table stats:
-# Load=174/1024=17%, Rehash=0, Collisions=39/938=4%
+# Load=202/1024=20%, Rehash=0, Collisions=78/1956=4%
 # VPATH Search Paths
 
 # No 'vpath' search paths.
 
 # No general ('VPATH' variable) search path.
 
-# strcache buffers: 1 (0) / strings = 281 / storage = 3732 B / avg = 13 B
-# current buf: size = 8162 B / used = 3732 B / count = 281 / avg = 13 B
+# strcache buffers: 1 (0) / strings = 410 / storage = 5412 B / avg = 13 B
+# current buf: size = 8162 B / used = 5412 B / count = 410 / avg = 13 B
 
-# strcache performance: lookups = 1309 / hit rate = 78%
+# strcache performance: lookups = 2367 / hit rate = 82%
 # hash-table stats:
-# Load=281/8192=3%, Rehash=0, Collisions=9/1309=1%
-# Finished Make data base on Fri Jul 24 10:43:49 2026
+# Load=410/8192=5%, Rehash=0, Collisions=17/2367=1%
+# Finished Make data base on Wed Jul 29 17:29:20 
+ 2026
 
  

@@ -186,6 +186,37 @@ st_error_t renderer_get_font_metrics(renderer_t         hCtx,
                                       int               *piCellH);
 
 /*
+ * renderer_get_font_metrics_f() - Query character cell size for a font,
+ * at full (fractional) precision.
+ *
+ * renderer_get_font_metrics() truncates the cell width/height to an
+ * int, which is fine for coarse layout (row heights, click hit-
+ * testing) but loses precision for callers that lay out many
+ * characters in a row: DrawText/DrawTextLayout measures a continuous
+ * run of monospace glyphs using the font's real (fractional) advance
+ * width, so a box or a per-character position computed from the
+ * truncated int drifts away from where the backend actually renders
+ * the text - by up to a full character over a long enough line (see
+ * edit_hex.c's hex-row rendering, UC24 diagnostic session 2026-07-29).
+ * Callers doing that kind of tight, multi-character layout should use
+ * this function instead and keep their column math in float.
+ *
+ * Parameters:
+ *   hCtx      [in]  : Renderer handle.
+ *   eFontId   [in]  : Font to query.
+ *   pfCellW   [out] : Character cell width in pixels (fractional).
+ *   pfCellH   [out] : Character cell height in pixels (fractional).
+ *
+ * Returns:
+ *   ST_NO_ERROR on success.
+ *   ST_ERROR    if any parameter is NULL.
+ */
+st_error_t renderer_get_font_metrics_f(renderer_t         hCtx,
+                                        renderer_font_id_t eFontId,
+                                        float             *pfCellW,
+                                        float             *pfCellH);
+
+/*
  * renderer_begin_draw() - Begin a rendering frame.
  *
  * Must be called before any draw primitive.  Clears the back-buffer

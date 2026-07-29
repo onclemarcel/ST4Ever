@@ -217,6 +217,40 @@ static void uc03_test_lifecycle_guards(void)
             "-> ST_ERROR", eRet == ST_ERROR);
     UC_TEST("[N] (TC-RND-019) Trace log last [ERR] is NULL parameter",
             uc03_check_last_log_entry("[ERR ]", "NULL"));
+
+    /* -- [RND]22. renderer_get_font_metrics_f rejects NULL params -- */
+    /* INTENT[INT-RND-016 → TC-RND-083..088 → REQ-RND-004 → UFR-xxx-yyy]:
+     * renderer_get_font_metrics_f() must return ST_ERROR when hCtx,
+     * pfCellW, or pfCellH is NULL (checked independently) - float-
+     * precision sibling of renderer_get_font_metrics() added while
+     * fixing the edit_hex.c hex-row/cursor-overlay clipping bug found
+     * 2026-07-29 (int truncation of the mono cell width). */
+    {
+        float fW = 0.0f, fH = 0.0f;
+
+        UC_INFO("(INT-RND-016) Checking NULL parameters on "
+                "renderer_get_font_metrics_f()");
+        eRet = renderer_get_font_metrics_f(NULL, RENDERER_FONT_MONO,
+                                            &fW, &fH);
+        UC_TEST("[R] (TC-RND-083) renderer_get_font_metrics_f(NULL hCtx) "
+                "-> ST_ERROR", eRet == ST_ERROR);
+        UC_TEST("[N] (TC-RND-084) Trace log last [ERR] is NULL parameter",
+                uc03_check_last_log_entry("[ERR ]", "NULL"));
+
+        eRet = renderer_get_font_metrics_f((renderer_t)(void *)&g_dummy,
+                                            RENDERER_FONT_MONO, NULL, &fH);
+        UC_TEST("[R] (TC-RND-085) renderer_get_font_metrics_f(NULL "
+                "pfCellW) -> ST_ERROR", eRet == ST_ERROR);
+        UC_TEST("[N] (TC-RND-086) Trace log last [ERR] is NULL parameter",
+                uc03_check_last_log_entry("[ERR ]", "NULL"));
+
+        eRet = renderer_get_font_metrics_f((renderer_t)(void *)&g_dummy,
+                                            RENDERER_FONT_MONO, &fW, NULL);
+        UC_TEST("[R] (TC-RND-087) renderer_get_font_metrics_f(NULL "
+                "pfCellH) -> ST_ERROR", eRet == ST_ERROR);
+        UC_TEST("[N] (TC-RND-088) Trace log last [ERR] is NULL parameter",
+                uc03_check_last_log_entry("[ERR ]", "NULL"));
+    }
 }
 
 /* ------------------------------------------------------------------

@@ -165,6 +165,8 @@ typedef struct edit_hex_view_s
     int               iWndHeight;         /* Client area height (px)    */
     int               iCellW;             /* Monospace cell width (px)  */
     int               iCellH;             /* Monospace cell height (px) */
+    float             fCellW;             /* Cell width, full precision */
+    float             fCellH;             /* Cell height, full precision*/
 
     /* Pre-computed layout X positions (px), set on first paint        */
     int               iAddrX;             /* Start of address column    */

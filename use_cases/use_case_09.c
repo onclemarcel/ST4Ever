@@ -55,6 +55,7 @@
  */
 
 #include "use_cases.h"
+#include <math.h>
 
 #ifdef ST_PLATFORM_WINDOWS
 #include "../win/win.h"
@@ -573,7 +574,8 @@ static void uc09_test_render_and_edit(void)
     /* -- [EDIT_HEX]43. byte-in-range -> printable/dot -- */
     /* -- [EDIT_HEX]72. cursor overlay draw: HEX zone / ASCII zone -- */
     /* -- [EDIT_HEX]38. normal row-count ceiling-division formula -- */
-    /* INTENT[INT-HEX-011 -> TC-HEX-031..035 -> REQ-HEX-007 -> UFR-HEX-002]:
+    /* INTENT[INT-HEX-011 -> TC-HEX-031..035/TC-HEX-117..119 ->
+     * REQ-HEX-007 -> UFR-HEX-002]:
      * the first PAINT lays out the addr/hex/ASCII columns, renders the
      * hex row string with a mid-row gap after byte 7, the ASCII column
      * (dots for bytes 0-31, non-printable), and the initial cursor
@@ -595,6 +597,65 @@ static void uc09_test_render_and_edit(void)
             "non-printable byte",
             win_D2D_spy_find_text(".", ptD2D) >= 0);
 
+    /* -- Regression test (2026-07-29, BUG found + FIXED same session,
+     * Tonton Marcel report "I don't see the last bytes on my screen"):
+     * INT-HEX-011 only asserted a partial-row substring (bytes
+     * 0-0x0B). Root cause: the row's DrawText box ran with
+     * D2D1_DRAW_TEXT_OPTIONS_CLIP (win_D2D.c) and a width computed as
+     * EDIT_HEX_HEX_CHARS * ptView->iCellW, where iCellW is an int
+     * TRUNCATION of the real fractional ptD2D->fMonoCellW - the box
+     * was up to a full character short of what DirectWrite's NATURAL
+     * layout actually needs for 49 monospace columns, so CLIP silently
+     * dropped the tail of the row. Fix: ehex_render() now sizes this
+     * box from the new float-precision ptView->fCellW (renderer_get_
+     * font_metrics_f(), renderer.h/.c + win_D2D.c) instead of the
+     * truncated iCellW - the deficit below must now be ~0. */
+    UC_TEST("[N] (TC-HEX-117) D2D spy: FULL 16-byte hex row visible in "
+            "the DrawText call ('...0B 0C 0D 0E 0F', not just up to 0B)",
+            win_D2D_spy_find_text(
+                "00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F",
+                ptD2D) >= 0);
+    {
+        int iRowSpy = win_D2D_spy_find_text(
+                          "00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F",
+                          ptD2D);
+        const win_D2D_spy_draw_text_t *ptRowSpy =
+            (iRowSpy >= 0)
+            ? (const win_D2D_spy_draw_text_t *)
+                  win_D2D_get_spy(iRowSpy, ptD2D, ST_WIN_D2D_SPY_DT)
+            : NULL;
+        float fFrac      = ptD2D->fMonoCellW - (float)ptView->iCellW;
+        float fBoxW      = (ptRowSpy != NULL) ? ptRowSpy->tRect.fW : 0.0f;
+        float fRealNeedW = (float)EDIT_HEX_HEX_CHARS * ptD2D->fMonoCellW;
+        float fDeficit   = fRealNeedW - fBoxW;
+
+        printf("      [diag] fMonoCellW=%.4f  iCellW(int)=%d  "
+               "frac(lost per char)=%.4f px  fCellW=%.4f\n",
+               (double)ptD2D->fMonoCellW, ptView->iCellW, (double)fFrac,
+               (double)ptView->fCellW);
+        printf("      [diag] row DrawText box fX=%.2f fW=%.2f  "
+               "real width needed for %d chars=%.2f px  "
+               "deficit=%.2f px (%.2f chars)\n",
+               (ptRowSpy != NULL) ? (double)ptRowSpy->tRect.fX : -1.0,
+               (double)fBoxW, EDIT_HEX_HEX_CHARS, (double)fRealNeedW,
+               (double)fDeficit,
+               (ptD2D->fMonoCellW > 0.0f)
+                   ? (double)(fDeficit / ptD2D->fMonoCellW) : 0.0);
+
+        UC_TEST("[N] (TC-HEX-118) mono font cell width is fractional: "
+                "int truncation (ptView->iCellW) loses real pixels vs "
+                "ptD2D->fMonoCellW on every column (still true - the "
+                "fix avoids USING iCellW for this box, it doesn't "
+                "change the font)",
+                ptRowSpy != NULL && fFrac > 0.0f);
+        UC_TEST("[N] (TC-HEX-119) FIXED: row DrawText CLIP box width "
+                "now matches the real width DirectWrite needs for all "
+                "49 hex-row columns (deficit ~0, was a full character "
+                "short before the fCellW fix) - no more missing bytes",
+                ptRowSpy != NULL && fDeficit > -0.05f
+                && fDeficit < 0.05f);
+    }
+
     /* -- [EDIT_HEX]39. band-height subtraction + clamp to window height -- */
     /* -- [EDIT_HEX]37 already covered (Group 1) -- */
     /* INTENT[INT-HEX-012 -> TC-HEX-037 -> REQ-HEX-007]:
@@ -614,7 +675,8 @@ static void uc09_test_render_and_edit(void)
     /* -- [EDIT_HEX]41. scroll-down clamp (cursor below view) -- */
     /* -- [EDIT_HEX]118. KEY_DOWN: dispatch to ehex_handle_key() -- */
     /* -- [EVT]1. Inject a real WM_KEYDOWN and wait uiEventDelayMs -- */
-    /* INTENT[INT-HEX-013 -> TC-HEX-038..044 -> REQ-HEX-008 -> UFR-HEX-002]:
+    /* INTENT[INT-HEX-013 -> TC-HEX-038..044/TC-HEX-120..124 ->
+     * REQ-HEX-008 -> UFR-HEX-002]:
      * cursor navigation moves byte-by-byte (LEFT/RIGHT via nibble),
      * row-by-row (UP/DOWN/ehex_move), and jumps (HOME/END/CTRL+variants,
      * PAGE_UP/PAGE_DOWN), all clamped to [0, uiSize-1]. */
@@ -649,6 +711,101 @@ static void uc09_test_render_and_edit(void)
             ptView->uiCursor < ptView->uiSize);
     win_evt_send_ctrl_key(ptWnd, VK_HOME);   /* back to 0 for next group */
 
+    /* -- Diagnostic extension (2026-07-29, Tonton Marcel request): the
+     * per-nibble cursor overlay is redrawn as its OWN independent
+     * 1-cell FillRectangle/DrawText box, positioned at
+     * iHexX + iPos*iCellW (int-truncated grid, ehex_render()), fully
+     * independent from the row string's single continuous DrawText
+     * call. Since iCellW = (int)fMonoCellW loses the fractional part,
+     * the position error for that lone box vs. the row string's real
+     * per-glyph position grows with iPos - i.e. with the column index
+     * reached via RIGHT/END. Compare the predicted error at column 1
+     * (near HOME) against column 15 (row end, reached via END) to
+     * confirm the gap grows with the number of RIGHT/END keystrokes. */
+    {
+        float fFrac = ptD2D->fMonoCellW - (float)ptView->iCellW;
+        int   iSpyCol1;
+        int   iSpyCol15;
+        const win_D2D_spy_fill_rectangle_t *ptCol1;
+        const win_D2D_spy_fill_rectangle_t *ptCol15;
+        float fDriftCol1;
+        float fDriftCol15;
+
+        /* Fresh capture window: several repaints already happened
+         * above (DOWN/UP/HOME/CTRL+END/CTRL+HOME/PAGE_DOWN), so the
+         * 512-entry spy ring buffer may already be near-saturated -
+         * reset it so col1/col15 below are unambiguously this pass's
+         * entries, not stale leftovers (R27 convention). */
+        win_D2D_spy_reset(ptD2D);
+
+        win_evt_send_key(ptWnd, VK_RIGHT);   /* nibble 0 -> 1, col 0 */
+        win_evt_send_key(ptWnd, VK_RIGHT);   /* col 0 -> col 1, nibble 0 */
+        UC_TEST("[N] (TC-HEX-120) RIGHT x2 from HOME -> uiCursor == 1 "
+                "(cursor overlay now drawn at column 1)",
+                ptView->uiCursor == 1u);
+        iSpyCol1 = win_D2D_spy_find_fill_rect_color(0.20f, 0.40f, 0.90f,
+                                                     1.0f, ptD2D);
+        ptCol1 = (iSpyCol1 >= 0)
+                 ? (const win_D2D_spy_fill_rectangle_t *)
+                       win_D2D_get_spy(iSpyCol1, ptD2D, ST_WIN_D2D_SPY_FR)
+                 : NULL;
+
+        win_evt_send_key(ptWnd, VK_END);     /* row end: col 15, nibble 1 */
+        UC_TEST("[N] (TC-HEX-121) END -> uiCursor == 15 && iNibble == 1 "
+                "(cursor overlay now drawn at the row's last column)",
+                ptView->uiCursor == 15u && ptView->iNibble == 1);
+        iSpyCol15 = win_D2D_spy_find_fill_rect_color(0.20f, 0.40f, 0.90f,
+                                                      1.0f, ptD2D);
+        ptCol15 = (iSpyCol15 >= 0)
+                  ? (const win_D2D_spy_fill_rectangle_t *)
+                        win_D2D_get_spy(iSpyCol15, ptD2D, ST_WIN_D2D_SPY_FR)
+                  : NULL;
+
+        /* iPos for col1/nibble0 = 1*3+0+0 = 3; for col15/nibble1 =
+         * 15*3+1+1 = 47 (see ehex_render()'s iHexCurX formula, same
+         * shape as ehex_build_hex_row()'s iPos). fDriftColN is how far
+         * the OLD (buggy) int-grid position would have drifted from
+         * the row string's real glyph position - grows with column,
+         * confirming the "gap grows with RIGHT/END keystrokes" report.
+         * fExpectColN is the CORRECT position ehex_render() must now
+         * produce (iHexX + iPos*fMonoCellW, full precision). */
+        fDriftCol1  = 3.0f  * fFrac;
+        fDriftCol15 = 47.0f * fFrac;
+        {
+            float fExpectCol1  = (float)ptView->iHexX + 3.0f
+                                  * ptD2D->fMonoCellW;
+            float fExpectCol15 = (float)ptView->iHexX + 47.0f
+                                  * ptD2D->fMonoCellW;
+
+            printf("      [diag] cursor overlay fX: col1=%.2f "
+                   "(expected %.2f) col15=%.2f (expected %.2f) px | "
+                   "old int-grid drift this fixes: col1=%.3f px "
+                   "col15=%.3f px\n",
+                   (ptCol1  != NULL) ? (double)ptCol1->tRect.fX  : -1.0,
+                   (double)fExpectCol1,
+                   (ptCol15 != NULL) ? (double)ptCol15->tRect.fX : -1.0,
+                   (double)fExpectCol15,
+                   (double)fDriftCol1, (double)fDriftCol15);
+
+            UC_TEST("[N] (TC-HEX-122) D2D spy: cursor overlay rectangle "
+                    "found at column 1",
+                    ptCol1 != NULL);
+            UC_TEST("[N] (TC-HEX-123) D2D spy: cursor overlay rectangle "
+                    "found at column 15 (row end)",
+                    ptCol15 != NULL);
+            UC_TEST("[N] (TC-HEX-124) FIXED: cursor overlay at column "
+                    "15 (the far right of the row) is now drawn within "
+                    "0.05px of the row string's real glyph position "
+                    "(iHexX + 47*fMonoCellW) - the old int-grid gap "
+                    "of ~7px (nearly a full cell) is gone",
+                    ptCol1 != NULL && ptCol15 != NULL
+                    && fabsf(ptCol1->tRect.fX  - fExpectCol1)  < 0.05f
+                    && fabsf(ptCol15->tRect.fX - fExpectCol15) < 0.05f);
+        }
+
+        win_evt_send_ctrl_key(ptWnd, VK_HOME);   /* reset for next group */
+    }
+
     /* -- [EDIT_HEX]70. current-row highlight draw -- */
     UC_TEST("[N] (TC-HEX-045) D2D spy: current-row highlight colour "
             "drawn",
@@ -660,7 +817,8 @@ static void uc09_test_render_and_edit(void)
     /* -- [EDIT_HEX]78. CTRL+S: save file + save annotation note -- */
     /* -- [EDIT_HEX]32. success: clear dirty flag + LOG_INFO -- */
     /* -- [EDIT_HEX]122. CLOSE: destroy renderer -- */
-    /* INTENT[INT-HEX-014 -> TC-HEX-046..049 -> REQ-HEX-009 -> UFR-HEX-003]:
+    /* INTENT[INT-HEX-014 -> TC-HEX-046..049/TC-HEX-125..130 ->
+     * REQ-HEX-009 -> UFR-HEX-003]:
      * typing a hex digit overwrites the high nibble of the byte under
      * the cursor, sets bDirty, and CTRL+S persists the change to disk
      * and clears bDirty. */
@@ -683,6 +841,109 @@ static void uc09_test_render_and_edit(void)
         }
         UC_TEST("[N] (TC-HEX-049) file on disk shows the edited byte",
                 (uiByte0 & 0xF0u) == 0xA0u);
+    }
+
+    /* -- Regression test (2026-07-29, BUG found + FIXED same session):
+     * use the same edit path as INT-HEX-014 above, but on the row's
+     * LAST byte (offset 0x0F, column 15) instead of byte 0, then
+     * compare the rectangle bound of that last nibble's own cursor-
+     * overlay redraw box against the row string's far-right DrawText
+     * bound captured for the very same layout in INT-HEX-011
+     * (TC-HEX-117..119 above). These are always two independently-
+     * positioned boxes, exactly one cell apart by design (trailing
+     * pad, TC-HEX-129 below - unaffected by the fix). What the fix
+     * changes is whether the last-nibble box itself sits at the
+     * mathematically correct column-15 position (TC-HEX-130). -- */
+    {
+        int    iNibSpy;
+        const win_D2D_spy_fill_rectangle_t *ptNibSpy;
+        int    iRowSpy2;
+        const win_D2D_spy_draw_text_t *ptRowSpy2;
+        float  fFrac2 = ptD2D->fMonoCellW - (float)ptView->iCellW;
+        float  fRowRightEdge;
+        float  fNibRightEdge;
+        float  fGap;
+
+        /* Step 1: jump to column 15 (row end) and capture the cursor
+         * overlay's OWN box there, before any edit moves it away. */
+        win_D2D_spy_reset(ptD2D);
+        win_evt_send_key(ptWnd, VK_END);
+        UC_TEST("[N] (TC-HEX-125) END -> uiCursor==15 && iNibble==1 "
+                "(row's last byte, low nibble)",
+                ptView->uiCursor == 15u && ptView->iNibble == 1);
+        iNibSpy = win_D2D_spy_find_fill_rect_color(0.20f, 0.40f, 0.90f,
+                                                    1.0f, ptD2D);
+        ptNibSpy = (iNibSpy >= 0)
+                   ? (const win_D2D_spy_fill_rectangle_t *)
+                         win_D2D_get_spy(iNibSpy, ptD2D, ST_WIN_D2D_SPY_FR)
+                   : NULL;
+        UC_TEST("[N] (TC-HEX-126) D2D spy: last-nibble cursor-overlay "
+                "box captured at column 15",
+                ptNibSpy != NULL);
+
+        /* Step 2: perform the actual "AA" edit on that last byte. */
+        win_evt_send_key(ptWnd, VK_LEFT);   /* nibble 1 -> 0, same col */
+        win_evt_send_char(ptWnd, 'A');      /* high nibble -> 0xA */
+        win_evt_send_char(ptWnd, 'A');      /* low nibble  -> 0xA */
+        UC_TEST("[N] (TC-HEX-127) 'A','A' on the row's last byte -> "
+                "pData[15] == 0xAA",
+                ptView->pData[15] == 0xAAu);
+
+        /* Step 3: fresh capture of the row string's own DrawText box
+         * (unaffected by cursor position - same layout as TC-HEX-117.
+         * .119, re-captured here for a self-contained pairing with
+         * the last-nibble box above). CTRL+HOME also resets the
+         * cursor to byte 0 for the TAB/'Z' group right below, which
+         * expects pData[0]. */
+        win_D2D_spy_reset(ptD2D);
+        win_evt_send_ctrl_key(ptWnd, VK_HOME);
+        iRowSpy2 = win_D2D_spy_find_text("0E AA", ptD2D);
+        ptRowSpy2 = (iRowSpy2 >= 0)
+                    ? (const win_D2D_spy_draw_text_t *)
+                          win_D2D_get_spy(iRowSpy2, ptD2D, ST_WIN_D2D_SPY_DT)
+                    : NULL;
+        UC_TEST("[N] (TC-HEX-128) D2D spy: row string shows the edited "
+                "byte ('...0D 0E AA' at the row's tail)",
+                ptRowSpy2 != NULL);
+
+        fRowRightEdge = (ptRowSpy2 != NULL)
+                        ? ptRowSpy2->tRect.fX + ptRowSpy2->tRect.fW : -1.0f;
+        fNibRightEdge = (ptNibSpy != NULL)
+                        ? ptNibSpy->tRect.fX + ptNibSpy->tRect.fW : -1.0f;
+        fGap = fRowRightEdge - fNibRightEdge;
+
+        printf("      [diag] INT-HEX-011 row-box right edge=%.2f px | "
+               "INT-HEX-014 last-nibble box right edge=%.2f px | "
+               "measured box-to-box gap=%.2f px (%.2f cells) | "
+               "predicted extra drift of the last nibble vs the row's "
+               "REAL (fractional) glyph position at column 15 = "
+               "%.2f px\n",
+               (double)fRowRightEdge, (double)fNibRightEdge,
+               (double)fGap,
+               (ptView->iCellW > 0)
+                   ? (double)(fGap / (float)ptView->iCellW) : 0.0,
+               (double)(47.0f * fFrac2));
+
+        UC_TEST("[N] (TC-HEX-129) INT-HEX-011's row-box far-right bound "
+                "and INT-HEX-014's last-nibble box bound are two "
+                "DIFFERENT boxes, one design cell apart - not the same "
+                "bound, confirming the far-right bound and the "
+                "last-character-drawing bound genuinely differ",
+                ptRowSpy2 != NULL && ptNibSpy != NULL
+                && fGap > (0.5f * (float)ptView->iCellW)
+                && fGap < (1.5f * (float)ptView->iCellW));
+
+        /* FIXED: the last-nibble box itself (not just its distance
+         * from the row box) must sit at the mathematically correct
+         * column-15 position - iHexX + 47*fMonoCellW - not the old
+         * int-grid position that drifted ~7px short. */
+        UC_TEST("[N] (TC-HEX-130) FIXED: last-nibble cursor-overlay box "
+                "at column 15 sits within 0.05px of the row's real "
+                "glyph position for that column",
+                ptNibSpy != NULL
+                && fabsf(ptNibSpy->tRect.fX
+                         - ((float)ptView->iHexX
+                            + 47.0f * ptD2D->fMonoCellW)) < 0.05f);
     }
 
     /* -- [EDIT_HEX]103. default: ASCII zone byte edit -- */

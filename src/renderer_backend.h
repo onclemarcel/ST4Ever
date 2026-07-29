@@ -105,6 +105,24 @@ st_error_t renderer_platform_get_font_metrics(
                                      int                *piCellH);
 
 /*
+ * renderer_platform_get_font_metrics_f() - Query character cell size,
+ * at full (fractional) precision - see renderer_get_font_metrics_f().
+ *
+ * Parameters:
+ *   ptCtx    [in]  : Renderer handle.
+ *   eFontId  [in]  : Font to query.
+ *   pfCellW  [out] : Character cell width in pixels (fractional).
+ *   pfCellH  [out] : Character cell height in pixels (fractional).
+ *
+ * Returns: ST_NO_ERROR on success, ST_ERROR if ptCtx is NULL.
+ */
+st_error_t renderer_platform_get_font_metrics_f(
+                                     struct renderer_s  *ptCtx,
+                                     renderer_font_id_t  eFontId,
+                                     float              *pfCellW,
+                                     float              *pfCellH);
+
+/*
  * renderer_platform_begin_draw() - Begin a rendering frame.
  *
  * Calls BeginDraw (D2D) or clears the back-buffer (X11 Pixmap)

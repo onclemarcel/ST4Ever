@@ -2269,6 +2269,142 @@ chacun de ces fichiers, même traitement que les trouvailles rétroactives de
 
 ---
 
+### Session 2026-07-29 — `edit_hex.c` : bug visuel de troncature du dernier
+octet dans la vue hex (BUG-15), corrigé le jour même
+
+**BUG-15 — Dernier(s) octet(s) d'une ligne hex invisibles + curseur qui dérive
+vers la droite au fur et à mesure des flèches DROITE/FIN** → **CORRIGÉ**
+
+Contexte : Tonton Marcel soupçonnait, en relisant `use_case_09.c` fraîchement
+migré vers R23-R28, un défaut visuel dans la vue `edit hex` (UC9/UC10) : les
+derniers octets d'une ligne de 16 octets ne sont pas visibles à l'écran, et le
+curseur semble légèrement décalé de plus en plus vers la droite au fur et à
+mesure des appuis sur DROITE/FIN. Plutôt que de lire directement `edit_hex.c`,
+il a utilisé la traçabilité `INT-HEX-NNN`/`TC-HEX-NNN` de `use_case_09.c`
+(campagne R23-R28) pour naviguer vers les tests concernés et demander des
+vérifications supplémentaires — confirmant au passage que les spies D2D (R27)
+et la traçabilité de test sont directement exploitables pour investiguer un
+bug purement visuel sans toucher au code source.
+
+**Root cause** : `renderer_platform_get_font_metrics()` (`win_D2D.c`) retourne
+la largeur de cellule mono-espace en la tronquant en `int`
+(`(int)ptD2D->fMonoCellW`). `edit_hex.c` (`ehex_render()`) utilisait cet
+`iCellW` tronqué pour deux calculs sensibles :
+1. La largeur de la boîte passée à `renderer_draw_text()` pour la ligne hex
+   complète (`EDIT_HEX_HEX_CHARS * iCellW`, soit 49 colonnes) — or cette boîte
+   est dessinée avec `D2D1_DRAW_TEXT_OPTIONS_CLIP` (comportement documenté de
+   `renderer_draw_text()`, `renderer.h`), et DirectWrite (mode
+   `DWRITE_MEASURING_MODE_NATURAL`) calcule lui-même la largeur réelle
+   nécessaire à partir de la métrique **fractionnaire** exacte de la police —
+   toujours ≥ la boîte tronquée. Mesuré en conditions réelles : `fMonoCellW
+   = 7.1475`, `iCellW = 7` → déficit de 7.23 px sur 49 colonnes, soit **plus
+   d'un caractère complet** silencieusement coupé par CLIP.
+2. La position de l'incrustation curseur (surbrillance nibble courant),
+   calculée indépendamment via `iHexX + iPos*iCellW` (une seule case, son
+   propre appel `DrawText`/`FillRectangle`) — alors que la ligne hex complète
+   est dessinée en un seul appel continu, positionné par DirectWrite selon
+   l'avance réelle (fractionnaire) de la police. L'erreur de position croît
+   avec la colonne : 0.44 px à la colonne 1, 6.93 px à la colonne 15 (dernier
+   octet de la ligne) — measuré via `use_case_09.c` (`TC-HEX-117..130`,
+   nouveaux tests ajoutés pendant cette investigation).
+
+**Fix** : nouvelle fonction portable `renderer_get_font_metrics_f()`
+(`renderer.h`/`renderer.c`, tags `[RND]22-23`) + son pendant plateforme
+`renderer_platform_get_font_metrics_f()` (`renderer_backend.h`/`win_D2D.c`),
+miroir exact de la fonction `int` existante mais sans troncature — ajoutée en
+tant que fonction **additive** (aucune signature existante modifiée, donc
+aucun des 9 autres modules consommateurs de `renderer_get_font_metrics()`
+n'est touché). `edit_hex_view_t` gagne deux champs `fCellW`/`fCellH`
+(`edit_hex.h`), peuplés dans `ehex_event_callback()` (`GUI_EVT_PAINT`) juste
+après l'appel `int` existant. `ehex_render()` et `ehex_disasm_render()`
+utilisent désormais `fCellW` pour : la largeur de la boîte CLIP de la ligne
+hex, la largeur du panneau désassembleur (même risque, même corrigé par
+prudence), et la position + largeur de l'incrustation curseur HEX/ASCII.
+Les anchors de colonnes (`iHexX`/`iAsciiX`/`iDisasmX`) et le hit-test souris
+restent en `int` — non affectés (ce sont des ancres arbitraires
+auto-cohérentes, pas des largeurs de boîte `CLIP`).
+
+**Validation** : `use_case_09.c` étendu avec `TC-HEX-117..130` (13 nouveaux
+tests, tags `INT-HEX-011/013/014` étendus par plage `TC-HEX-NNN..MMM/TC-HEX-
+PPP..QQQ` — R23/R14 : plusieurs plages pour un même INTENT) : ligne hex
+complète (0x00-0x0F) visible dans le spy `DrawText`, déficit de boîte CLIP
+ramené à 0.00 px, dérive du curseur ramenée sous 0.05 px à la colonne 15
+(mesurée contre `iHexX + iPos*fMonoCellW`, la position réelle DirectWrite).
+`use_case_03.c` étendu avec `TC-RND-083..088` (garde `NULL` sur la nouvelle
+fonction, même profondeur que le test existant de sa jumelle `int`).
+`make tests` : 0 warning / 0 failure. `check_tags.py --strict` (global et
+`--module RND`/`--module EDIT_HEX`) : toujours 4 erreurs pré-existantes hors
+périmètre (ST.c/CPU.c/exec.c/gui.c), 0 nouvelle erreur.
+
+**Portée non traitée** : le même risque (boîte `CLIP` dimensionnée depuis un
+`iCellW` tronqué, pour du texte multi-caractères) existe potentiellement dans
+tout autre module consommant `RENDERER_FONT_MONO` pour des lignes longues —
+`dir.c`, `edit_txt.c`, `mount.c`, `exec_asm.c`, `exec_mem.c`, `exec_cpu.c`,
+`exec_mon.c`. Non auditée ni corrigée ici (hors périmètre de cette session,
+`edit_hex.c` étant le seul module explicitement signalé) ; `R30` ci-dessous
+documente le principe pour qu'un futur audit/refactor de ces modules sache
+appliquer le même correctif s'il constate le même symptôme.
+
+**R30 — Boîte `CLIP` multi-caractères : utiliser `renderer_get_font_metrics_f()`,
+pas `renderer_get_font_metrics()`, dès que le texte dépasse quelques
+caractères** *(établie 2026-07-29, BUG-15)*
+
+`renderer_draw_text()` dessine toujours avec `D2D1_DRAW_TEXT_OPTIONS_CLIP`
+(contrat documenté dans `renderer.h`). Pour une boîte de largeur `N * iCellW`
+(int tronqué), le déficit accumulé par rapport à la largeur réelle nécessaire
+(`N * fMonoCellW`) croît avec `N` — au-delà d'un certain nombre de colonnes
+(dépend de la police/DPI ; mesuré ≈ 1 caractère complet pour N=49 sur ce
+poste), CLIP coupe silencieusement la fin du texte. Toute vue qui dessine une
+chaîne mono-espace de plus de quelques caractères dans une boîte dont la
+largeur est calculée à partir d'`iCellW` — et *a fortiori* toute incrustation
+(curseur, surbrillance) positionnée indépendamment d'une ligne de texte
+continue — doit utiliser `renderer_get_font_metrics_f()` (`fCellW`/`fCellH`,
+précision fractionnaire) pour ce calcul de largeur/position, et réserver
+`renderer_get_font_metrics()` (`iCellW`/`iCellH`, tronqué) aux calculs où une
+imprécision de rendu de moins d'une cellule est sans conséquence visuelle
+(hit-test souris, hauteur de ligne, ancres de colonnes auto-cohérentes).
+
+**P75 — Auditer `dir.c`/`edit_txt.c`/`mount.c`/`exec_asm.c`/`exec_mem.c`/
+`exec_cpu.c`/`exec_mon.c` pour le même risque de troncature CLIP (R30)** →
+**À ARBITRER**
+
+Question posée par Tonton Marcel le jour même (2026-07-29) : `R30` documente
+le principe pour de futurs développements, mais ne fait qu'espérer qu'un
+développeur (humain ou Claude) s'en souvienne en retouchant l'un de ces 7
+modules — cela ne garantit pas que le même bug visuel (ou sa variante moins
+grave, la simple dérive de position) soit réellement corrigé ailleurs. Faut-il
+rattacher cet audit à **UC31** (dette technique déjà en cours,
+`fopen`/`opendir` Étape 2 en cours dans le même UC) ou à un nouveau numéro ?
+
+Avis Claude : **ACCEPTÉ — rattaché à UC31, pas de nouveau numéro**. UC31 est
+déjà le panier générique "corrections techniques accumulées, traitées avant
+UC101" (P68 `cpu_fetch_word`, P69 dir multi-fenêtres, P71 rescan-on-expand,
+Étape 2 migration `file.c`) — ce correctif est de même nature (mécanique,
+borné, découvert en marge d'une session de test, sans impact fonctionnel
+nouveau) et ne justifie pas un numéro dédié. Périmètre attendu pour l'audit,
+module par module : (1) le module dessine-t-il une chaîne mono-espace de plus
+de ~15-20 caractères dans une boîte `renderer_rect_t` dont la largeur dérive
+d'`iCellW` ? Si non (labels courts, cellules 1 caractère type `dir.c`/colonne
+fichier), pas de risque de troncature visible — seulement une dérive de
+position sub-pixel négligeable, laisser tel quel. Si oui, ajouter
+`fCellW`/`fCellH` au struct de vue concerné (même pattern qu'`edit_hex_view_t`)
+et router uniquement les boîtes `CLIP` concernées + toute incrustation
+positionnée indépendamment d'une ligne continue (curseur, sélection,
+surbrillance) — jamais les ancres de colonnes ni le hit-test souris (cf. R30).
+Candidats les plus probables par examen rapide du code : `exec_asm.c`
+(colonnes hex+désassemblage, lignes potentiellement longues comme le panneau
+disasm d'`edit_hex.c` déjà corrigé) et `mount.c` (ligne de propriétés BPB,
+`ehex_render_band()` avait un risque comparable avant d'être jugé négligeable
+— même calibrage à refaire côté `mount.c`). `dir.c`/`edit_txt.c` dessinent des
+caractères/lignes un par un ou dans des boîtes larges (fenêtre entière) —
+risque a priori faible, à confirmer plutôt qu'à supposer.
+
+| Proposition | Décision | UC cible |
+|-------------|----------|----------|
+| P75 (audit CLIP/iCellW dans dir/edit_txt/mount/exec_asm/exec_mem/exec_cpu/exec_mon) | ACCEPTÉ | UC31 |
+
+---
+
 ## 8. NOTES à propos de l'extension : ST Revival sur Pi Zero Bare Metal
 
 ### 8.1 Vision et objectif

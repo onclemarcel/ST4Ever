@@ -111,6 +111,26 @@ st_error_t renderer_get_font_metrics(renderer_t         hCtx,
 
 ////////////////////////////////////////////////////////////////////////
 //
+st_error_t renderer_get_font_metrics_f(renderer_t         hCtx,
+                                        renderer_font_id_t eFontId,
+                                        float             *pfCellW,
+                                        float             *pfCellH)
+{
+    /* -- [RND]22. renderer_get_font_metrics_f rejects NULL params -- */
+    if (hCtx == NULL || pfCellW == NULL || pfCellH == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+
+    /* -- [RND]23. Call platform-specific font metrics get function
+     * (float precision) -- */
+    return renderer_platform_get_font_metrics_f(
+               (struct renderer_s *)hCtx, eFontId, pfCellW, pfCellH);
+}
+
+////////////////////////////////////////////////////////////////////////
+//
 st_error_t renderer_begin_draw(renderer_t             hCtx,
                                 const renderer_color_t *ptBgColor)
 {

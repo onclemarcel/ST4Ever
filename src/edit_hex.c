@@ -147,6 +147,24 @@ static void       ehex_disasm_render(edit_hex_view_t *ptV);
  * File I/O
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_load() - validate szPath and load its full contents into ptV.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view whose pData/uiSize are filled with the
+ *                      loaded file contents
+ *   szPath [IN]     : path of the file to load
+ *
+ * Returns:
+ *   ST_NO_ERROR : file validated (exists, not a dir, within
+ *                 EDIT_HEX_MAX_SIZE) and fully read into ptV->pData
+ *   ST_ERROR    : file_stat()/file_open()/file_read() failure, path
+ *                 missing, path is a directory, or file too large
+ *
+ * This helper is currently called by:
+ * - edit_hex_open() - run when opening a file in the hex view
+ *
+ */
 static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
 {
     file_stat_t tStat;
@@ -230,9 +248,23 @@ static st_error_t ehex_load(edit_hex_view_t *ptV, const char *szPath)
    | ((st_u32_t)(p)[(off)+2u] <<  8) |  (st_u32_t)(p)[(off)+3u])
 
 /*
- * If sector 0 contains a valid FAT12 BPB, assign structural sector
- * types directly (deterministic, no ML needed for boot/FAT/dir).
- * Returns ST_TRUE on success; data sectors stay SECTOR_UNKNOWN.
+ * ehex_classify_by_bpb() - classify structural sectors from sector 0's
+ *                           FAT12 BPB (boot/FAT/root dir), deterministic
+ *                           and needing no ML pass.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose pData is read; aeSecType[] and the
+ *                  iBpbFat1Lba/iBpbFat2Lba/iBpbRootLba/iBpbDataLba
+ *                  layout cache are written on success
+ *
+ * Returns:
+ *   ST_TRUE  : sector 0 held a valid BPB, structural sectors classified
+ *   ST_FALSE : sector 0 is not a valid BPB, aeSecType[] left untouched
+ *              (data sectors stay SECTOR_UNKNOWN either way)
+ *
+ * This helper is currently called by:
+ * - ehex_classify_sectors() - run as Phase 1 of sector classification
+ *
  */
 static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
 {
@@ -321,9 +353,22 @@ static st_bool_t ehex_classify_by_bpb(edit_hex_view_t *ptV)
 }
 
 /*
- * If sector iSec has PRG magic 0x601A and a valid header, classify
- * iSec and subsequent sectors by section (.text / .data / .symbol).
- * Only fires when the sector is still SECTOR_UNKNOWN.
+ * ehex_classify_prg_at() - classify iSec and the sectors following it
+ *                           as .text/.data/.symbol when iSec starts a
+ *                           valid PRG (magic 0x601A, sizes that fit).
+ *
+ * Parameters:
+ *   ptV  [IN/OUT] : view whose pData is read and aeSecType[] is
+ *                   written for the sectors covered by the PRG
+ *   iSec [IN]     : index of the sector to probe for a PRG header
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_classify_sectors() - run as Phase 2, once per sector whose
+ *   first two bytes look like a PRG magic and is still SECTOR_UNKNOWN
+ *
  */
 static void ehex_classify_prg_at(edit_hex_view_t *ptV, int iSec)
 {
@@ -366,9 +411,23 @@ static void ehex_classify_prg_at(edit_hex_view_t *ptV, int iSec)
 }
 
 /*
- * Returns ST_TRUE if the sector looks like a FAT12 directory cluster:
- * >= 10 of 16 slots valid (printable name, valid attr, or 0x00/0xE5)
- * AND at least 1 real non-zero entry (avoids mistaking BSS for dir).
+ * ehex_sector_is_subdir() - heuristically detect whether a raw sector
+ *                            looks like a FAT12 directory cluster.
+ *
+ * Parameters:
+ *   p [IN] : pointer to the 512-byte sector buffer to inspect
+ *
+ * Returns:
+ *   ST_TRUE  : >= 10 of the 16 directory-entry slots are valid
+ *              (printable name, valid attr, or 0x00/0xE5) AND at
+ *              least 1 is a real non-zero entry (avoids mistaking a
+ *              BSS/zero-filled sector for a directory)
+ *   ST_FALSE : otherwise
+ *
+ * This helper is currently called by:
+ * - ehex_classify_sectors() - run as Phase 3, once per sector still
+ *   SECTOR_UNKNOWN after the BPB and PRG passes
+ *
  */
 static st_bool_t ehex_sector_is_subdir(const st_u8_t *p)
 {
@@ -403,12 +462,23 @@ static st_bool_t ehex_sector_is_subdir(const st_u8_t *p)
 }
 
 /*
- * Classify every SA_SECTOR_SIZE-byte block in pData.
- * Phase 1: BPB-based layout (structural sectors — deterministic).
- * Phase 2: PRG magic scan (.text / .data / .symbol coloring).
- * Phase 3: Subdirectory scan (dir_density heuristic).
- * Phase 4: ML classifier for remaining SECTOR_UNKNOWN sectors.
- * Non-fatal: any failure simply leaves iSecCount == 0.
+ * ehex_classify_sectors() - classify every SA_SECTOR_SIZE-byte block of
+ *                            pData into aeSecType[] via a 4-phase
+ *                            pipeline: BPB-based layout, PRG magic
+ *                            scan, subdirectory heuristic, then an ML
+ *                            classifier for the remaining sectors.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose pData is scanned; aeSecType[] and
+ *                  iSecCount are allocated/populated
+ *
+ * Returns:
+ *   Void - None (non-fatal: any internal failure simply leaves
+ *   iSecCount == 0 / aeSecType[] partially filled)
+ *
+ * This helper is currently called by:
+ * - edit_hex_open() - run once, right after the file is loaded
+ *
  */
 static void ehex_classify_sectors(edit_hex_view_t *ptV)
 {
@@ -499,6 +569,21 @@ static void ehex_classify_sectors(edit_hex_view_t *ptV)
              iTotal, bBpb ? "yes" : "no");
 }
 
+/*
+ * ehex_save() - write ptV->pData back to ptV->szPath and clear bDirty.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose pData/uiSize/szPath are read; bDirty is
+ *                  cleared on success
+ *
+ * Returns:
+ *   ST_NO_ERROR : write completed (including the zero-size no-op case)
+ *   ST_ERROR    : file_open()/file_write() failure
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run on CTRL+S
+ *
+ */
 static st_error_t ehex_save(edit_hex_view_t *ptV)
 {
     file_t *ptFile = NULL;
@@ -530,6 +615,21 @@ static st_error_t ehex_save(edit_hex_view_t *ptV)
  * Title and layout
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_update_title() - rebuild the window title from the file
+ *                        basename and dirty flag, then apply it.
+ *
+ * Parameters:
+ *   ptV [IN] : view whose szPath/bDirty/hWnd are read
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run whenever a key edits the buffer or saves
+ * - ehex_event_callback() - run on GUI_EVT_PAINT
+ *
+ */
 static void ehex_update_title(edit_hex_view_t *ptV)
 {
     char        szTitle[ST_MAX_PATH + 64];
@@ -548,6 +648,24 @@ static void ehex_update_title(edit_hex_view_t *ptV)
     gui_set_title(ptV->hWnd, szTitle);
 }
 
+/*
+ * ehex_recalc_layout() - recompute the address/hex/ASCII/disasm column
+ *                         X offsets from the current cell width.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose iCellW/bShowDisasm are read; iAddrX/
+ *                  iHexX/iAsciiX/iDisasmX are written
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run on F2 (disasm panel toggle changes
+ *   bShowDisasm)
+ * - ehex_event_callback() - run on GUI_EVT_PAINT, once font metrics
+ *   are known
+ *
+ */
 static void ehex_recalc_layout(edit_hex_view_t *ptV)
 {
     int iAsciiEnd;
@@ -574,6 +692,21 @@ static void ehex_recalc_layout(edit_hex_view_t *ptV)
         ptV->iDisasmX = 0;
 }
 
+/*
+ * ehex_row_count() - number of hex rows needed to display ptV->pData.
+ *
+ * Parameters:
+ *   ptV [IN] : view whose uiSize is read
+ *
+ * Returns:
+ *   the row count (at least 1, even for an empty file)
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run to bound the visible row loop
+ * - ehex_handle_click() - run to clamp a click's row to the buffer
+ * - ehex_event_callback() - run on GUI_EVT_SCROLL to clamp iScrollRow
+ *
+ */
 static int ehex_row_count(const edit_hex_view_t *ptV)
 {
     /* -- [EDIT_HEX]37. empty file guard: 1 row -- */
@@ -583,7 +716,25 @@ static int ehex_row_count(const edit_hex_view_t *ptV)
                  / EDIT_HEX_BYTES_PER_ROW);
 }
 
-/* Height of the hex+disasm area (window height minus info band). */
+/*
+ * ehex_hex_area_h() - pixel height of the hex+disasm area, i.e. the
+ *                      window height minus the info band.
+ *
+ * Parameters:
+ *   ptV [IN] : view whose iWndHeight/iCellH are read
+ *
+ * Returns:
+ *   the available height in pixels (falls back to iWndHeight when no
+ *   cell metrics are known yet, i.e. iCellH <= 0)
+ *
+ * This helper is currently called by:
+ * - ehex_scroll_to_cursor() - run to bound the visible row count
+ * - ehex_disasm_scroll_to_cursor() - run to bound the visible row count
+ * - ehex_disasm_render() - run to bound the visible row count
+ * - ehex_render() - run to bound the visible row count
+ * - ehex_handle_key() - run to bound PAGE_UP/PAGE_DOWN movement
+ *
+ */
 static int ehex_hex_area_h(const edit_hex_view_t *ptV)
 {
     int iBandH = (ptV->iCellH > 0)
@@ -593,6 +744,25 @@ static int ehex_hex_area_h(const edit_hex_view_t *ptV)
     return (iAvail > 0) ? iAvail : ptV->iWndHeight;
 }
 
+/*
+ * ehex_scroll_to_cursor() - clamp iScrollRow so the hex row containing
+ *                            uiCursor stays visible.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose uiCursor/iCellH are read; iScrollRow is
+ *                  written
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run after any cursor-moving key
+ * - ehex_handle_click() - run after a hex/ASCII click moves the cursor
+ * - ehex_jump_to_lba() - run after jumping to a sector's first byte
+ * - edit_hex_set_cursor_pos() - run after an external cursor jump
+ *   (UC24D label navigation)
+ *
+ */
 static void ehex_scroll_to_cursor(edit_hex_view_t *ptV)
 {
     int iCurRow;
@@ -615,7 +785,23 @@ static void ehex_scroll_to_cursor(edit_hex_view_t *ptV)
  * Row string builders
  * ------------------------------------------------------------------ */
 
-/* szOut must be at least EDIT_HEX_HEX_CHARS+1 bytes */
+/*
+ * ehex_build_hex_row() - format row iRow of ptV->pData as a
+ *                         hex-nibble string ("XX XX ... XX").
+ *
+ * Parameters:
+ *   ptV    [IN]  : view whose pData/uiSize are read
+ *   iRow   [IN]  : row index to format
+ *   szOut  [OUT] : buffer receiving the formatted row, must be at
+ *                  least EDIT_HEX_HEX_CHARS+1 bytes
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run once per visible row
+ *
+ */
 static void ehex_build_hex_row(const edit_hex_view_t *ptV,
                                 int iRow, char *szOut)
 {
@@ -640,7 +826,24 @@ static void ehex_build_hex_row(const edit_hex_view_t *ptV,
     }
 }
 
-/* szOut must be at least EDIT_HEX_ASCII_CHARS+1 bytes */
+/*
+ * ehex_build_asc_row() - format row iRow of ptV->pData as a
+ *                         printable-ASCII string (non-printable bytes
+ *                         shown as '.').
+ *
+ * Parameters:
+ *   ptV    [IN]  : view whose pData/uiSize are read
+ *   iRow   [IN]  : row index to format
+ *   szOut  [OUT] : buffer receiving the formatted row, must be at
+ *                  least EDIT_HEX_ASCII_CHARS+1 bytes
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run once per visible row
+ *
+ */
 static void ehex_build_asc_row(const edit_hex_view_t *ptV,
                                 int iRow, char *szOut)
 {
@@ -669,9 +872,24 @@ static void ehex_build_asc_row(const edit_hex_view_t *ptV,
  * ------------------------------------------------------------------ */
 
 /*
- * Rebuild the disasm cache centered around uiCursor.  Called after
- * any cursor move.  Updates iDisasmCursorIdx via
- * ehex_disasm_find_cursor().
+ * ehex_disasm_cache_update() - rebuild the disasm cache window
+ *                               centered around uiCursor, then locate
+ *                               the cursor's instruction within it.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose pData/uiCursor/atDisasmCache capacity
+ *                  are read; atDisasmCache[]/iDisasmCacheCount/
+ *                  uiDisasmCacheBase are written
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run after any key that moves the cursor while
+ *   the disasm panel is shown
+ * - ehex_event_callback() - run once on GUI_EVT_PAINT to build the
+ *   initial cache
+ *
  */
 static void ehex_disasm_cache_update(edit_hex_view_t *ptV)
 {
@@ -711,8 +929,25 @@ static void ehex_disasm_cache_update(edit_hex_view_t *ptV)
 }
 
 /*
- * Find the cache index of the instruction that contains uiCursor.
- * Updates iDisasmCursorIdx and calls ehex_disasm_scroll_to_cursor().
+ * ehex_disasm_find_cursor() - locate the cached instruction that
+ *                              contains uiCursor and scroll the
+ *                              disasm panel to it.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose atDisasmCache[]/iDisasmCacheCount/
+ *                  uiCursor are read; iDisasmCursorIdx is written
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_disasm_cache_update() - run after the cache is rebuilt
+ * - ehex_handle_key() - run after a key moves the cursor
+ * - ehex_handle_click() - run after a click moves the cursor
+ * - ehex_jump_to_lba() - run after jumping to a sector's first byte
+ * - edit_hex_set_cursor_pos() - run after an external cursor jump
+ *   (UC24D label navigation)
+ *
  */
 static void ehex_disasm_find_cursor(edit_hex_view_t *ptV)
 {
@@ -743,7 +978,23 @@ static void ehex_disasm_find_cursor(edit_hex_view_t *ptV)
 }
 
 /*
- * Ensure the disasm cursor instruction is visible in the panel.
+ * ehex_disasm_scroll_to_cursor() - clamp iDisasmScrollRow so the
+ *                                   instruction at iDisasmCursorIdx
+ *                                   stays visible in the disasm panel.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose iDisasmCursorIdx/iCellH are read;
+ *                  iDisasmScrollRow is written
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_disasm_find_cursor() - run after the cursor's cache index
+ *   is (re)located
+ * - ehex_handle_key() - run on UP/DOWN/PAGE_UP/PAGE_DOWN while the
+ *   cursor is in the disasm zone
+ *
  */
 static void ehex_disasm_scroll_to_cursor(edit_hex_view_t *ptV)
 {
@@ -764,8 +1015,21 @@ static void ehex_disasm_scroll_to_cursor(edit_hex_view_t *ptV)
 }
 
 /*
- * Render the disassembly panel (separator + instruction lines).
- * Called from ehex_render() when bShowDisasm is TRUE.
+ * ehex_disasm_render() - draw the disassembly panel (separator +
+ *                         cached instruction lines, cursor row
+ *                         highlighted).
+ *
+ * Parameters:
+ *   ptV [IN] : view whose atDisasmCache[]/iDisasmCacheCount/
+ *              iDisasmScrollRow/iDisasmCursorIdx are read and drawn
+ *              via ptV->hRenderer
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run when bShowDisasm is TRUE
+ *
  */
 static void ehex_disasm_render(edit_hex_view_t *ptV)
 {
@@ -782,7 +1046,11 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
     if (ptV->iDisasmX <= 0 || ptV->hRenderer == NULL) return;
 
     iSep2X   = ptV->iAsciiX + EDIT_HEX_ASCII_CHARS * ptV->iCellW;
-    fPanelW  = (float)(EDIT_HEX_DISASM_PANEL_CHARS * ptV->iCellW);
+    /* 2026-07-29 fix: fCellW, not the truncated iCellW - same CLIP
+     * box under-sizing issue as the hex row (see ehex_render()); an
+     * instruction/operand string can be truncated near the right
+     * edge of the panel otherwise. */
+    fPanelW  = (float)EDIT_HEX_DISASM_PANEL_CHARS * ptV->fCellW;
     iVisRows = (ptV->iCellH > 0)
                ? ehex_hex_area_h(ptV) / ptV->iCellH : 1;
     if (iVisRows < 1) iVisRows = 1;
@@ -863,8 +1131,25 @@ static void ehex_disasm_render(edit_hex_view_t *ptV)
  * ------------------------------------------------------------------ */
 
 /*
- * Sync szBandNote / iBandNotePos from ptAnnot for the current sector.
- * No-op when zone is BAND_NOTE (preserves the edit buffer).
+ * ehex_band_sync() - refresh szBandNote/iBandNotePos from ptAnnot for
+ *                     the sector under the cursor.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose uiCursor/ptAnnot/eZone are read;
+ *                  szBandNote/iBandNotePos/iBandLastSec are written
+ *
+ * Returns:
+ *   Void - None (no-op while eZone is HEX_ZONE_BAND_NOTE, to preserve
+ *   the in-progress edit buffer; also a no-op when the cursor is
+ *   still within the previously synced sector)
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run once per frame, before ehex_render_band()
+ * - ehex_handle_key() - run after a key moves the cursor to a
+ *   different sector
+ * - ehex_handle_click() - run after a click moves the cursor to a
+ *   different sector
+ *
  */
 static void ehex_band_sync(edit_hex_view_t *ptV)
 {
@@ -897,9 +1182,22 @@ static void ehex_band_sync(edit_hex_view_t *ptV)
 }
 
 /*
- * Render the two-row info band at the bottom of the window.
- *   Row 1: current sector LBA, type name, BPB layout if available.
- *   Row 2: annotation note (editable when zone is BAND_NOTE).
+ * ehex_render_band() - draw the two-row info band at the bottom of
+ *                       the window: row 1 is the current sector's
+ *                       LBA/type/BPB layout, row 2 is its annotation
+ *                       note (editable when eZone is BAND_NOTE).
+ *
+ * Parameters:
+ *   ptV [IN] : view whose uiCursor, aeSecType[], the iBpb* layout
+ *              cache, ptAnnot and szBandNote are read and drawn via
+ *              ptV->hRenderer
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_render() - run once per frame, after ehex_band_sync()
+ *
  */
 static void ehex_render_band(edit_hex_view_t *ptV)
 {
@@ -1143,6 +1441,21 @@ static void ehex_render_band(edit_hex_view_t *ptV)
  * Rendering
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_render() - draw one full frame: address/hex/ASCII columns,
+ *                  the optional disasm panel, then the info band.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose buffers/cursor/scroll state are read
+ *                  and drawn via ptV->hRenderer
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_event_callback() - run on GUI_EVT_PAINT
+ *
+ */
 static void ehex_render(edit_hex_view_t *ptV)
 {
     int    iVisRows;
@@ -1157,8 +1470,8 @@ static void ehex_render(edit_hex_view_t *ptV)
     renderer_rect_t tRect;
     int    iCurRow;
     int    iCurCol;
-    int    iHexCurX;
-    int    iAscCurX;
+    float  fHexCurX;
+    float  fAscCurX;
     int    iSepX;
 
     /* -- [EDIT_HEX]67. no-renderer guard -- */
@@ -1171,12 +1484,20 @@ static void ehex_render(edit_hex_view_t *ptV)
     iCurCol   = (int)(ptV->uiCursor % EDIT_HEX_BYTES_PER_ROW);
     iSepX     = ptV->iHexX + EDIT_HEX_HEX_CHARS * ptV->iCellW;
 
+    /* Hex/ASCII cursor X (2026-07-29 fix): computed in float from
+     * fCellW, not the truncated int iCellW - the hex row string is a
+     * single continuous DrawText call laid out by the font's real,
+     * fractional per-character advance (DWRITE_MEASURING_MODE_NATURAL,
+     * win_D2D.c), so a position derived from the truncated int grid
+     * drifts away from where that character actually renders as the
+     * column index grows (see 2026-07-29 diagnostic session,
+     * use_case_09.c TC-HEX-120..124). */
     /* Hex cursor X: col*3 + (col>=8?1:0) + nibble → cell             */
-    iHexCurX = ptV->iHexX
-             + (iCurCol * 3 + (iCurCol >= 8 ? 1 : 0) + ptV->iNibble)
-             * ptV->iCellW;
+    fHexCurX = (float)ptV->iHexX
+             + (float)(iCurCol * 3 + (iCurCol >= 8 ? 1 : 0)
+                       + ptV->iNibble) * ptV->fCellW;
     /* ASCII cursor X */
-    iAscCurX = ptV->iAsciiX + iCurCol * ptV->iCellW;
+    fAscCurX = (float)ptV->iAsciiX + (float)iCurCol * ptV->fCellW;
 
     renderer_begin_draw(ptV->hRenderer, &g_clrBg);
 
@@ -1250,7 +1571,13 @@ static void ehex_render(edit_hex_view_t *ptV)
         ehex_build_hex_row(ptV, iAbsRow, szHex);
         tRect.fX = (float)ptV->iHexX;
         tRect.fY = fY;
-        tRect.fW = (float)(EDIT_HEX_HEX_CHARS * ptV->iCellW);
+        /* 2026-07-29 fix: fCellW (real font advance), not the
+         * truncated iCellW - otherwise this CLIP box (see
+         * D2D1_DRAW_TEXT_OPTIONS_CLIP, win_D2D.c) ends up narrower
+         * than what DirectWrite actually needs to lay out all
+         * EDIT_HEX_HEX_CHARS columns, silently cutting off the last
+         * byte(s) of every row. */
+        tRect.fW = (float)EDIT_HEX_HEX_CHARS * ptV->fCellW;
         tRect.fH = (float)ptV->iCellH;
         renderer_draw_text(ptV->hRenderer, szHex, &tRect,
                            &g_clrHex, RENDERER_FONT_MONO,
@@ -1293,9 +1620,9 @@ static void ehex_render(edit_hex_view_t *ptV)
             &&  ptV->uiCursor < ptV->uiSize)
             {
                 /* Filled rect over cursor nibble */
-                tRect.fX = (float)iHexCurX;
+                tRect.fX = fHexCurX;
                 tRect.fY = fY;
-                tRect.fW = (float)ptV->iCellW;
+                tRect.fW = ptV->fCellW;
                 tRect.fH = (float)ptV->iCellH;
                 renderer_fill_rect(ptV->hRenderer, &tRect,
                                    &g_clrCurHex);
@@ -1318,9 +1645,9 @@ static void ehex_render(edit_hex_view_t *ptV)
             &&  ptV->uiCursor < ptV->uiSize)
             {
                 unsigned b = ptV->pData[ptV->uiCursor];
-                tRect.fX = (float)iAscCurX;
+                tRect.fX = fAscCurX;
                 tRect.fY = fY;
-                tRect.fW = (float)ptV->iCellW;
+                tRect.fW = ptV->fCellW;
                 tRect.fH = (float)ptV->iCellH;
                 renderer_fill_rect(ptV->hRenderer, &tRect,
                                    &g_clrCurAsc);
@@ -1352,6 +1679,22 @@ static void ehex_render(edit_hex_view_t *ptV)
  * Cursor movement helpers
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_move() - move uiCursor by iDelta bytes, clamped to
+ *                [0, uiSize-1], and reset the nibble sub-position.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view whose uiCursor/iNibble are written
+ *   iDelta [IN]     : signed byte offset to move by
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_handle_key() - run on UP/DOWN/PAGE_UP/PAGE_DOWN in the
+ *   HEX/ASCII zones
+ *
+ */
 static void ehex_move(edit_hex_view_t *ptV, int iDelta)
 {
     /* -- [EDIT_HEX]75. cursor delta clamp to [0, uiSize-1] -- */
@@ -1367,6 +1710,26 @@ static void ehex_move(edit_hex_view_t *ptV, int iDelta)
  * Key handler
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_handle_key() - dispatch a GUI_EVT_KEY_DOWN event to cursor
+ *                      navigation, nibble/byte editing, CTRL+S save,
+ *                      F2 disasm toggle, TAB zone switch and band
+ *                      note editing, depending on the current eZone.
+ *
+ * Parameters:
+ *   ptV    [IN/OUT] : view whose cursor/edit/zone/dirty state is
+ *                     updated
+ *   eKey   [IN]     : decoded navigation/control key
+ *   cChar  [IN]     : decoded printable character, if any
+ *   uiMods [IN]     : modifier bitmask (GUI_MOD_*)
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_event_callback() - run on GUI_EVT_KEY_DOWN
+ *
+ */
 static void ehex_handle_key(edit_hex_view_t *ptV,
                              gui_key_t eKey, char cChar,
                              st_u8_t uiMods)
@@ -1829,6 +2192,23 @@ static void ehex_handle_key(edit_hex_view_t *ptV,
  * Mouse click
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_handle_click() - dispatch a left-button click to the info band
+ *                        (BPB/JSON label hit-test, note zone, UC24D)
+ *                        or to hex/ASCII/disasm cursor positioning.
+ *
+ * Parameters:
+ *   ptV [IN/OUT] : view whose cursor/zone/nibble state is updated
+ *   iX  [IN]     : click X position in window pixels
+ *   iY  [IN]     : click Y position in window pixels
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - ehex_event_callback() - run on GUI_EVT_MOUSE_DOWN (left button)
+ *
+ */
 static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
 {
     int    iRow;
@@ -1984,6 +2364,25 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
  * GUI event callback
  * ------------------------------------------------------------------ */
 
+/*
+ * ehex_event_callback() - dispatch PAINT/RESIZE/KEY_DOWN/MOUSE_DOWN/
+ *                          SCROLL/CLOSE events to the helpers above.
+ *
+ * Parameters:
+ *   hWnd    [IN] : native handle of the window the event was raised on
+ *   ptEvent [IN] : the GUI event to dispatch
+ *   pCtx    [IN] : opaque context pointer, the edit_hex_view_t passed
+ *                  to gui_open_window()
+ *
+ * Returns:
+ *   Void - None
+ *
+ * This helper is currently called by:
+ * - not called directly by name: registered as gui_window_desc_t.
+ *   pfnEvent in edit_hex_open() and invoked by the window thread for
+ *   every GUI event
+ *
+ */
 static void ehex_event_callback(gui_window_t  hWnd,
                                  gui_event_t  *ptEvent,
                                  void         *pCtx)
@@ -2008,6 +2407,10 @@ static void ehex_event_callback(gui_window_t  hWnd,
                                           RENDERER_FONT_MONO,
                                           &ptV->iCellW,
                                           &ptV->iCellH);
+                renderer_get_font_metrics_f(ptV->hRenderer,
+                                          RENDERER_FONT_MONO,
+                                          &ptV->fCellW,
+                                          &ptV->fCellH);
                 ehex_recalc_layout(ptV);
                 /* Build initial disasm cache once cells are known     */
                 if (ptV->bShowDisasm)
@@ -2097,8 +2500,20 @@ static void ehex_event_callback(gui_window_t  hWnd,
  * ------------------------------------------------------------------ */
 
 /*
- * Jump the hex cursor to the first byte of iLba.  Clamps to the last
- * valid sector if iLba is out of range.  No-op if iLba < 0.
+ * ehex_jump_to_lba() - move uiCursor to the first byte of sector iLba.
+ *
+ * Parameters:
+ *   ptV  [IN/OUT] : view whose uiCursor is written
+ *   iLba [IN]     : target sector index (LBA)
+ *
+ * Returns:
+ *   Void - None (no-op if iLba < 0; clamped to the last valid sector
+ *   if iLba is out of range)
+ *
+ * This helper is currently called by:
+ * - ehex_handle_click() - run on a band label click (BPB/JSON labels,
+ *   P49/UC24D)
+ *
  */
 static void ehex_jump_to_lba(edit_hex_view_t *ptV, int iLba)
 {

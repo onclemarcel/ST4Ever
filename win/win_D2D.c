@@ -846,6 +846,41 @@ st_error_t renderer_platform_get_font_metrics(
     return ST_NO_ERROR;
 }
 
+st_error_t renderer_platform_get_font_metrics_f(
+                                      struct renderer_s  *ptCtx,
+                                      renderer_font_id_t  eFontId,
+                                      float              *pfCellW,
+                                      float              *pfCellH)
+{
+    win_d2d_ctx_t *ptD2D;
+
+    // No LOG_TRACE - R22 (established table): queried every layout
+    // pass, same tight-loop category as the other renderer_platform_*
+    // draw primitives - same reasoning as the int-precision sibling
+    // above.
+    if (ptCtx == NULL || pfCellW == NULL || pfCellH == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+
+    ptD2D = (win_d2d_ctx_t *)ptCtx->pPlatform;
+
+    if (eFontId == RENDERER_FONT_MONO && ptD2D != NULL)
+    {
+        *pfCellW = ptD2D->fMonoCellW;
+        *pfCellH = ptD2D->fMonoCellH;
+    }
+    else
+    {
+        /* UI font or fallback */
+        *pfCellW = RENDERER_FONT_SIZE_UI;
+        *pfCellH = RENDERER_FONT_SIZE_UI * 1.4f;
+    }
+
+    return ST_NO_ERROR;
+}
+
 st_error_t renderer_platform_begin_draw(
                                       struct renderer_s      *ptCtx,
                                       const renderer_color_t *ptBgColor)
