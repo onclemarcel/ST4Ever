@@ -586,13 +586,13 @@ static void uc01_test_cpu(void)
  * ------------------------------------------------------------------ */
 
 /*
- * uc01_test_disam() - disasm_range nominal, zero-length buffer,
- *                     NULL param guards
+ * uc01_test_disasm() - disasm_range nominal, zero-length buffer,
+ *                       NULL param guards
  *
  * Code Coverage:
- *   disassembler.c:
- *   -- [DISAMS]1. Reject any NULL pointer in parameter with ST_ERROR --
- *   -- [DISAMS]2. Disassemble each instruction until end of buffer --   
+ *   disassemble.c:
+ *   -- [DISASM]1. Reject any NULL pointer in parameter with ST_ERROR --
+ *   -- [DISASM]2. Disassemble each instruction until end of buffer --
  *
  * Parameters:
  *   None
@@ -609,7 +609,7 @@ static void uc01_test_disasm(void)
 
     printf("\n--- Test group 4: Disassembler stub ---\n");
 
-    /* -- [DISAMS]1. Reject any NULL pointer in parameter with ST_ERROR -- */
+    /* -- [DISASM]1. Reject any NULL pointer in parameter with ST_ERROR -- */
     /* INTENT[INT-DIS-001 → TC-DIS-001...003 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * NULL pointers must be rejected with ST_ERROR */
     UC_INFO("(INT-DIS-001) Sending NULL pointers to the disassembler");
@@ -625,7 +625,7 @@ static void uc01_test_disasm(void)
     UC_TEST("[R] (TC-DIS-003) disasm_range(NULL puiLines) returns ST_ERROR",
             eR == ST_ERROR);
             
-    /* -- [DISAMS]2. Disassemble each instruction until end of buffer -- */
+    /* -- [DISASM]2. Disassemble each instruction until end of buffer -- */
     /* INTENT[INT-DIS-002 → TC-DIS-004 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * Disassemble an array of 4 bytes = 2 instructions (MOVEQ #42,D0 & RTS) 
      * & show that zero-length buffer leads to no decoded line */

@@ -78,11 +78,18 @@ static st_u16_t disasm_rw(const st_u8_t *p)
     return (st_u16_t)(((st_u16_t)p[0] << 8) | p[1]);
 }
 
+/*
+ * disasm_fmt_words() - format up to 5 raw opcode/extension words as a
+ * space-padded hex column (20 chars wide) for szLine's left margin.
+ * This helper is currently called by: disasm_fmt_line() ([DISASM]21).
+ */
 static void disasm_fmt_words(const disasm_result_t *ptR,
                               char *pOut, size_t uiOutLen)
 {
     int i;
     int iPos = 0;
+
+    /* -- [DISASM]20. STEP: emit "XXXX " per raw word, pad to 20 cols -- */
     for (i = 0; i < ptR->iWordCount && i < 5; i++)
     {
         iPos += snprintf(pOut + iPos, uiOutLen - (size_t)iPos,
@@ -93,9 +100,18 @@ static void disasm_fmt_words(const disasm_result_t *ptR,
     pOut[iPos] = '\0';
 }
 
+/*
+ * disasm_fmt_line() - assemble the final "$addr:  words  MNEM  ops"
+ * formatted szLine from the already-populated result fields. This
+ * helper is currently called by every disasm_* instruction handler
+ * after it fills szMnemonic/szOperands - tested indirectly through
+ * every scenario that inspects tR.szLine.
+ */
 static void disasm_fmt_line(disasm_result_t *ptR)
 {
     char szW[24];
+
+    /* -- [DISASM]21. RESULT: assemble szLine from addr+words+mnem+ops -- */
     disasm_fmt_words(ptR, szW, sizeof(szW));
     snprintf(ptR->szLine, DISASM_LINE_MAX,
              "$%06X:  %s%-8s %s",
@@ -103,10 +119,20 @@ static void disasm_fmt_line(disasm_result_t *ptR)
              ptR->szMnemonic, ptR->szOperands);
 }
 
+/*
+ * disasm_fill_words() - backfill auWords[1..iWordCount-1] with the raw
+ * extension words already consumed by the caller (auWords[0] is set by
+ * the caller itself). This helper is currently called by every
+ * multi-word instruction handler - tested indirectly through every
+ * scenario asserting iWordCount > 1.
+ */
 static void disasm_fill_words(disasm_result_t *ptR,
                                const st_u8_t *pBuf, size_t uiBufLen)
 {
     int i;
+
+    /* -- [DISASM]22. STEP: copy consumed extension words into
+     * auWords[1..] -- */
     for (i = 1; i < ptR->iWordCount && i < 5; i++)
     {
         size_t uiOff = (size_t)(i * 2);
@@ -121,8 +147,13 @@ static void disasm_dc_word(const st_u8_t *pBuf, size_t uiBufLen,
     ptR->uiAddr      = uiAddr;
     ptR->iWordCount  = 1;
     ptR->bValid      = ST_FALSE;
+
+    /* -- [DISASM]23. GUARD: <2 bytes remain -> skip reading auWords[0]
+     * (avoid OOB) -- */
     if (uiBufLen >= 2)
         ptR->auWords[0] = disasm_rw(pBuf);
+
+    /* -- [DISASM]24. RESULT: emit the DC.W $xxxx fallback line -- */
     snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic), "DC.W");
     snprintf(ptR->szOperands, sizeof(ptR->szOperands),
              "$%04X", (unsigned)ptR->auWords[0]);
@@ -157,13 +188,25 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
 
     switch (iMode)
     {
-    case 0: snprintf(szOut, uiOutLen, "%s", g_aszDn[iReg]); return 0;
-    case 1: snprintf(szOut, uiOutLen, "%s", g_aszAn[iReg]); return 0;
-    case 2: snprintf(szOut, uiOutLen, "(%s)", g_aszAn[iReg]); return 0;
-    case 3: snprintf(szOut, uiOutLen, "(%s)+", g_aszAn[iReg]); return 0;
-    case 4: snprintf(szOut, uiOutLen, "-(%s)", g_aszAn[iReg]); return 0;
+    case 0:
+        /* -- [DISASM]25. DISPATCH BRANCH: mode 0 -> Dn -- */
+        snprintf(szOut, uiOutLen, "%s", g_aszDn[iReg]); return 0;
+    case 1:
+        /* -- [DISASM]26. DISPATCH BRANCH: mode 1 -> An -- */
+        snprintf(szOut, uiOutLen, "%s", g_aszAn[iReg]); return 0;
+    case 2:
+        /* -- [DISASM]27. DISPATCH BRANCH: mode 2 -> (An) -- */
+        snprintf(szOut, uiOutLen, "(%s)", g_aszAn[iReg]); return 0;
+    case 3:
+        /* -- [DISASM]28. DISPATCH BRANCH: mode 3 -> (An)+ -- */
+        snprintf(szOut, uiOutLen, "(%s)+", g_aszAn[iReg]); return 0;
+    case 4:
+        /* -- [DISASM]29. DISPATCH BRANCH: mode 4 -> -(An) -- */
+        snprintf(szOut, uiOutLen, "-(%s)", g_aszAn[iReg]); return 0;
 
     case 5:
+        /* -- [DISASM]30. DISPATCH BRANCH: mode 5 -> d16(An); -1 if
+         * <2 ext bytes remain -- */
         if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
         uiW   = disasm_rw(pExt);
         iDisp = (st_i32_t)(st_i16_t)uiW;
@@ -176,6 +219,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
         return 1;
 
     case 6:
+        /* -- [DISASM]31. DISPATCH BRANCH: mode 6 -> d8(An,Xn) brief
+         * ext word; -1 if <2 ext bytes remain -- */
         if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
         uiW    = disasm_rw(pExt);
         iIAn   = (uiW >> 15) & 1;
@@ -198,6 +243,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
         switch (iReg)
         {
         case 0:
+            /* -- [DISASM]32. DISPATCH BRANCH: mode7 reg0 -> abs.W,
+             * sign-extends if bit15 set -- */
             if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
             uiW   = disasm_rw(pExt);
             uiAbs = (st_u32_t)(st_i32_t)(st_i16_t)uiW & 0x00FFFFFFu;
@@ -208,6 +255,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             return 1;
 
         case 1:
+            /* -- [DISASM]33. DISPATCH BRANCH: mode7 reg1 -> abs.L
+             * (2 ext words); -1 if <4 bytes remain -- */
             if (uiRemB < 4) { snprintf(szOut, uiOutLen, "?"); return -1; }
             uiAbs = ((st_u32_t)disasm_rw(pExt) << 16)
                   | (st_u32_t)disasm_rw(pExt + 2);
@@ -215,6 +264,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             return 2;
 
         case 2:
+            /* -- [DISASM]34. DISPATCH BRANCH: mode7 reg2 -> d16(PC),
+             * resolved to absolute target -- */
             if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
             uiW   = disasm_rw(pExt);
             iDisp = (st_i32_t)(st_i16_t)uiW;
@@ -223,6 +274,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             return 1;
 
         case 3:
+            /* -- [DISASM]35. DISPATCH BRANCH: mode7 reg3 -> d8(PC,Xn),
+             * resolved to absolute target -- */
             if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
             uiW    = disasm_rw(pExt);
             iIAn   = (uiW >> 15) & 1;
@@ -239,6 +292,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
         case 4:
             if (iSz == 0)
             {
+                /* -- [DISASM]36. DISPATCH BRANCH: mode7 reg4 iSz=0 ->
+                 * #imm byte; -1 if <2 bytes remain -- */
                 if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
                 uiW = disasm_rw(pExt);
                 snprintf(szOut, uiOutLen, "#$%02X",
@@ -247,6 +302,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             }
             else if (iSz == 1)
             {
+                /* -- [DISASM]37. DISPATCH BRANCH: mode7 reg4 iSz=1 ->
+                 * #imm word; -1 if <2 bytes remain -- */
                 if (uiRemB < 2) { snprintf(szOut, uiOutLen, "?"); return -1; }
                 uiW = disasm_rw(pExt);
                 snprintf(szOut, uiOutLen, "#$%04X", (unsigned)uiW);
@@ -254,6 +311,8 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             }
             else
             {
+                /* -- [DISASM]38. DISPATCH BRANCH: mode7 reg4 iSz=2 ->
+                 * #imm long (2 ext words) -- */
                 if (uiRemB < 4) { snprintf(szOut, uiOutLen, "?"); return -1; }
                 uiAbs = ((st_u32_t)disasm_rw(pExt) << 16)
                       | (st_u32_t)disasm_rw(pExt + 2);
@@ -262,11 +321,15 @@ static int disasm_fmt_ea(const st_u8_t *pExt, size_t uiRemB,
             }
 
         default:
+            /* -- [DISASM]39. DISPATCH BRANCH: mode7 reg5/6/7 -> undefined
+             * EA encoding -> -1 -- */
             snprintf(szOut, uiOutLen, "?EA7%d?", iReg);
             return -1;
         }
 
     default:
+        /* -- [DISASM]40. DISPATCH BRANCH: iMode>7 unreachable by
+         * construction (3-bit field) -- */
         snprintf(szOut, uiOutLen, "?mode%d?", iMode);
         return -1;
     }
@@ -287,6 +350,7 @@ static void disasm_move(const st_u8_t *pBuf, size_t uiBufLen,
     char     szSrc[40], szDst[40];
     const st_u8_t *pExt = pBuf + 2;
 
+    /* -- [DISASM]41. STEP: decode size bits + src/dst mode+reg fields -- */
     if      (iSzBits == 1) iSz = 0;
     else if (iSzBits == 3) iSz = 1;
     else                   iSz = 2;
@@ -296,15 +360,19 @@ static void disasm_move(const st_u8_t *pBuf, size_t uiBufLen,
     iDstReg  = (uiOpc >> 9) & 7;
     iDstMode = (uiOpc >> 6) & 7;
 
+    /* -- [DISASM]42. GUARD: MOVE.B to An (dst mode1) invalid -> DC.W -- */
     if (iSz == 0 && iDstMode == 1)
     { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]43. STEP: format source EA; DC.W fallback if invalid -- */
     nSrc = disasm_fmt_ea(pExt, uiBufLen - 2, uiAddr, iExt,
                           iSrcMode, iSrcReg, iSz, szSrc, sizeof(szSrc));
     if (nSrc < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
     iExt += nSrc;
     pExt += nSrc * 2;
 
+    /* -- [DISASM]44. STEP: format dst EA (past src's ext words);
+     * DC.W fallback if invalid -- */
     nDst = disasm_fmt_ea(pExt, uiBufLen - 2 - (size_t)(nSrc * 2),
                           uiAddr, iExt, iDstMode, iDstReg, iSz,
                           szDst, sizeof(szDst));
@@ -316,6 +384,7 @@ static void disasm_move(const st_u8_t *pBuf, size_t uiBufLen,
     ptR->iWordCount = 1 + iExt;
     ptR->bValid     = ST_TRUE;
 
+    /* -- [DISASM]45. DISPATCH BRANCH: dst mode1 -> MOVEA, else MOVE -- */
     if (iDstMode == 1)
         snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic),
                  "MOVEA%s", g_aszSzSfx[iSz]);
@@ -323,6 +392,7 @@ static void disasm_move(const st_u8_t *pBuf, size_t uiBufLen,
         snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic),
                  "MOVE%s", g_aszSzSfx[iSz]);
 
+    /* -- [DISASM]46. RESULT: assemble "src,dst" operands, format line -- */
     snprintf(ptR->szOperands, sizeof(ptR->szOperands),
              "%s,%s", szSrc, szDst);
     disasm_fill_words(ptR, pBuf, uiBufLen);
@@ -339,6 +409,7 @@ static void disasm_moveq(const st_u8_t *pBuf,
     st_u16_t uiOpc = disasm_rw(pBuf);
     int      iDn   = (uiOpc >> 9) & 7;
 
+    /* -- [DISASM]47. STEP: decode destination Dn field, init result -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1;
@@ -348,6 +419,8 @@ static void disasm_moveq(const st_u8_t *pBuf,
      * the byte to 32 bits, so #$FF → 0xFFFFFFFF.  Outputting #-1 instead
      * of #$FF makes the intent unambiguous and avoids DEVPAC3 sign-extend
      * warnings on ATARI ST.  Positive values keep hex notation. */
+    /* -- [DISASM]48. DISPATCH BRANCH: negative byte -> signed decimal,
+     * else hex -- */
     if ((st_i8_t)(uiOpc & 0xFF) < 0)
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "#%d,%s", (int)(st_i8_t)(uiOpc & 0xFF), g_aszDn[iDn]);
@@ -369,10 +442,13 @@ static void disasm_unary_ea(const st_u8_t *pBuf, size_t uiBufLen,
     char szEA[40];
     int  n;
 
+    /* -- [DISASM]49. STEP: format EA operand; DC.W fallback if invalid -- */
     n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                        iMode, iReg, iSz, szEA, sizeof(szEA));
     if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]50. RESULT: assemble "MNEM.sz EA", backfill extension
+     * words, format the final line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = disasm_rw(pBuf);
     ptR->iWordCount = 1 + n;
@@ -463,6 +539,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
     char         szEA[40];
 
     /* --- UC12: NEGX  0100 0000 ss EA -------------------------------- */
+    /* -- [DISASM]68. DISPATCH BRANCH: opcode matches NEGX's group-4
+     * pattern (0x4000 mask) -- */
     if ((uiOpc & 0xFF00) == 0x4000)
     {
         iSz   = (uiOpc >> 6) & 3;
@@ -471,6 +549,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         if (iSz == 3)
         {
             /* UC14A: MOVE.W SR,<ea> */
+            /* -- [DISASM]69. DISPATCH BRANCH: NEGX sz==3 is not NEGX -
+             * decodes as MOVE.W SR,<ea> -- */
             n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                               iMode, iReg, 1, szEA, sizeof(szEA));
             if (n < 0)
@@ -486,11 +566,15 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
             disasm_fmt_line(ptR);
             return;
         }
+        /* -- [DISASM]70. RESULT: sz 0-2 -> genuine NEGX, delegate to
+         * disasm_unary_ea() -- */
         disasm_unary_ea(pBuf, uiBufLen, uiAddr, "NEGX", iSz, iMode, iReg, ptR);
         return;
     }
 
     /* --- UC11: CLR   0100 0010 ss EA -------------------------------- */
+    /* -- [DISASM]51. DISPATCH BRANCH: opcode matches CLR's group-4
+     * pattern (0x4200 mask) -- */
     if ((uiOpc & 0xFF00) == 0x4200)
     {
         iSz   = (uiOpc >> 6) & 3;
@@ -499,6 +583,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         if (iSz == 3)
         {
             /* UC14A: MOVE.W CCR,<ea> (68010+, rare in 68000 code) */
+            /* -- [DISASM]52. DISPATCH BRANCH: CLR sz==3 is not CLR -
+             * decodes as MOVE.W CCR,<ea> -- */
             n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                               iMode, iReg, 1, szEA, sizeof(szEA));
             if (n < 0)
@@ -514,11 +600,15 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
             disasm_fmt_line(ptR);
             return;
         }
+        /* -- [DISASM]53. RESULT: sz 0-2 -> genuine CLR, delegate to
+         * disasm_unary_ea() -- */
         disasm_unary_ea(pBuf, uiBufLen, uiAddr, "CLR", iSz, iMode, iReg, ptR);
         return;
     }
 
     /* --- UC12: NEG   0100 0100 ss EA -------------------------------- */
+    /* -- [DISASM]71. DISPATCH BRANCH: opcode matches NEG's group-4
+     * pattern (0x4400 mask) -- */
     if ((uiOpc & 0xFF00) == 0x4400)
     {
         iSz   = (uiOpc >> 6) & 3;
@@ -527,6 +617,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         if (iSz == 3)
         {
             /* UC14A: MOVE.W <ea>,CCR */
+            /* -- [DISASM]72. DISPATCH BRANCH: NEG sz==3 is not NEG -
+             * decodes as MOVE.W <ea>,CCR -- */
             if (iMode == 1)
             { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
             n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
@@ -544,11 +636,15 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
             disasm_fmt_line(ptR);
             return;
         }
+        /* -- [DISASM]73. RESULT: sz 0-2 -> genuine NEG, delegate to
+         * disasm_unary_ea() -- */
         disasm_unary_ea(pBuf, uiBufLen, uiAddr, "NEG", iSz, iMode, iReg, ptR);
         return;
     }
 
     /* --- UC12: NOT   0100 0110 ss EA -------------------------------- */
+    /* -- [DISASM]74. DISPATCH BRANCH: opcode matches NOT's group-4
+     * pattern (0x4600 mask) -- */
     if ((uiOpc & 0xFF00) == 0x4600)
     {
         iSz   = (uiOpc >> 6) & 3;
@@ -557,6 +653,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         if (iSz == 3)
         {
             /* UC14A: MOVE.W <ea>,SR */
+            /* -- [DISASM]75. DISPATCH BRANCH: NOT sz==3 is not NOT -
+             * decodes as MOVE.W <ea>,SR -- */
             if (iMode == 1)
             { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
             n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
@@ -574,11 +672,15 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
             disasm_fmt_line(ptR);
             return;
         }
+        /* -- [DISASM]76. RESULT: sz 0-2 -> genuine NOT, delegate to
+         * disasm_unary_ea() -- */
         disasm_unary_ea(pBuf, uiBufLen, uiAddr, "NOT", iSz, iMode, iReg, ptR);
         return;
     }
 
     /* --- UC11: LEA   0100 aaa1 11 EA -------------------------------- */
+    /* -- [DISASM]54. DISPATCH BRANCH: LEA pattern; DC.W if source EA
+     * is invalid -- */
     if ((uiOpc & 0xF1C0) == 0x41C0)
     {
         iAn   = (uiOpc >> 9) & 7;
@@ -587,6 +689,7 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                            iMode, iReg, 2, szEA, sizeof(szEA));
         if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
+        /* -- [DISASM]55. RESULT: assemble "EA,An" operands, format line -- */
         ptR->uiAddr     = uiAddr;
         ptR->auWords[0] = uiOpc;
         ptR->iWordCount = 1 + n;
@@ -600,6 +703,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
     }
 
     /* --- UC12: TST   0100 1010 ss EA -------------------------------- */
+    /* -- [DISASM]77. DISPATCH BRANCH: opcode matches TST's group-4
+     * pattern (0x4A00 mask) -- */
     if ((uiOpc & 0xFF00) == 0x4A00)
     {
         iSz   = (uiOpc >> 6) & 3;
@@ -609,6 +714,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         {
             /* UC14B: TAS — 0100 1010 11 EA — byte, no size suffix
              * An (mode 1) invalid; #imm (mode7,reg4) = ILLEGAL → DC.W */
+            /* -- [DISASM]78. DISPATCH BRANCH: TST sz==3 is not TST -
+             * decodes as TAS (An/#imm rejected) -- */
             if (iMode == 1 || (iMode == 7 && iReg == 4))
             { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
             n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
@@ -624,11 +731,14 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
             disasm_fmt_line(ptR);
             return;
         }
+        /* -- [DISASM]79. RESULT: sz 0-2 -> genuine TST, delegate to
+         * disasm_unary_ea() -- */
         disasm_unary_ea(pBuf, uiBufLen, uiAddr, "TST", iSz, iMode, iReg, ptR);
         return;
     }
 
     /* --- UC11: SWAP  0100 1000 0100 0rrr ---------------------------- */
+    /* -- [DISASM]56. DISPATCH BRANCH: SWAP pattern (before PEA/EXT) -- */
     if ((uiOpc & 0xFFF8) == 0x4840)
     {
         iReg = uiOpc & 7;
@@ -637,6 +747,7 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         ptR->iWordCount = 1;
         ptR->bValid     = ST_TRUE;
         snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic), "SWAP");
+        /* -- [DISASM]57. RESULT: assemble "SWAP Dn", format the line -- */
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "%s", g_aszDn[iReg]);
         disasm_fmt_line(ptR);
@@ -644,6 +755,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
     }
 
     /* --- UC12: EXT.W 0100 1000 1000 0rrr ---------------------------- */
+    /* -- [DISASM]80. DISPATCH BRANCH: EXT.W pattern; RESULT: assemble
+     * "EXT.W Dn" -- */
     if ((uiOpc & 0xFFF8) == 0x4880)
     {
         iReg = uiOpc & 7;
@@ -659,6 +772,8 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
     }
 
     /* --- UC12: EXT.L 0100 1000 1100 0rrr ---------------------------- */
+    /* -- [DISASM]81. DISPATCH BRANCH: EXT.L pattern; RESULT: assemble
+     * "EXT.L Dn" -- */
     if ((uiOpc & 0xFFF8) == 0x48C0)
     {
         iReg = uiOpc & 7;
@@ -674,16 +789,22 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
     }
 
     /* --- UC11: PEA   0100 1000 01 EA (after SWAP, EXT checks) ------ */
+    /* -- [DISASM]58. DISPATCH BRANCH: PEA pattern (after SWAP/EXT) -- */
     if ((uiOpc & 0xFFC0) == 0x4840)
     {
         iMode = (uiOpc >> 3) & 7;
         iReg  = (uiOpc     ) & 7;
+        /* -- [DISASM]59. GUARD: PEA needs control addressing - reject
+         * Dn/An/(An)+/-(An)/#imm -> DC.W -- */
         if (iMode == 0 || iMode == 1 || iMode == 3 || iMode == 4
         || (iMode == 7 && iReg == 4))
         { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
+        /* -- [DISASM]60. GUARD: EA formatter reports invalid/truncated
+         * encoding -> DC.W -- */
         n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                            iMode, iReg, 2, szEA, sizeof(szEA));
         if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
+        /* -- [DISASM]61. RESULT: assemble "PEA EA", format the line -- */
         ptR->uiAddr     = uiAddr;
         ptR->auWords[0] = uiOpc;
         ptR->iWordCount = 1 + n;
@@ -895,6 +1016,7 @@ static void disasm_misc4(const st_u8_t *pBuf, size_t uiBufLen,
         return;
     }
 
+    /* -- [DISASM]62. RESULT: no group-4 sub-pattern matched -> DC.W -- */
     disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR);
 }
 
@@ -909,19 +1031,24 @@ static void disasm_exg(const st_u8_t *pBuf,
     int      iRx   = (uiOpc >> 9) & 7;
     int      iRy   = (uiOpc     ) & 7;
 
+    /* -- [DISASM]63. STEP: decode Rx/Ry register fields, init result -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1;
     ptR->bValid     = ST_TRUE;
     snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic), "EXG");
 
+    /* -- [DISASM]64. DISPATCH BRANCH: Dx,Dy pattern (0xC140) -- */
     if ((uiOpc & 0xF1F8) == 0xC140)
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "%s,%s", g_aszDn[iRx], g_aszDn[iRy]);
+    /* -- [DISASM]65. DISPATCH BRANCH: Ax,Ay pattern - DEVPAC3 swaps
+     * order, first An is iRy not iRx -- */
     else if ((uiOpc & 0xF1F8) == 0xC148)
         /* DEVPAC3 convention: first An operand is in iRy (bits 2-0) */
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "%s,%s", g_aszAn[iRy], g_aszAn[iRx]);
+    /* -- [DISASM]66. DISPATCH BRANCH: Dx,Ay pattern (else, 0xC188) -- */
     else
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "%s,%s", g_aszDn[iRx], g_aszAn[iRy]);
@@ -944,6 +1071,7 @@ static void disasm_dreg_ea(const st_u8_t *pBuf, size_t uiBufLen,
     char szEA[40];
     int  n;
 
+    /* -- [DISASM]82. STEP: format EA operand; DC.W fallback if invalid -- */
     n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                        iMode, iReg, iSz, szEA, sizeof(szEA));
     if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
@@ -955,6 +1083,7 @@ static void disasm_dreg_ea(const st_u8_t *pBuf, size_t uiBufLen,
     snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic),
              "%s%s", szMnem, g_aszSzSfx[iSz]);
 
+    /* -- [DISASM]83. DISPATCH BRANCH: iDir==0 -> "EA,Dn", else "Dn,EA" -- */
     if (iDir == 0) /* <ea>,Dn */
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "%s,%s", szEA, g_aszDn[iDn]);
@@ -981,10 +1110,12 @@ static void disasm_x_a(const st_u8_t *pBuf, size_t uiBufLen,
     char     szEA[40];
     int      n;
 
+    /* -- [DISASM]84. STEP: format EA operand; DC.W fallback if invalid -- */
     n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                        iMode, iReg, iSz, szEA, sizeof(szEA));
     if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]85. RESULT: assemble "EA,An" operands, format line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1 + n;
@@ -1014,12 +1145,16 @@ static void disasm_addq_subq(const st_u8_t *pBuf, size_t uiBufLen,
     int      n;
 
     if (iData == 0) iData = 8;
+    /* -- [DISASM]86. GUARD: sz==3 -> DC.W - unreachable, caller only
+     * invokes this when iSz != 3 -- */
     if (iSz == 3) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]87. STEP: format EA operand; DC.W fallback if invalid -- */
     n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                        iMode, iReg, iSz, szEA, sizeof(szEA));
     if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]88. RESULT: assemble "#data,EA" (decimal), format line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1 + n;
@@ -1047,6 +1182,7 @@ static void disasm_addx_subx(const st_u8_t *pBuf,
     int      bMem  = (uiOpc >> 3) & 1;  /* 0=Dx,Dy  1=-(Ax),-(Ay) */
     int      iSrc  = (uiOpc     ) & 7;
 
+    /* -- [DISASM]89. STEP: decode dst/sz/bMem/src fields, init result -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1;
@@ -1054,6 +1190,8 @@ static void disasm_addx_subx(const st_u8_t *pBuf,
     snprintf(ptR->szMnemonic, sizeof(ptR->szMnemonic),
              "%s%s", szMnem, g_aszSzSfx[iSz]);
 
+    /* -- [DISASM]90. DISPATCH BRANCH: bMem -> "-(Ax),-(Ay)", else
+     * "Dx,Dy" -- */
     if (bMem)
         snprintf(ptR->szOperands, sizeof(ptR->szOperands),
                  "-(%s),-(%s)", g_aszAn[iSrc], g_aszAn[iDst]);
@@ -1080,14 +1218,19 @@ static void disasm_imm_ea(const st_u8_t *pBuf, size_t uiBufLen,
     char     szImm[32], szDst[40];
     const st_u8_t *pExt = pBuf + 2;
 
+    /* -- [DISASM]91. GUARD: sz==3 (reserved size field) -> DC.W -- */
     if (iSz == 3) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]92. STEP: format the immediate source (mode7/reg4);
+     * DC.W fallback if invalid -- */
     /* Source is always immediate: mode=7, reg=4 */
     nImm = disasm_fmt_ea(pExt, uiBufLen - 2, uiAddr, 0,
                           7, 4, iSz, szImm, sizeof(szImm));
     if (nImm < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
     pExt += nImm * 2;
 
+    /* -- [DISASM]93. DISPATCH BRANCH: dest mode7/reg4 -> CCR/SR
+     * special-case, else a normal EA -- */
     /* Destination EA — detect CCR/SR special cases */
     if (iMode == 7 && iReg == 4)
     {
@@ -1098,12 +1241,15 @@ static void disasm_imm_ea(const st_u8_t *pBuf, size_t uiBufLen,
     }
     else
     {
+        /* -- [DISASM]94. STEP: format the dest EA; DC.W fallback if
+         * invalid -- */
         nEA = disasm_fmt_ea(pExt, uiBufLen - 2 - (size_t)(nImm * 2),
                              uiAddr, nImm, iMode, iReg, iSz,
                              szDst, sizeof(szDst));
         if (nEA < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
     }
 
+    /* -- [DISASM]95. RESULT: assemble "imm,dst" operands, format line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1 + nImm + nEA;
@@ -1131,11 +1277,15 @@ static void disasm_mul_div(const st_u8_t *pBuf, size_t uiBufLen,
     char     szEA[40];
     int      n;
 
+    /* -- [DISASM]96. STEP: format the word-sized source EA; DC.W
+     * fallback if invalid -- */
     /* Source operand is word-sized */
     n = disasm_fmt_ea(pBuf + 2, uiBufLen - 2, uiAddr, 0,
                        iMode, iReg, 1, szEA, sizeof(szEA));
     if (n < 0) { disasm_dc_word(pBuf, uiBufLen, uiAddr, ptR); return; }
 
+    /* -- [DISASM]97. RESULT: assemble "EA,Dn" operands (mnemonic gains
+     * a ".W" suffix), format line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1 + n;
@@ -1159,6 +1309,8 @@ static void disasm_cmpm(const st_u8_t *pBuf,
     int      iSz   = (uiOpc >> 6) & 3;
     int      iSrc  = (uiOpc     ) & 7;  /* source An */
 
+    /* -- [DISASM]98. RESULT: assemble "(Ax)+,(Ay)+" operands, format
+     * line -- */
     ptR->uiAddr     = uiAddr;
     ptR->auWords[0] = uiOpc;
     ptR->iWordCount = 1;
@@ -1443,13 +1595,25 @@ static void disasm_group0(const st_u8_t *pBuf, size_t uiBufLen,
 
     switch ((uiOpc >> 8) & 0x0F)
     {
-    case 0x0: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ORI",  ptR); break;
-    case 0x2: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ANDI", ptR); break;
-    case 0x4: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "SUBI", ptR); break;
-    case 0x6: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ADDI", ptR); break;
+    case 0x0:
+        /* -- [DISASM]99. DISPATCH BRANCH: nibble 0x0 -> ORI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ORI",  ptR); break;
+    case 0x2:
+        /* -- [DISASM]100. DISPATCH BRANCH: nibble 0x2 -> ANDI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ANDI", ptR); break;
+    case 0x4:
+        /* -- [DISASM]101. DISPATCH BRANCH: nibble 0x4 -> SUBI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "SUBI", ptR); break;
+    case 0x6:
+        /* -- [DISASM]102. DISPATCH BRANCH: nibble 0x6 -> ADDI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "ADDI", ptR); break;
     case 0x8: disasm_bit_static(pBuf, uiBufLen, uiAddr, ptR);     break;
-    case 0xA: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "EORI", ptR); break;
-    case 0xC: disasm_imm_ea(pBuf, uiBufLen, uiAddr, "CMPI", ptR); break;
+    case 0xA:
+        /* -- [DISASM]103. DISPATCH BRANCH: nibble 0xA -> EORI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "EORI", ptR); break;
+    case 0xC:
+        /* -- [DISASM]104. DISPATCH BRANCH: nibble 0xC -> CMPI -- */
+        disasm_imm_ea(pBuf, uiBufLen, uiAddr, "CMPI", ptR); break;
     default:
         /* Odd values (bit 8 = 1): dynamic bit ops Dn */
         if ((uiOpc >> 8) & 1)
@@ -1477,6 +1641,7 @@ static void disasm_group5(const st_u8_t *pBuf, size_t uiBufLen,
     char     szEA[40];
     int      n;
 
+    /* -- [DISASM]105. DISPATCH BRANCH: sz!=3 -> disasm_addq_subq() -- */
     if (iSz != 3)
     {
         disasm_addq_subq(pBuf, uiBufLen, uiAddr, ptR);
@@ -1539,6 +1704,8 @@ static void disasm_group8(const st_u8_t *pBuf, size_t uiBufLen,
     int      iMode = (uiOpc >> 3) & 7;
     int      iReg  = (uiOpc     ) & 7;
 
+    /* -- [DISASM]106. DISPATCH BRANCH: sz==3 -> disasm_mul_div()
+     * (DIVU/DIVS) -- */
     if (iSz == 3)
     {
         disasm_mul_div(pBuf, uiBufLen, uiAddr,
@@ -1562,6 +1729,8 @@ static void disasm_group8(const st_u8_t *pBuf, size_t uiBufLen,
         disasm_fmt_line(ptR);
         return;
     }
+    /* -- [DISASM]107. RESULT: fallthrough (after SBCD check) ->
+     * disasm_dreg_ea() OR -- */
     disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "OR",
                    iDn, iDir, iSz, iMode, iReg, ptR);
 }
@@ -1580,6 +1749,7 @@ static void disasm_group9(const st_u8_t *pBuf, size_t uiBufLen,
     int      iMode = (uiOpc >> 3) & 7;
     int      iReg  = (uiOpc     ) & 7;
 
+    /* -- [DISASM]108. DISPATCH BRANCH: sz==3 -> disasm_x_a() SUBA -- */
     if (iSz == 3)
     {
         disasm_x_a(pBuf, uiBufLen, uiAddr, "SUBA",
@@ -1587,11 +1757,13 @@ static void disasm_group9(const st_u8_t *pBuf, size_t uiBufLen,
         return;
     }
     /* SUBX: bit8=1, bits5-4=00 */
+    /* -- [DISASM]109. DISPATCH BRANCH: SUBX pattern -> disasm_addx_subx() -- */
     if (iDir == 1 && (iMode == 0 || iMode == 1))
     {
         disasm_addx_subx(pBuf, uiAddr, "SUBX", ptR);
         return;
     }
+    /* -- [DISASM]110. RESULT: fallthrough -> disasm_dreg_ea() SUB -- */
     disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "SUB",
                    iDn, iDir, iSz, iMode, iReg, ptR);
 }
@@ -1610,6 +1782,7 @@ static void disasm_groupB(const st_u8_t *pBuf, size_t uiBufLen,
     int      iMode = (uiOpc >> 3) & 7;
     int      iReg  = (uiOpc     ) & 7;
 
+    /* -- [DISASM]111. DISPATCH BRANCH: sz==3 -> disasm_x_a() CMPA -- */
     if (iSz == 3)
     {
         disasm_x_a(pBuf, uiBufLen, uiAddr, "CMPA",
@@ -1619,15 +1792,19 @@ static void disasm_groupB(const st_u8_t *pBuf, size_t uiBufLen,
     if (iDir == 1)
     {
         /* CMPM: bits5-3 = 001 (address postincrement mode) */
+        /* -- [DISASM]112. DISPATCH BRANCH: dir==1, mode==1 ->
+         * disasm_cmpm() -- */
         if (iMode == 1)
         {
             disasm_cmpm(pBuf, uiAddr, ptR);
             return;
         }
+        /* -- [DISASM]113. RESULT: dir==1, else -> disasm_dreg_ea() EOR -- */
         disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "EOR",
                        iDn, 1, iSz, iMode, iReg, ptR);
         return;
     }
+    /* -- [DISASM]114. RESULT: dir==0 -> disasm_dreg_ea() CMP -- */
     disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "CMP",
                    iDn, 0, iSz, iMode, iReg, ptR);
 }
@@ -1646,7 +1823,11 @@ static void disasm_groupC(const st_u8_t *pBuf, size_t uiBufLen,
     int      iMode = (uiOpc >> 3) & 7;
     int      iReg  = (uiOpc     ) & 7;
 
-    /* EXG patterns from UC11 take priority */
+    /* EXG patterns from UC11 take priority. This function's ABCD
+     * branch is outside UC11/UC12's scope - tagged when UC14B is
+     * migrated. */
+    /* -- [DISASM]67. DISPATCH BRANCH: opcode matches an EXG pattern ->
+     * delegate to disasm_exg() -- */
     if ((uiOpc & 0xF1F8) == 0xC140
     ||  (uiOpc & 0xF1F8) == 0xC148
     ||  (uiOpc & 0xF1F8) == 0xC188)
@@ -1654,6 +1835,8 @@ static void disasm_groupC(const st_u8_t *pBuf, size_t uiBufLen,
         disasm_exg(pBuf, uiAddr, ptR);
         return;
     }
+    /* -- [DISASM]115. DISPATCH BRANCH: sz==3 -> disasm_mul_div()
+     * (MULS/MULU) -- */
     if (iSz == 3)
     {
         disasm_mul_div(pBuf, uiBufLen, uiAddr,
@@ -1677,6 +1860,8 @@ static void disasm_groupC(const st_u8_t *pBuf, size_t uiBufLen,
         disasm_fmt_line(ptR);
         return;
     }
+    /* -- [DISASM]116. RESULT: fallthrough (after ABCD check) ->
+     * disasm_dreg_ea() AND -- */
     disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "AND",
                    iDn, iDir, iSz, iMode, iReg, ptR);
 }
@@ -1695,6 +1880,7 @@ static void disasm_groupD(const st_u8_t *pBuf, size_t uiBufLen,
     int      iMode = (uiOpc >> 3) & 7;
     int      iReg  = (uiOpc     ) & 7;
 
+    /* -- [DISASM]117. DISPATCH BRANCH: sz==3 -> disasm_x_a() ADDA -- */
     if (iSz == 3)
     {
         disasm_x_a(pBuf, uiBufLen, uiAddr, "ADDA",
@@ -1702,11 +1888,14 @@ static void disasm_groupD(const st_u8_t *pBuf, size_t uiBufLen,
         return;
     }
     /* ADDX: bit8=1, mode 000 or 001 */
+    /* -- [DISASM]118. DISPATCH BRANCH: ADDX pattern ->
+     * disasm_addx_subx() -- */
     if (iDir == 1 && (iMode == 0 || iMode == 1))
     {
         disasm_addx_subx(pBuf, uiAddr, "ADDX", ptR);
         return;
     }
+    /* -- [DISASM]119. RESULT: fallthrough -> disasm_dreg_ea() ADD -- */
     disasm_dreg_ea(pBuf, uiBufLen, uiAddr, "ADD",
                    iDn, iDir, iSz, iMode, iReg, ptR);
 }
@@ -1722,6 +1911,7 @@ st_error_t disasm_one(const st_u8_t  *pBuf,
 {
     st_u16_t uiOpc;
 
+    /* -- [DISASM]3. GUARD: reject NULL pBuf/ptResult with ST_ERROR -- */
     if (pBuf == NULL || ptResult == NULL)
     {
         LOG_ERROR("NULL parameter: pBuf=%p ptResult=%p",
@@ -1732,6 +1922,8 @@ st_error_t disasm_one(const st_u8_t  *pBuf,
     memset(ptResult, 0, sizeof(*ptResult));
     ptResult->uiAddr = uiAddr;
 
+    /* -- [DISASM]4. STEP: buffer <2 bytes -> emit "???" DC.W placeholder,
+     * no dispatch -- */
     if (uiBufLen < 2)
     {
         ptResult->iWordCount = 1;
@@ -1745,33 +1937,81 @@ st_error_t disasm_one(const st_u8_t  *pBuf,
         return ST_NO_ERROR;
     }
 
+    /* -- [DISASM]5. STEP: fetch the opcode word to dispatch on -- */
     uiOpc = disasm_rw(pBuf);
 
     switch (uiOpc >> 12)
     {
-    case 0x0: disasm_group0(pBuf, uiBufLen, uiAddr, ptResult); break;
+    case 0x0:
+        /* -- [DISASM]6. DISPATCH BRANCH: group 0x0 -> disasm_group0() -- */
+        disasm_group0(pBuf, uiBufLen, uiAddr, ptResult); break;
+
     case 0x1: /* fall through */
     case 0x2: /* fall through */
-    case 0x3: disasm_move  (pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0x4: disasm_misc4 (pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0x5: disasm_group5(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0x6: disasm_group6(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0x8: disasm_group8(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0x9: disasm_group9(pBuf, uiBufLen, uiAddr, ptResult); break;
+    case 0x3:
+        /* -- [DISASM]7. DISPATCH BRANCH: groups 0x1-0x3 -> disasm_move() -- */
+        disasm_move  (pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0x4:
+        /* -- [DISASM]8. DISPATCH BRANCH: group 0x4 -> disasm_misc4() -- */
+        disasm_misc4 (pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0x5:
+        /* -- [DISASM]9. DISPATCH BRANCH: group 0x5 -> disasm_group5()
+         * (ADDQ/SUBQ/Scc/DBcc/DBRA) -- */
+        disasm_group5(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0x6:
+        /* -- [DISASM]10. DISPATCH BRANCH: group 0x6 -> disasm_group6()
+         * (BRA/BSR/Bcc) -- */
+        disasm_group6(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0x8:
+        /* -- [DISASM]11. DISPATCH BRANCH: group 0x8 -> disasm_group8()
+         * (OR/DIVU/DIVS/SBCD) -- */
+        disasm_group8(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0x9:
+        /* -- [DISASM]12. DISPATCH BRANCH: group 0x9 -> disasm_group9()
+         * (SUB/SUBA/SUBX) -- */
+        disasm_group9(pBuf, uiBufLen, uiAddr, ptResult); break;
 
     case 0x7:
         if ((uiOpc & 0x0100) == 0)
+        {
+            /* -- [DISASM]13. DISPATCH BRANCH: group 0x7 bit8=0 -> MOVEQ -- */
             disasm_moveq(pBuf, uiAddr, ptResult);
+        }
         else
+        {
+            /* -- [DISASM]14. DISPATCH BRANCH: group 0x7 bit8=1 -> not a
+             * valid MOVEQ encoding -> DC.W -- */
             disasm_dc_word(pBuf, uiBufLen, uiAddr, ptResult);
+        }
         break;
 
-    case 0xB: disasm_groupB(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0xC: disasm_groupC(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0xD: disasm_groupD(pBuf, uiBufLen, uiAddr, ptResult); break;
-    case 0xE: disasm_groupE(pBuf, uiBufLen, uiAddr, ptResult); break;
+    case 0xB:
+        /* -- [DISASM]15. DISPATCH BRANCH: group 0xB -> disasm_groupB()
+         * (CMP/CMPA/CMPM/EOR) -- */
+        disasm_groupB(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0xC:
+        /* -- [DISASM]16. DISPATCH BRANCH: group 0xC -> disasm_groupC()
+         * (EXG/MULS/MULU/ABCD/AND) -- */
+        disasm_groupC(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0xD:
+        /* -- [DISASM]17. DISPATCH BRANCH: group 0xD -> disasm_groupD()
+         * (ADD/ADDA/ADDX) -- */
+        disasm_groupD(pBuf, uiBufLen, uiAddr, ptResult); break;
+
+    case 0xE:
+        /* -- [DISASM]18. DISPATCH BRANCH: group 0xE -> disasm_groupE() -- */
+        disasm_groupE(pBuf, uiBufLen, uiAddr, ptResult); break;
 
     default:
+        /* -- [DISASM]19. DISPATCH BRANCH: group 0xA/0xF, no 68000
+         * instruction assigned -> DC.W -- */
         disasm_dc_word(pBuf, uiBufLen, uiAddr, ptResult);
         break;
     }
@@ -1794,7 +2034,7 @@ st_error_t disasm_range(const st_u8_t   *pBuf,
     size_t     uiLine;
     st_error_t eR;
 
-    /* -- [DISAMS]1. Reject any NULL pointer in parameter with ST_ERROR -- */
+    /* -- [DISASM]1. Reject any NULL pointer in parameter with ST_ERROR -- */
     if (pBuf == NULL || ptResults == NULL || puiLines == NULL)
     {
         LOG_ERROR("NULL parameter: pBuf=%p ptResults=%p puiLines=%p",
@@ -1805,7 +2045,7 @@ st_error_t disasm_range(const st_u8_t   *pBuf,
     uiOffset = 0;
     uiLine   = 0;
 
-    /* -- [DISAMS]2. Disassemble each instruction until end of buffer -- */
+    /* -- [DISASM]2. Disassemble each instruction until end of buffer -- */
     while (uiOffset < uiBufLen && uiLine < uiMaxLines)
     {
         eR = disasm_one(pBuf + uiOffset,
