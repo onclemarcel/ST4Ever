@@ -257,7 +257,6 @@ st_error_t gui_close_window(gui_window_t hWnd)
     return ST_NO_ERROR;
 }
 
-/* -- [GUI]12. gui_is_window_open: expose bOpen for owner-side self-close detection -- */
 st_error_t gui_is_window_open(gui_window_t hWnd, st_bool_t *pbOpen)
 {
     struct gui_window_s *ptWnd;
@@ -269,6 +268,7 @@ st_error_t gui_is_window_open(gui_window_t hWnd, st_bool_t *pbOpen)
         return ST_ERROR;
     }
 
+    /* -- [GUI]12. expose bOpen for owner-side self-close detection -- */
     ptWnd   = (struct gui_window_s *)hWnd;
     *pbOpen = ptWnd->bOpen;
     return ST_NO_ERROR;

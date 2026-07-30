@@ -436,8 +436,7 @@ st_error_t st_write_long(st_u32_t uiAddr, st_u32_t uiLong)
 
     // LOG_TRACE off : function is called too many times - see LOG_ERROR
 
-    /* -- [ST]29. Reject the write if any of the 4 bytes is not writable,
-     *            before touching any word (atomic long write) -- */
+    /* -- [ST]29. Reject if any of the 4 bytes is not writable -- */
     eR = st_check_write_range(uiAddr, 4u);
     if (eR != ST_NO_ERROR) { return eR; }
 

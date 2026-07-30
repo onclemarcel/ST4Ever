@@ -2391,77 +2391,78 @@ st_error_t cpu_step(cpu_step_result_t *ptResult)
     /* Dispatch on top nibble */
     switch ((uiOpcode >> 12) & 0xFu)
     {
-    /* -- [CPU]7. Dispatch Immediate opcodes (0x0xxx) -- */
     case 0x0: /* Immediate ops: ORI/ANDI/SUBI/ADDI/EORI/CMPI */
+        /* -- [CPU]7. Dispatch Immediate opcodes (0x0xxx) -- */
         eR = cpu_exec_group0(uiOpcode);
         break;
 
-    /* -- [CPU]8. Dispatch byte MOVE opcodes (0x1xxx) -- */
-    /* -- [CPU]9. Dispatch long MOVE opcodes (0x2xxx) -- */
-    /* -- [CPU]10. Dispatch word MOVE opcodes (0x3xxx) -- */
     case 0x1: /* MOVE.B */
     case 0x2: /* MOVE.L */
     case 0x3: /* MOVE.W / MOVEA.W */
+        /* -- [CPU]8. Dispatch byte MOVE opcodes (0x1xxx) -- */
+        /* -- [CPU]9. Dispatch long MOVE opcodes (0x2xxx) -- */
+        /* -- [CPU]10. Dispatch word MOVE opcodes (0x3xxx) -- */
         eR = cpu_exec_move(uiOpcode);
         break;
 
-    /* -- [CPU]11. Dispatch Misc opcodes RTS/LEA/CLR/... (0x4xxx) -- */
+    
     case 0x4: /* Misc: LEA/CLR/SWAP/NEG/NOT/TST/EXT + UC23 */
+        /* -- [CPU]11. Dispatch Misc opcodes RTS/LEA/CLR/... (0x4xxx) -- */
         eR = cpu_exec_misc4(uiOpcode);
         break;
 
-    /* -- [CPU]12. Dispatch ADDQ/SUBQ/Scc/DBcc opcodes(0x5xxx) -- */
     case 0x5: /* ADDQ / SUBQ / Scc / DBcc */
+        /* -- [CPU]12. Dispatch ADDQ/SUBQ/Scc/DBcc opcodes(0x5xxx) -- */
         eR = cpu_exec_group5(uiOpcode);
         break;
 
-    /* -- [CPU]13. Dispatch BRA/BSR/Bcc opcodes(0x6xxx) -- */
     case 0x6: /* BRA / BSR / Bcc */
+        /* -- [CPU]13. Dispatch BRA/BSR/Bcc opcodes(0x6xxx) -- */
         eR = cpu_exec_branch(uiOpcode);
         break;
 
-    /* -- [CPU]14. Dispatch MOVEQ opcodes (0x7xxx) -- */
     case 0x7: /* MOVEQ */
+        /* -- [CPU]14. Dispatch MOVEQ opcodes (0x7xxx) -- */
         eR = cpu_exec_moveq(uiOpcode);
         break;
 
-    /* -- [CPU]15. Dispatch OR/DIVU/DIVS opcodes(0x8xxx) -- */
     case 0x8: /* OR / DIVU / DIVS */
+        /* -- [CPU]15. Dispatch OR/DIVU/DIVS opcodes(0x8xxx) -- */
         eR = cpu_exec_group8(uiOpcode);
         break;
 
-    /* -- [CPU]16. Dispatch SUB/SUBA/SUBX opcodes(0x9xxx) -- */
     case 0x9: /* SUB / SUBA / SUBX */
+        /* -- [CPU]16. Dispatch SUB/SUBA/SUBX opcodes(0x9xxx) -- */
         eR = cpu_exec_group9(uiOpcode);
         break;
 
-    /* -- [CPU]17. Dispatch LINE-A traps (0xAxxx) -- */
     case 0xA: /* Line-A traps ($Axxx) */
+        /* -- [CPU]17. Dispatch LINE-A traps (0xAxxx) -- */
         eR = linea_dispatch(&g_cpu_ptCtx, uiOpcode);
         break;
 
-    /* -- [CPU]18. Dispatch CMP/CMPA/EOR/CMPM opcodes(0xBxxx) -- */
     case 0xB: /* CMP / CMPA / EOR / CMPM */
+        /* -- [CPU]18. Dispatch CMP/CMPA/EOR/CMPM opcodes(0xBxxx) -- */
         eR = cpu_exec_groupB(uiOpcode);
         break;
 
-    /* -- [CPU]19. Dispatch AND/MULU/MULS opcodes(0xCxxx) -- */
     case 0xC: /* AND / MULU / MULS */
+        /* -- [CPU]19. Dispatch AND/MULU/MULS opcodes(0xCxxx) -- */
         eR = cpu_exec_groupC(uiOpcode);
         break;
 
-    /* -- [CPU]20. Dispatch ADD/ADDA/ADDX opcodes(0xDxxx) -- */
     case 0xD: /* ADD / ADDA / ADDX */
+        /* -- [CPU]20. Dispatch ADD/ADDA/ADDX opcodes(0xDxxx) -- */
         eR = cpu_exec_groupD(uiOpcode);
         break;
 
-    /* -- [CPU]21. Dispatch Shifts/Rotates opcodes(0xExxx) -- */
     case 0xE: /* Shifts / Rotations */
+        /* -- [CPU]21. Dispatch Shifts/Rotates opcodes(0xExxx) -- */
         eR = cpu_exec_groupE(uiOpcode);
         break;
 
-    /* -- [CPU]22. Dispatch Line-F traps (0xFxxx) -- */
     case 0xF: /* Line-F ($Fxxx) — raises exception, not yet handled */
+        /* -- [CPU]22. Dispatch Line-F traps (0xFxxx) -- */
         LOG_TODO("cpu_step: Line-F opcode 0x%04X at PC=0x%06X (UC29+)",
                  (unsigned)uiOpcode, uiPCBefore);
         eR = cpu_raise_exception(CPU_VEC_LINE_F);

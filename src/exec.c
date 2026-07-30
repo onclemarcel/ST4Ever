@@ -516,7 +516,6 @@ st_bool_t exec_is_open(void)
     return g_exec_ptCtx.bOpen;
 }
 
-/* -- [EXEC]4. exec_reap_if_closed: detect a self-closed monitor window and finish teardown -- */
 st_error_t exec_reap_if_closed(void)
 {
     st_bool_t bMonOpen;
@@ -526,6 +525,7 @@ st_error_t exec_reap_if_closed(void)
         return ST_NO_ERROR;
     }
 
+    /* -- [EXEC]4. detect a self-closed monitor window and finish teardown -- */
     bMonOpen = ST_TRUE;
     gui_is_window_open(g_exec_ptCtx.tState.hMonWnd, &bMonOpen);
     if (bMonOpen == ST_FALSE)

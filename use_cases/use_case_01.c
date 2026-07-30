@@ -245,8 +245,7 @@ static void uc01_test_trace(void)
  *  -- [ST]26. Write word, based on write byte function --
  *  -- [ST]27. Write long, based on write word function --
  *  -- [ST]28. Do not write in memory if machine is not powered on --
- *  -- [ST]29. Reject the write if any of the 4 bytes is not writable,
- *             before touching any word (atomic long write) --
+ *  -- [ST]29. Reject if any of the 4 bytes is not writable --
  *
  * Parameters:
  *   None
@@ -414,8 +413,7 @@ static void uc01_test_st_machine(void)
     
 
     /* -- [ST]27. Write long, based on write word function -- */
-    /* -- [ST]29. Reject the write if any of the 4 bytes is not writable,
-     *            before touching any word (atomic long write) -- */
+    /* -- [ST]29. Reject if any of the 4 bytes is not writable -- */
     /* INTENT[INT-STM-008 → TC-STM-048...052 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * Attempt writing longs to RAM area and ROM area (read-only) ; a
      * long straddling the RAM/unmapped boundary must be rejected
