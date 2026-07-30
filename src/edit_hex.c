@@ -1291,8 +1291,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         pHit = strstr(szLine1, szLbl);
         if (pHit != NULL)
         {
-            ptV->aiBandLabelX[ptV->iBandLabelCount]   =
-                (int)(pHit - szLine1) * ptV->iCellW;
+            ptV->afBandLabelX[ptV->iBandLabelCount]   =
+                (pHit - szLine1) * ptV->fCellW;
             ptV->aiBandLabelLba[ptV->iBandLabelCount] =
                 ptV->iBpbFat1Lba;
             strncpy(ptV->aszBandLabelText[ptV->iBandLabelCount],
@@ -1307,8 +1307,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
             if (pHit != NULL
             &&  ptV->iBandLabelCount < HEXED_BAND_MAX_LABELS)
             {
-                ptV->aiBandLabelX[ptV->iBandLabelCount]   =
-                    (int)(pHit - szLine1) * ptV->iCellW;
+                ptV->afBandLabelX[ptV->iBandLabelCount]   =
+                    (pHit - szLine1) * ptV->fCellW;
                 ptV->aiBandLabelLba[ptV->iBandLabelCount] =
                     ptV->iBpbFat2Lba;
                 strncpy(ptV->aszBandLabelText[ptV->iBandLabelCount],
@@ -1321,8 +1321,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         pHit = strstr(szLine1, szLbl);
         if (pHit != NULL && ptV->iBandLabelCount < HEXED_BAND_MAX_LABELS)
         {
-            ptV->aiBandLabelX[ptV->iBandLabelCount]   =
-                (int)(pHit - szLine1) * ptV->iCellW;
+            ptV->afBandLabelX[ptV->iBandLabelCount]   =
+                (pHit - szLine1) * ptV->fCellW;
             ptV->aiBandLabelLba[ptV->iBandLabelCount] = ptV->iBpbRootLba;
             strncpy(ptV->aszBandLabelText[ptV->iBandLabelCount],
                     szLbl, 11);
@@ -1333,8 +1333,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         pHit = strstr(szLine1, szLbl);
         if (pHit != NULL && ptV->iBandLabelCount < HEXED_BAND_MAX_LABELS)
         {
-            ptV->aiBandLabelX[ptV->iBandLabelCount]   =
-                (int)(pHit - szLine1) * ptV->iCellW;
+            ptV->afBandLabelX[ptV->iBandLabelCount]   =
+                (pHit - szLine1) * ptV->fCellW;
             ptV->aiBandLabelLba[ptV->iBandLabelCount] = ptV->iBpbDataLba;
             strncpy(ptV->aszBandLabelText[ptV->iBandLabelCount],
                     szLbl, 11);
@@ -1357,8 +1357,8 @@ static void ehex_render_band(edit_hex_view_t *ptV)
             if (uiLen + strlen(szChip) >= sizeof(szLine1) - 1u)
                 break;
             /* '[' starts one char past the leading space */
-            ptV->aiBandLabelX[ptV->iBandLabelCount]   =
-                (int)(uiLen + 1u) * ptV->iCellW;
+            ptV->afBandLabelX[ptV->iBandLabelCount]   =
+                (uiLen + 1u) * ptV->fCellW;
             ptV->aiBandLabelLba[ptV->iBandLabelCount] = iLba;
             snprintf(ptV->aszBandLabelText[ptV->iBandLabelCount],
                      12, "[%d]", iLba);
@@ -1383,7 +1383,7 @@ static void ehex_render_band(edit_hex_view_t *ptV)
         for (iL = 0; iL < ptV->iBandLabelCount; iL++)
         {
             iLblLen = (int)strlen(ptV->aszBandLabelText[iL]);
-            tRect.fX = (float)ptV->aiBandLabelX[iL];
+            tRect.fX = (float)ptV->afBandLabelX[iL];
             tRect.fY = (float)iTop;
             tRect.fW = (float)(iLblLen * ptV->iCellW);
             tRect.fH = (float)ptV->iCellH;
@@ -2245,8 +2245,8 @@ static void ehex_handle_click(edit_hex_view_t *ptV, int iX, int iY)
                     iLblW = (int)strlen(
                                 ptV->aszBandLabelText[iL])
                             * ptV->iCellW;
-                    if (iX >= ptV->aiBandLabelX[iL]
-                    &&  iX <  ptV->aiBandLabelX[iL] + iLblW)
+                    if (iX >= (int)ptV->afBandLabelX[iL]
+                    &&  iX <  (int)ptV->afBandLabelX[iL] + iLblW)
                     {
                         ehex_jump_to_lba(ptV,
                                           ptV->aiBandLabelLba[iL]);

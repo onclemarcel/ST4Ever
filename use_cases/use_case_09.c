@@ -1203,7 +1203,7 @@ static void uc09_test_band_and_labels(void)
         win_evt_send_ctrl_key(ptWnd, VK_HOME); /* known cursor: 0 */
         uiCursorBefore = ptView->uiCursor;
         win_evt_send_click(ptWnd,
-                            ptView->aiBandLabelX[iLabelNeg] + 2,
+                            (int)ptView->afBandLabelX[iLabelNeg] + 2,
                             iBandTop + ptView->iCellH / 2);
         UC_TEST("[N] (TC-HEX-060) click '[-1]' chip -> uiCursor unchanged",
                 ptView->uiCursor == uiCursorBefore);
@@ -1222,7 +1222,7 @@ static void uc09_test_band_and_labels(void)
         size_t uiExpect = (size_t)(iTotalSecs - 1) * SA_SECTOR_SIZE;
 
         win_evt_send_click(ptWnd,
-                            ptView->aiBandLabelX[iLabelHuge] + 2,
+                            (int)ptView->afBandLabelX[iLabelHuge] + 2,
                             iBandTop + ptView->iCellH / 2);
         UC_TEST("[N] (TC-HEX-061) click '[99999]' chip -> clamped to "
                 "last sector start",
@@ -1245,7 +1245,7 @@ static void uc09_test_band_and_labels(void)
         if (iFat1Idx >= 0)
         {
             win_evt_send_click(ptWnd,
-                                ptView->aiBandLabelX[iFat1Idx] + 2,
+                                (int)ptView->afBandLabelX[iFat1Idx] + 2,
                                 iBandTop + ptView->iCellH / 2);
             UC_TEST("[N] (TC-HEX-062) click 'FAT1@1' -> uiCursor == 512",
                     ptView->uiCursor == 512u);

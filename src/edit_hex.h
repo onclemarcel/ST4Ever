@@ -200,7 +200,7 @@ typedef struct edit_hex_view_s
     int               iBandLastSec;       /* sector last synced to band  */
 
     /* Band navigation labels (UC24D) ------------------------------------*/
-    int               aiBandLabelX[HEXED_BAND_MAX_LABELS];   /* px start */
+    float             afBandLabelX[HEXED_BAND_MAX_LABELS];   /* px start */
     int               aiBandLabelLba[HEXED_BAND_MAX_LABELS];  /* LBA     */
     char              aszBandLabelText[HEXED_BAND_MAX_LABELS][12]; /* txt */
     int               iBandLabelCount;    /* active clickable labels     */
