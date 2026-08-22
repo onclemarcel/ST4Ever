@@ -501,7 +501,13 @@ static void uc14_test_bra_bsr(void)
  *   disassemble.c:
  *   -- [DISASM]144. GUARD: disp8==0xFF (32-bit disp, 68020+ only) ->
  *      DC.W --
+ *   -- [DISASM]145. DISPATCH BRANCH: disp8==0x00 -> 16-bit ext-word
+ *      form, else 8-bit short form --
  *   -- [DISASM]146. GUARD: 16-bit form, <4 bytes remain -> DC.W --
+ *   -- [DISASM]147. STEP: decode ext disp16, compute target; assemble
+ *      mnemonic (no suffix) --
+ *   -- [DISASM]148. RESULT: 8-bit form, compute target, assemble
+ *      mnemonic.S --
  *
  * Parameters:
  *   None
@@ -515,6 +521,12 @@ static void uc14_test_bcc(void)
 
     printf("\n--- Group 6: Bcc [N][R] ---\n");
 
+    /* -- [DISASM]145. DISPATCH BRANCH: disp8==0x00 -> 16-bit ext-word
+     * form, else 8-bit short form -- */
+    /* -- [DISASM]147. STEP: decode ext disp16, compute target; assemble
+     * mnemonic (no suffix) -- */
+    /* -- [DISASM]148. RESULT: 8-bit form, compute target, assemble
+     * mnemonic.S -- */
     /* INTENT[INT-DIS-106 -> TC-DIS-396...410 -> REQ-DIS-037 ->
      *        UFR-HEX-005]:
      * conditions decode to the correct mnemonic; short and long forms
@@ -1424,7 +1436,14 @@ static void uc14_test_abcd(void)
  * continuity on already-tested code.
  *
  * Code Coverage:
- *   None (re-citation only - see use_case_13.c for the owning tags).
+ *   disassemble.c (re-citation only - see use_case_13.c for the
+ *   original tests of these tags):
+ *   -- [DISASM]129. DISPATCH BRANCH: mode1 -> MOVEP (UC14B, not a bit
+ *      op) --
+ *   -- [DISASM]130. GUARD: <4 bytes remain -> DC.W --
+ *   -- [DISASM]132. DISPATCH BRANCH: dir bit -> mem->reg or reg->mem
+ *      operand order --
+ *   -- [DISASM]133. RESULT: assemble MOVEP operands, format line --
  *
  * Parameters:
  *   None
@@ -1438,6 +1457,11 @@ static void uc14_test_movep_extra(void)
 
     printf("\n--- Group 20: MOVEP additional coverage [N][R] ---\n");
 
+    /* -- [DISASM]129. DISPATCH BRANCH: mode1 -> MOVEP (UC14B, not a bit
+     * op) -- */
+    /* -- [DISASM]132. DISPATCH BRANCH: dir bit -> mem->reg or reg->mem
+     * operand order -- */
+    /* -- [DISASM]133. RESULT: assemble MOVEP operands, format line -- */
     /* INTENT[INT-DIS-121 -> TC-DIS-504...507 -> REQ-DIS-028 ->
      *        UFR-HEX-005]:
      * MOVEP.W reg->mem and MOVEP.L mem->reg complete the direction/
@@ -1463,6 +1487,7 @@ static void uc14_test_movep_extra(void)
                 strcmp(tR.szOperands, "$10(A2),D3") == 0);
     }
 
+    /* -- [DISASM]130. GUARD: <4 bytes remain -> DC.W -- */
     /* INTENT[INT-DIS-122 -> TC-DIS-508 -> REQ-DIS-028 -> UFR-HEX-005]:
      * a truncated buffer on the reg->mem direction also falls back to
      * DC.W (UC13 only exercised this guard on the mem->reg direction). */
@@ -1485,8 +1510,9 @@ static void uc14_test_movep_extra(void)
  * (loop) / RTS.
  *
  * Code Coverage:
- *   None (regression continuity only - disasm_range()'s own loop is
- *   already fully covered by use_case_11.c/12.c/13.c).
+ *   disassemble.c (re-citation only - disasm_range()'s own loop is
+ *   already fully covered by use_case_11.c/12.c/13.c):
+ *   -- [DISASM]2. Disassemble each instruction until end of buffer --
  *
  * Parameters:
  *   None
@@ -1498,6 +1524,7 @@ static void uc14_test_range(void)
 {
     printf("\n--- Group 21: disasm_range PRG-like fragment [N] ---\n");
 
+    /* -- [DISASM]2. Disassemble each instruction until end of buffer -- */
     /* INTENT[INT-DIS-123 -> TC-DIS-509...516 -> REQ-DIS-038 ->
      *        UFR-HEX-005]:
      * a realistic mix of control-flow and data instructions decodes

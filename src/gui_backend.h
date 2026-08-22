@@ -19,6 +19,7 @@
 #include "gui.h"
 #include "common.h"
 #include "renderer.h"
+#include "widgets.h"
 
 /* Default delay (ms) win_evt_send_*() sleeps after each injected UI
  * event - long enough for the target window thread to process the
@@ -39,7 +40,8 @@ struct gui_window_s
     st_thread_t    *ptThread;   /* window / event-loop thread          */
     void           *pPlatform;  /* backend state (win_wnd_state_t etc) */
     st_bool_t       bOpen;      /* ST_FALSE once the window has closed */
-    renderer_t      ptRenderer; /* Associated renderer */
+    renderer_t      ptRenderer; /* Associated renderer                 */
+	wid_widget_t   *pWidgets;   /* Pointer to root widget              */
     
     /* Test-related context variable */
     st_bool_t     bActiveSpies;   /* Are spies active for this window  */

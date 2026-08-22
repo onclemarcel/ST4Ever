@@ -770,6 +770,7 @@ static void uc13_test_regression(void)
  * Code Coverage:
  *   disassemble.c:
  *   -- [DISASM]3. GUARD: reject NULL pBuf/ptResult with ST_ERROR --
+ *   -- [DISASM]1. Reject any NULL pointer in parameter with ST_ERROR --
  *
  * Parameters:
  *   None
@@ -796,6 +797,7 @@ static void uc13_test_robustness(void)
     UC_TEST("[R] (TC-DIS-343) disasm_one(NULL result) -> ST_ERROR",
             eRet == ST_ERROR);
 
+    /* -- [DISASM]1. Reject any NULL pointer in parameter with ST_ERROR -- */
     /* INTENT[INT-DIS-095 -> TC-DIS-344 -> REQ-DIS-005 -> UFR-HEX-005]:
      * disasm_range() rejects a NULL puiLines out-param. */
     {

@@ -430,6 +430,8 @@ static void uc11_test_moveq(void)
     UC_TEST("[N] (TC-DIS-047) MOVEQ #$FF,D7 operands ADAPTED(UC30B)",
             strcmp(tR.szOperands, "#-1,D7") == 0);
 
+    /* -- [DISASM]48. DISPATCH BRANCH: negative byte -> signed decimal,
+     * else hex -- */
     /* INTENT[INT-DIS-017 -> TC-DIS-048,049 -> REQ-DIS-010 ->
      *        UFR-HEX-005]:
      * MOVEQ #0,D3 uses unsigned hex notation for a zero value. */
@@ -1294,13 +1296,21 @@ static void uc11_test_uc1_regression(void)
  * separate rationale entry is needed for it here.
  *
  * disasm_one()'s dispatch branches for opcode groups 0x5/0x6/0x8/0x9/
- * 0xB/0xD/0xE ([DISASM]9,10,11,12,15,17,18) and disasm_misc4()'s own
- * NEGX/NEG/NOT/TST/EXT/MOVEM/NBCD/CHK branches and final fallback
- * ([DISASM]62) are deliberately left MISSING, not rationale - they
- * belong to UC12/UC13/UC14/UC14A/UC14B's own instruction families and
- * are picked up when those use_case_NN.c files are migrated to this
- * same DISASM tag space (see the header note at the top of this
- * file). Likewise disasm_groupC()'s MULS/MULU/ABCD/AND branches.
+ * 0xB/0xD/0xE (DISASM tags 9/10/11/12/15/17/18 - deliberately not
+ * bracketed here, see note below) and disasm_misc4()'s own NEGX/NEG/
+ * NOT/TST/EXT/MOVEM/NBCD/CHK branches and final fallback (DISASM tag
+ * 62) are deliberately left MISSING, not rationale - they belong to
+ * UC12/UC13/UC14/UC14A/UC14B's own instruction families and are
+ * picked up when those use_case_NN.c files are migrated to this same
+ * DISASM tag space (see the header note at the top of this file).
+ * Likewise disasm_groupC()'s MULS/MULU/ABCD/AND branches.
+ *
+ * (Tag numbers just above are deliberately spelled out without their
+ * "[DISASM]N" bracket syntax: check_tags.py's rationale scan matches
+ * any bare "[MODULE]N" occurring anywhere inside a comment block
+ * headed "Untestable tag rationale", regardless of surrounding prose
+ * - bracketing a tag here would misclassify it as RATIONALE instead
+ * of the correct MISSING, silently hiding real coverage gaps.)
  */
 
 /* ==================================================================

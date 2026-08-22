@@ -1229,7 +1229,8 @@ static void uc09_test_band_and_labels(void)
                 ptView->uiCursor == uiExpect);
     }
 
-    /* -- [EDIT_HEX]65 label click on a real BPB label -- */
+    /* -- [EDIT_HEX]106. band row1 click: BPB / JSON label hit-test (P49) -- */
+    /* -- [EDIT_HEX]126. set cursor+zone+scroll+disasm-sync (UC10 branch)+invalidate (P49) -- */
     /* INTENT[INT-HEX-021 -> TC-HEX-062 -> REQ-HEX-012 -> UFR-HEX-008]:
      * clicking the real "FAT1@1" BPB label jumps to byte offset 512. */
     {

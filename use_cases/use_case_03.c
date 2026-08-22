@@ -497,6 +497,8 @@ static void uc03_paint_cb(gui_window_t   hWnd,
         tRect.fW = (float)iW; tRect.fH = (float)iH;
         renderer_begin_draw(g_uc03_hR, &tBg);
 
+        gui_draw_widgets(hWnd, g_uc03_hR, iW, iH);
+
         tRect.fX = 20.0f; tRect.fY =  20.0f;
         tRect.fW = 200.0f; tRect.fH =  80.0f;
         renderer_fill_rect(g_uc03_hR, &tRect, &tGreen);
@@ -555,6 +557,12 @@ static void uc03_paint_cb(gui_window_t   hWnd,
  *    -- [GUI]8. Create an OS window & add it in the GUI context structure --
  *    -- [GUI]11. Create a new entry & increment number of windows --
  *
+ *   widgets.c:
+ *    -- [WID]1. GUARD: NULL parameters for label_create() --
+ *    -- [WID]2. STEP: Create label structure and set label text --
+ *    -- [WID]3. STEP: Setup the based widget attributes --
+ *    -- [WID]5. STEP: Apply the given style & bounds on widget --
+ * 
  * Parameters:
  *   None
  *
@@ -563,9 +571,10 @@ static void uc03_paint_cb(gui_window_t   hWnd,
  */
 static void uc03_test_visual(void)
 {
-    gui_wnd_desc_t     tDesc;
-    gui_window_t        hWnd;
-    st_error_t          eRet;
+    gui_wnd_desc_t      tDesc;
+    gui_window_t         hWnd;
+    st_error_t           eRet;
+    struct gui_window_s *ptWnd = NULL;
     gui_context_t* ptGUICtx = (gui_context_t*)gui_init();
     
     // Windows specific pointer for D2D spies
@@ -626,7 +635,7 @@ static void uc03_test_visual(void)
     
     if (ptGUICtx->uiLastOpenWindow < GUI_MAX_WINDOWS)
     {
-        struct gui_window_s *ptWnd = ptGUICtx->aptWnd[ptGUICtx->uiLastOpenWindow];
+        ptWnd = ptGUICtx->aptWnd[ptGUICtx->uiLastOpenWindow];
         UC_TEST("[N] (TC-GUI-016) gui_context_t is updated with the new window",
                 ptWnd != NULL);
         if (ptWnd)
@@ -831,9 +840,112 @@ static void uc03_test_visual(void)
     }
 #endif
     
+	/* -- [WID]7. STEP: Create root widget structure -- */
+	/* -- [WID]8. STEP: Setup the based widget attributes -- */	
+	/* INTENT[INT-WID-001 → TC-WID-001 → REQ-xxx-yyy → UFR-xxx-yyy]:
+         * Check that root widget is created when gui_open_window() is successful */
+        UC_INFO("(INT-WID-001) Checking pWidgets pointer in ptWnd");
+        
+        if (ptWnd != NULL)
+        {
+            UC_CHECK_OBJ(ptWnd->pWidgets, ST_WID_ROOT_T);
+            if (gIsObject)
+            {
+                int pW, pH;
+                gui_get_size(ptWnd, &pW, &pH);
+                wid_root_t *pRoot = (wid_root_t*)ptWnd->pWidgets;
+                UC_TEST("(TC-WID-001) Root Widget size is equal to window's size",
+                    pW == pRoot->base.rect.fW && pH == pRoot->base.rect.fH);
+
+            } else printf("  [SKIP] (TC-WID-001) Root Widget not found\n\n");
+        } else printf("  [SKIP] (TC-WID-001) ptWnd is NULL\n\n");
+        
+        /* -- [WID]1. GUARD: NULL parameters for label_create() -- */
+	/* -- [WID]2. STEP: Create label structure and set label text -- */
+	/* -- [WID]5. STEP: Apply the given style & bounds on widget -- */
+	/* INTENT[INT-WID-002 → TC-WID-002..005 → REQ-xxx-yyy → UFR-xxx-yyy]:
+         * Try to create a new label with NULL parameters - NULL style creates the
+         * label with a default style	 */
+	UC_INFO("(INT-WID-002) Calling widget_label_create() with NULL parameters");
+        
+	wid_label_t *label    = NULL;
+	renderer_rect_t rect  = {20.0f, 30.0f, 40.0f, 50.0f};
+	wid_style_t	style = { RENDERER_COLOR_BLUE,  // Background
+				  RENDERER_COLOR_GREEN, // Foreground
+				  RENDERER_COLOR_WHITE,  // Border
+				  5,					   // Border width
+				  RENDERER_FONT_UI	   // Default font
+				};
+	
+	eRet = widget_label_create("My Label", &style, &rect, NULL);					 
+	UC_TEST("[N] (TC-WID-002) call label_create(NULL label)", eRet == ST_ERROR);
+        eRet = widget_label_create(NULL, &style, &rect, &label);					 
+	UC_TEST("[N] (TC-WID-003) call label_create(NULL text)", eRet == ST_ERROR);
+	eRet = widget_label_create("My Label", &style, NULL, &label);					 
+	UC_TEST("[N] (TC-WID-004) call label_create(NULL rect)", eRet == ST_ERROR);
+        eRet = widget_label_create("My Label", NULL, &rect, &label);					 
+	UC_TEST("[N] (TC-WID-005) call label_create(NULL style)", eRet == ST_ERROR);
+	
+	/* -- [WID]2. STEP: Create label structure and set label text -- */
+	/* -- [WID]3. STEP: Setup the based widget attributes -- */	
+	/* -- [WID]5. STEP: Apply the given style & bounds on widget -- */
+	/* INTENT[INT-WID-003 → TC-WID-006..007 → REQ-xxx-yyy → UFR-xxx-yyy]:
+         * Create a label with the given style. The label bounds are set to the 
+         * given rect values	 */
+	UC_CHECK("(INT-WID-003) [Chk] Calling widget_label_create() with style parameter",
+			widget_label_create("My Label", &style, &rect, &label));
+	
+	if (label != NULL)
+	{
+		renderer_color_t color = label->base.style.bg;
+		renderer_rect_t  rect  = label->base.rect;
+		
+		UC_TEST("[N] (TC-WID-006) background is BLUE", 
+								color.r == 0.20f && color.g == 0.40f && 
+								color.b == 0.95f && color.a == 1.0f);
+		UC_TEST("[N] (TC-WID-007) rect are {20, 30, 40, 50}", 
+								rect.fX == 20.0f && rect.fY == 30.0f && 
+								rect.fW == 40.0f && rect.fH == 50.0f);
+								
+	} else printf("  [SKIP] (TC-WID-006..007) widget label is NULL\n\n");
+    
     gui_close_window(hWnd);
     hWnd = NULL;
 }
+
+/* ------------------------------------------------------------------
+ * Untestable tag rationale (R24.2, CLAUDE.md §5 R24)
+ *
+ * [WID]4 (set_widget_base_attributes: NULL widget/rect/style guard) -
+ * unreachable from either of this static helper's two callers, each
+ * of which already guarantees non-NULL arguments before calling it:
+ *   - widget_label_create() checks rect/style itself before calling,
+ *     and only ever passes &((*label)->base) - the address of a
+ *     member of *label, which is checked non-NULL right after its
+ *     own allocation - so widget can never be NULL either.
+ *   - widget_root_create() checks rect itself before calling, and
+ *     only ever passes *widget after its own allocation NULL check;
+ *     style is always &g_wid_default_style, the address of a static
+ *     const that can never be NULL.
+ * ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------
+ * Deferred tag coverage - widget_root_create()
+ *
+ * widget_root_create() (tags on its GUARD + 2 STEPs, see the source
+ * comment on set_widget_base_attributes() naming it as a caller)
+ * has no caller anywhere in src/ yet - it is not wired into
+ * gui_open_window() at this point in the project. Left MISSING on
+ * purpose rather than documented as rationale above: unlike [WID]4,
+ * nothing here makes it structurally unreachable - it is simply not
+ * yet exercised. Deferred by decision (Tonton Marcel, 2026-08-02):
+ * widget_root_create() is planned to be called from gui_open_window()
+ * to populate the first widget of gui_window_t as a background/
+ * container widget, at which point wid_widget_t is also expected to
+ * gain a children member. Add direct tests for this function once
+ * that integration lands and its calling convention/shape settle,
+ * rather than as a stopgap now.
+ * ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------
  * main

@@ -223,6 +223,8 @@ static void uc12_test_imm_ea(void)
                 strcmp(tR.szOperands, "#$FFFF,D7") == 0);
     }
 
+    /* -- [DISASM]93. DISPATCH BRANCH: dest mode7/reg4 -> CCR/SR
+     * special-case, else a normal EA -- */
     /* INTENT[INT-DIS-050 -> TC-DIS-161...163 -> REQ-DIS-016 ->
      *        UFR-HEX-005]:
      * ORI.B #imm,CCR is the mode7/reg4 dest CCR special case
@@ -239,6 +241,8 @@ static void uc12_test_imm_ea(void)
                 strcmp(tR.szOperands, "#$01,CCR") == 0);
     }
 
+    /* -- [DISASM]93. DISPATCH BRANCH: dest mode7/reg4 -> CCR/SR
+     * special-case, else a normal EA -- */
     /* INTENT[INT-DIS-051 -> TC-DIS-164...166 -> REQ-DIS-016 ->
      *        UFR-HEX-005]:
      * ANDI.W #imm,SR is the mode7/reg4 dest SR special case
@@ -255,6 +259,7 @@ static void uc12_test_imm_ea(void)
                 strcmp(tR.szOperands, "#$F8FF,SR") == 0);
     }
 
+    /* -- [DISASM]91. GUARD: sz==3 (reserved size field) -> DC.W -- */
     /* INTENT[INT-DIS-052 -> TC-DIS-167 -> REQ-DIS-016 -> UFR-HEX-005]:
      * size field 3 (reserved) on any immediate-to-EA opcode -> DC.W. */
     {
@@ -410,6 +415,7 @@ static void uc12_test_add_sub_cmp(void)
     UC_TEST("[N] (TC-DIS-184) CMP.B (A0),D2 operands",
             strcmp(tR.szOperands, "(A0),D2") == 0);
 
+    /* -- [DISASM]82. STEP: format EA operand; DC.W fallback if invalid -- */
     /* INTENT[INT-DIS-057 -> TC-DIS-185...187 -> REQ-DIS-018 ->
      *        UFR-HEX-005]:
      * ADD.L with an immediate source (2 extension words) - a second
@@ -427,6 +433,7 @@ static void uc12_test_add_sub_cmp(void)
                 strcmp(tR.szOperands, "#$12345678,D0") == 0);
     }
 
+    /* -- [DISASM]82. STEP: format EA operand; DC.W fallback if invalid -- */
     /* INTENT[INT-DIS-058 -> TC-DIS-188...190 -> REQ-DIS-018 ->
      *        UFR-HEX-005]:
      * SUB.W with a d16(An) source (1 extension word). */
@@ -554,6 +561,8 @@ static void uc12_test_addx_subx(void)
     UC_TEST("[N] (TC-DIS-200) ADDX.W D0,D1 operands",
             strcmp(tR.szOperands, "D0,D1") == 0);
 
+    /* -- [DISASM]90. DISPATCH BRANCH: bMem -> "-(Ax),-(Ay)", else
+     * "Dx,Dy" -- */
     /* INTENT[INT-DIS-063 -> TC-DIS-201,202 -> REQ-DIS-020 ->
      *        UFR-HEX-005]:
      * ADDX.L memory predecrement form (-(Ax),-(Ay)). */

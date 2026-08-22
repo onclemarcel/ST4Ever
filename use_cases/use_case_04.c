@@ -1457,7 +1457,7 @@ printf("--> iFlatcount = %d, iFound = %d, iNewFound = %d\n", ptView->iFlatCount,
 
     /* -- [DIR]19. ESCAPE requests a non-blocking window close (P9) -- */
     /* -- [DIR]76. Dir GUI react on GUI_EVT_CLOSE and release the renderer -- */
-    /* -- [GUI]12. gui_is_window_open: expose bOpen for owner-side self-close detection -- */
+    /* -- [GUI]12. expose bOpen for owner-side self-close detection -- */
     /* -- [LINE]24. Reap any view whose window self-closed since the last command -- */
     /* INTENT[INT-DIR-026 → TC-DIR-091,092 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * ESCAPE requests a non-blocking close (P9): WM_CLOSE/WM_DESTROY

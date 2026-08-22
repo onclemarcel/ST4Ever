@@ -2001,8 +2001,8 @@ st_u64_t dir_open(const char     *szPath,
     tDesc.eType    = GUI_WND_DIR;
     tDesc.pfnEvent = dir_event_callback;
     tDesc.pUserCtx = ptView;
-
-    eResult = gui_open_window(&tDesc, &ptView->hWnd);
+	
+	eResult = gui_open_window(&tDesc, &ptView->hWnd);
     if (eResult != ST_NO_ERROR)
     {
         dir_node_free_tree(ptView->ptRoot, ST_FALSE);
@@ -2010,7 +2010,7 @@ st_u64_t dir_open(const char     *szPath,
         free(ptView);
         return ST_ERROR;
     }
-
+	
     *pptView = ptView;
     g_dir_ptCtx.uiNbViewOpen = g_dir_ptCtx.uiNbViewOpen + 1;
     LOG_INFO("dir view opened: '%s' (%d flat entries)",

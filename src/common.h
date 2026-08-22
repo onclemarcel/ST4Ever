@@ -61,8 +61,8 @@ typedef enum st_bool_s
  * ------------------------------------------------------------------ */
 #define ST_OBJ_TYPES    256
 
- typedef enum st_object_s
- {
+typedef enum st_object_s
+{
     ST_UNKNOWN         = 0x00u,
     ST_MAIN_CTX        = 0x01u,
     ST_TRACE_CTX       = 0x02u,
@@ -85,10 +85,12 @@ typedef enum st_bool_s
     ST_WIN_D2D_SPY_CLR = 0x83u,
     ST_WIN_D2D_SPY_FR  = 0x84u,
     ST_WIN_D2D_SPY_DR  = 0x85u,
-    ST_WIN_D2D_SPY_DL  = 0x86u
- } st_object_t;
+    ST_WIN_D2D_SPY_DL  = 0x86u,
+	ST_WID_ROOT_T  	   = 0xA0u,
+	ST_WID_LBL_T   	   = 0xA1u
+} st_object_t;
 
- #define OBJ_MAGIC  0xCAFEDECA
+#define OBJ_MAGIC  0xCAFEDECA
 
 typedef struct st_obj_generic_s
 {
@@ -113,6 +115,8 @@ typedef struct st_obj_generic_s
         {                           \
             case ST_DIR_NODE_T:     \
 			case ST_DIR_FLAT_T:		\
+			case ST_WID_LBL_T:		\
+            case ST_WID_ROOT_T:		\
                 bOK = ST_TRUE;      \
                 break;              \
             default:                \

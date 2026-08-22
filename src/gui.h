@@ -311,6 +311,24 @@ st_error_t gui_get_size(gui_window_t  hWnd,
                          int          *piHeight);
 
 /*
+ * gui_draw_widgets() - Go through the GUI's widget tree and
+ *                      call respective paint() functions, if visible
+ *
+ * Parameters:
+ *   hWnd     [IN]  : Target window.
+ *   piWidth  [IN]  : Client width in pixels.
+ *   piHeight [IN]  : Client height in pixels.
+ *
+ * Returns:
+ *   ST_NO_ERROR on success.
+ *   ST_ERROR    if any parameter is NULL.
+ */
+st_error_t gui_draw_widgets(gui_window_t  hWnd,
+                            void         *hCtx,
+                            int           iWidth,
+                            int           iHeight);
+
+/*
  * gui_shutdown() - Close all open windows and release GUI resources.
  *
  * Returns:

@@ -16,6 +16,7 @@
 
 #include "gui_backend.h"
 #include "trace.h"
+#include "widgets.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -211,6 +212,23 @@ st_error_t gui_open_window(const gui_wnd_desc_t *ptDesc,
         return ST_ERROR;
     }
 
+    /* Create the root widget */
+    int pW, pH;
+    eResult = gui_get_size(ptWnd, &pW, &pH);
+    if (eResult != ST_NO_ERROR)
+    {
+        gui_close_window(ptWnd);
+        return ST_ERROR;
+    }
+
+    renderer_rect_t rect = {0.0f, 0.0f, pW, pH};
+    eResult = widget_root_create(&rect, (wid_root_t**)&ptWnd->pWidgets);
+    if (eResult != ST_NO_ERROR)
+    {
+        ptWnd->pWidgets = NULL;
+        return ST_ERROR;
+    }
+
     *phWnd = (gui_window_t)ptWnd;
     LOG_INFO("window opened: title='%s'",
              ptDesc->szTitle ? ptDesc->szTitle : "(untitled)");
@@ -387,6 +405,41 @@ st_error_t gui_get_size(gui_window_t  hWnd,
 
     ptWnd = (struct gui_window_s *)hWnd;
     return gui_platform_window_get_size(ptWnd, piWidth, piHeight);
+}
+
+st_error_t gui_draw_widgets(gui_window_t  hWnd,
+                            void         *hCtx,
+                            int           iWidth,
+                            int           iHeight)
+{
+    struct gui_window_s *ptWnd;
+    wid_root_t          *ptRoot;
+    st_bool_t            isRoot = ST_FALSE;
+    renderer_rect_t      rectRoot;
+
+    if (hWnd == NULL || hCtx == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+
+    ptWnd   = (struct gui_window_s *)hWnd;
+    ptRoot = (wid_root_t*)ptWnd->pWidgets;
+    CHECK_OBJ(ptRoot, ST_WID_ROOT_T, isRoot);
+    if (!isRoot)
+    {
+        LOG_ERROR("First Widget is not root");
+        return ST_ERROR;
+    }
+
+    rectRoot = ptRoot->base.rect;
+    if (rectRoot.fW != iWidth || rectRoot.fH != iHeight)
+    {
+        LOG_INFO("Oooo... looks like root widget must be resized...");
+    }
+    ptRoot->base.vTbl.paint((wid_widget_t*)ptRoot, (renderer_t)hCtx);
+
+    return ST_NO_ERROR;
 }
 
 st_error_t gui_shutdown(void)

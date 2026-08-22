@@ -608,8 +608,7 @@ static void uc02_test_gui_logging(void)
  *   -- [EVT]7. Inject a real WM_SIZE and wait uiEventDelayMs --
  *
  *   gui.c:
- *   -- [GUI]12. gui_is_window_open: expose bOpen for owner-side
- *               self-close detection --
+ *   -- [GUI]12. expose bOpen for owner-side self-close detection --
  *
  * Parameters:
  *   None
@@ -823,8 +822,7 @@ static void uc02_test_gui_window_interaction(void)
     /* -- [TRACE]52. Manage GUI_EVT_CLOSE event -- */
     /* -- [TRACE]63. detect a self-closed trace window and finish
      *               teardown -- */
-    /* -- [GUI]12. gui_is_window_open: expose bOpen for owner-side
-     *             self-close detection -- */
+    /* -- [GUI]12. expose bOpen for owner-side self-close detection -- */
     /* INTENT[INT-TRC-025 → TC-TRC-090,091 → REQ-xxx-yyy → UFR-xxx-yyy]:
      * ESCAPE requests a non-blocking close (P9): WM_CLOSE/WM_DESTROY
      * drive GUI_EVT_CLOSE, which destroys the D2D renderer right away,

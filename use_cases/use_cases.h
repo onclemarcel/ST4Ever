@@ -47,6 +47,7 @@
 #include "../src/sector_analyze.h"
 #include "../src/image_annot.h"
 #include "../src/load.h"
+#include "../src/widgets.h"
 
 extern st_bool_t gIsObject;
 

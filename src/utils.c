@@ -6,6 +6,7 @@
 #include "common.h"
 #include "trace.h"
 #include "dir.h"
+#include "widgets.h"
 
 /* Return object size */
 #define GET_OBJ_SIZE(type, size)    \
@@ -17,6 +18,12 @@
                 break;              \
             case ST_DIR_FLAT_T:     \
                 size = sizeof(dir_flat_entry_t);    \
+                break;              \
+            case ST_WID_LBL_T:      \
+                size = sizeof(wid_label_t);         \
+                break;              \
+            case ST_WID_ROOT_T:     \
+                size = sizeof(wid_root_t);        \
                 break;              \
             default:                \
                 size = 0;           \

@@ -75,6 +75,8 @@ static int near_equal(float a, float b, float tol)
  *   -- [SAN]21. GUARD: reject NULL pSector/ptFeat --
  *   -- [SAN]22. STEP: structural features (BPB/WD1772/
  *      FAT/directory) --
+ *   -- [SAN]23. STEP: byte-distribution features
+ *      (entropy/zero/E5/FF/ASCII/repeat) --
  *
  * Parameters:
  *   None
@@ -114,6 +116,10 @@ static void uc24a_test_feat_structural(void)
             near_equal(tF.fDirDensity, 1.0f, 0.01f));
     UC_TEST("[N] (TC-SAN-004) fZeroRuns == 1.0", near_equal(tF.fZeroRuns, 1.0f, 0.01f));
 
+    /* -- [SAN]22. STEP: structural features (BPB/WD1772/
+     * FAT/directory) -- */
+    /* -- [SAN]23. STEP: byte-distribution features
+     * (entropy/zero/E5/FF/ASCII/repeat) -- */
     /* INTENT[INT-SAN-002 -> TC-SAN-005,006 -> REQ-SAN-001 -> UFR-EXE-010]:
      * an all-0xFF sector (unformatted) is not a valid BPB and has
      * fFfRuns=1.0 */
@@ -123,6 +129,10 @@ static void uc24a_test_feat_structural(void)
     UC_TEST("[N] (TC-SAN-005) fFfRuns == 1.0", near_equal(tF.fFfRuns, 1.0f, 0.01f));
     UC_TEST("[N] (TC-SAN-006) fBpbValid == 0.0", near_equal(tF.fBpbValid, 0.0f, 0.01f));
 
+    /* -- [SAN]3. STEP: detect FAT12 media byte + FF FF
+     * EOC chain header -- */
+    /* -- [SAN]22. STEP: structural features (BPB/WD1772/
+     * FAT/directory) -- */
     /* INTENT[INT-SAN-003 -> TC-SAN-007,008 -> REQ-SAN-004 -> UFR-EXE-010]:
      * a FAT12 media-descriptor header (0xF9 FF FF FF FF) sets
      * fFatPattern=1.0 without being mistaken for a boot sector */
@@ -168,6 +178,8 @@ static void uc24a_test_feat_structural(void)
  *      sector size --
  *   -- [SAN]23. STEP: byte-distribution features
  *      (entropy/zero/E5/FF/ASCII/repeat) --
+ *   -- [SAN]26. STEP: packer score = entropy if high
+ *      entropy + low opcode density --
  *
  * Parameters:
  *   None
@@ -212,6 +224,10 @@ static void uc24a_test_feat_byte_distribution(void)
              sector_features_extract(aSec, 0u, &tF));
     UC_TEST("[N] (TC-SAN-013) fAsciiRatio == 1.0", near_equal(tF.fAsciiRatio, 1.0f, 0.01f));
 
+    /* -- [SAN]5. STEP: Shannon entropy over 256-bin
+     * histogram, /8 normalized -- */
+    /* -- [SAN]26. STEP: packer score = entropy if high
+     * entropy + low opcode density -- */
     /* INTENT[INT-SAN-007 -> TC-SAN-014 -> REQ-SAN-001 -> UFR-EXE-010]:
      * pseudo-random high-entropy data (no valid opcodes, no
      * repeating byte) has fEntropy > 0.9 */
@@ -713,6 +729,15 @@ static void uc24a_test_db_classify_trivial(void)
 
     printf("\n--- Group 7: DB classify with bootstrap DB ---\n");
 
+    /* -- [SAN]45. GUARD: reject NULL ptDb -- */
+    /* -- [SAN]46. STEP: seed 6 trivial types from
+     * hand-built sectors -- */
+    /* -- [SAN]47. RESULT: finalize the 6 seeded
+     * centroids -- */
+    /* -- [SAN]68. STEP: weighted cosine similarity vs
+     * every centroid -- */
+    /* -- [SAN]69. STEP: insertion-sort into aMatches by
+     * descending score -- */
     /* INTENT[INT-SAN-021 -> TC-SAN-043,044 -> REQ-SAN-006 ->
      *        UFR-EXE-010]:
      * bootstrap DB classifies synthetic trivial sectors correctly:
@@ -985,6 +1010,12 @@ static void uc24a_test_packer_signature(void)
             aM[0].eType == SECTOR_PROTECTION);
     UC_TEST("[N] (TC-SAN-056) signature score == 1.0", near_equal(aM[0].fScore, 1.0f, 0.01f));
 
+    /* -- [SAN]62. DISPATCH BRANCH: fixed offset vs
+     * search-anywhere scan range -- */
+    /* -- [SAN]63. STEP: masked byte-pattern match
+     * at this candidate offset -- */
+    /* -- [SAN]64. RESULT: first match wins, returns
+     * immediately -- */
     /* INTENT[INT-SAN-028 -> TC-SAN-057 -> REQ-SAN-007 -> UFR-EXE-010]:
      * a "search anywhere" signature (iOffset=-1) matches its
      * pattern at any byte offset in the sector, not just offset 0 */
@@ -1064,9 +1095,17 @@ static void uc24a_test_type_name(void)
  *                                 public function.
  *
  * Code Coverage:
- *   sector_analyze.c: (reuses [SAN]21,29,32,37,38,42,45,
- *   48,54,65,66 already cited in earlier groups - this scenario adds
- *   dedicated NULL-focused assertions, Category 1/2 mixed)
+ *   sector_analyze.c (re-citation only - owning tags already tested
+ *   in earlier groups; this scenario adds dedicated NULL-focused
+ *   assertions for each):
+ *   -- [SAN]21. GUARD: reject NULL pSector/ptFeat --
+ *   -- [SAN]29. GUARD: reject NULL pptDb --
+ *   -- [SAN]32. GUARD: reject NULL pptDb --
+ *   -- [SAN]37. GUARD: reject NULL ptDb/pSector --
+ *   -- [SAN]42. GUARD: reject NULL ptDb --
+ *   -- [SAN]45. GUARD: reject NULL ptDb --
+ *   -- [SAN]65. GUARD: reject any NULL pointer parameter --
+ *   -- [SAN]66. GUARD: iMaxMatches must be >= 1 --
  *
  * Parameters:
  *   None
@@ -1086,6 +1125,14 @@ static void uc24a_test_robustness_null(void)
 
     memset(aSec, 0x00, sizeof(aSec));
 
+    /* -- [SAN]21. GUARD: reject NULL pSector/ptFeat -- */
+    /* -- [SAN]29. GUARD: reject NULL pptDb -- */
+    /* -- [SAN]32. GUARD: reject NULL pptDb -- */
+    /* -- [SAN]37. GUARD: reject NULL ptDb/pSector -- */
+    /* -- [SAN]42. GUARD: reject NULL ptDb -- */
+    /* -- [SAN]45. GUARD: reject NULL ptDb -- */
+    /* -- [SAN]65. GUARD: reject any NULL pointer parameter -- */
+    /* -- [SAN]66. GUARD: iMaxMatches must be >= 1 -- */
     /* INTENT[INT-SAN-030 -> TC-SAN-064...070 -> REQ-SAN-001,006,007
      *        -> UFR-EXE-010]:
      * every public function rejects NULL parameters with ST_ERROR

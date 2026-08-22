@@ -332,6 +332,7 @@ static void uc05_test_history(void)
             uc05_check_last_log_entry(
                 "[ERR ]", "history: invalid count 'abc'"));
 
+    /* -- [LINE]76. Clamp count to available entries, list virtual index range -- */
     /* INTENT[INT-CON-007 -> TC-CON-015 -> REQ-CON-019 -> UFR-CON-007]:
      * ring-cap sanity beyond LINE_HISTORY_MAX: seeded (not added, via
      * uc05_history_seed() test-side replica - not line_history_add()
