@@ -18,6 +18,11 @@ uc44_*.txt
 .DS_Store
 Thumbs.db
 
+# VSCode Makefile Tools extension cache (regenerated on every reload)
+.vscode/configurationCache.log
+.vscode/dryrun.log
+.vscode/targets.log
+
 # Local test files
 use_cases/UC20A/msa/
 use_cases/UC20A/st/
