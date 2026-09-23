@@ -11,22 +11,17 @@ gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/disassemble.c -o build/s_disassemble.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/edit_hex.c -o build/s_edit_hex.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/edit_txt.c -o build/s_edit_txt.o
- 
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec.c -o build/s_exec.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec_asm.c -o build/s_exec_asm.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec_cpu.c -o build/s_exec_cpu.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec_mem.c -o build/s_exec_mem.o
- 
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec_mon.c -o build/s_exec_mon.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/exec_screen.c -o build/s_exec_screen.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/file.c -o build/s_file.o
- 
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/gui.c -o build/s_gui.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/image_annot.c -o build/s_image_annot.o
- 
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/image_msa.c -o build/s_image_msa.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/image_st.c -o build/s_image_st.o
- 
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/line.c -o build/s_line.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/linea.c -o build/s_linea.o
 gcc -Wall -Wextra -pedantic -std=gnu99 -g -D_GNU_SOURCE -I./src -MMD -MP -c src/load.c -o build/s_load.o

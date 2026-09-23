@@ -27,3 +27,4 @@ Thumbs.db
 use_cases/UC20A/msa/
 use_cases/UC20A/st/
 
+.vscode/dryrun.log
