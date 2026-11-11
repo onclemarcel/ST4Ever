@@ -217,6 +217,32 @@ st_error_t renderer_get_font_metrics_f(renderer_t         hCtx,
                                         float             *pfCellH);
 
 /*
+ * renderer_measure_text() - Measure the box a UTF-8 string needs when
+ * drawn with renderer_draw_text() in the given font.
+ *
+ * Unlike strlen() * cell width, the result counts displayed glyphs, not
+ * bytes (a 3-byte UTF-8 em dash is one mono cell), works for the
+ * proportional UI font, and keeps the backend's fractional precision
+ * (see R30). Used by widgets.c to size labels to their text (UC34.1).
+ *
+ * Parameters:
+ *   hCtx    [in]  : Renderer handle.
+ *   szText  [in]  : Null-terminated UTF-8 string (may be empty).
+ *   eFontId [in]  : Font the text will be drawn with.
+ *   pfWidth [out] : Width in pixels, trailing whitespace included.
+ *   pfHeight[out] : Height in pixels of the text line.
+ *
+ * Returns:
+ *   ST_NO_ERROR on success.
+ *   ST_ERROR    if any pointer is NULL or the backend measure fails.
+ */
+st_error_t renderer_measure_text(renderer_t          hCtx,
+                                  const char         *szText,
+                                  renderer_font_id_t  eFontId,
+                                  float              *pfWidth,
+                                  float              *pfHeight);
+
+/*
  * renderer_begin_draw() - Begin a rendering frame.
  *
  * Must be called before any draw primitive.  Clears the back-buffer

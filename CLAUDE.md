@@ -583,6 +583,7 @@ Chacun de ces pièges a été rencontré au moins une fois, la plupart plusieurs
 - `bActiveSpies` (`gui_context_t` et `struct renderer_s`) n'est lu qu'à `gui_open_window()`/`renderer_create()` : le positionner **avant** d'ouvrir la fenêtre testée.
 - Le spy D2D est un **compteur plafonné** (`WIN_D2D_SPY_MAX_ENTRIES` = 512), pas un ring buffer : au-delà, les appels sont comptés mais pas stockés. Une vue chargée (vraie image disque, panneau disasm) perd les derniers éléments dessinés (ex. le bandeau d'`edit_hex`) — réduire la fenêtre (`win_evt_send_resize()`) et/ou masquer les panneaux avant `win_D2D_spy_reset()`.
 - Les assertions dépendant de `win_evt_send_ctrl/alt/shift_key()` (`GetKeyState()` vs `keybd_event()`) sont sujettes à un **flake d'environnement connu** (UC04 CTRL+SPACE, UC08) : relancer le binaire seul avant de conclure à une régression.
+- **Flake de timing UC02 `TC-TRC-061..064`** (couleur/tag par niveau dans la vue trace) : un seul `platform_sleep_ms(UC02_REPAINT_DELAY_MS)` (30 ms) entre les 4 `LOG_xxx` et la lecture des spies — environ 1 exécution sur 3 échoue (mesuré 2026-11-11, baseline comprise). Comme `make tests` s'arrête au premier échec, relancer, ou lancer les binaires suivants à la main. Correctif à prévoir (attente active sur la présence des 4 spies plutôt qu'un délai fixe).
 - Une fonction `static` sans déclaration `.h` se teste par son appelant public (Catégorie 1 R24.2) — ne pas élargir l'API publique pour un test.
 
 *Clôture d'un fichier migré*
@@ -748,12 +749,13 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC30E | interne | Assembleur DEVPAC3 — torture test : SOURCE.S (4072 lignes) → SOURCE.PRG byte-exact — 4 bugs corrigés : CCR/SR, EXG An↔Am, BTST ext words, header PRG size — 8 tests PASS | ✓ VALIDÉ 2026-06-14 |
 | UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ◐ **Phase 1 seulement** (outillage, 2026-06-14) — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` = sortie automatique UC30G. **Non fait** (constat 2026-11-11) : annotation manuelle Phases A-H, comparaison architecturale (§6 de `GEN_DISASM.md`), extraction des patterns (§7) — **déporté dans un projet "quick and dirty" séparé** (décision 2026-11-11, voir §7 "Session 2026-11-11") ; UC30F clos sur sa Phase 1 |
 | UC30G | interne | Moteur d'annotation désassemblé 68000 — `annotate.h/c` pipeline 6 passes (réalignement EVEN pads, fixup labels, sub_/loc_/bra_, 9 patterns prologue/épilogue/retour) + `annot_db_t` + `annot_fix_region_t` + émission avec substitution fix regions — génère `GEN_DISASM_annotated.s` (1.4 Mo) | ✓ VALIDÉ 2026-06-18 — 18 tests PASS (14N+4R) 0 fail |
-| UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
+| UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs) + fiabilisation du flake UC02 `TC-TRC-061..064` (attente active des spies au lieu du délai fixe de 30 ms, voir R25.1). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
 | UC32 | interne | Dissolution de `load.c` (P73, §7) : le module n'a jamais été un wrapper portable (contrairement à `gui.c`/`renderer.c`/`file.c`) ni une vue (contrairement à `edit_*.c`/`exec_*.c`) — c'est un pont file-system↔RAM ST devenu redondant avec `line_cmd_execute()` qui appelle déjà `load_file()` en interne avant `exec_open()`. Répartir : parsing PRG/fixups + placement RAM → `ST.c` (ou loader dédié appelé par `exec_open()`), sémantique GEMDOS `Pexec`-like → `tos.c`, glue commande/messages → `line.c`. Objectif : `execute` déclenche le chargement implicitement (comme un vrai TOS), `load` disparaît comme commande autonome à terme. Périmètre et découpage précis à définir en Phase 1 de cet UC | `load.c` dissous ou réduit à un détail d'implémentation interne ; `execute` fonctionne sans commande `load` préalable ; `make tests` 0 warning/0 failure |
 | UC33 | interne | Injection de frappes synthétiques console (P72, §7) : équivalent côté console de R28 (`win_evt_send_key()`) pour tester en boîte noire `console_read_key()`/`line_read_rich()` — un mécanisme de test activé uniquement en contexte de test (mêmes garde-fous que R27/R28, coût nul en exécution normale). Referme la couverture Catégorie 3 actuelle sur `line_history_add()`, `line_complete_cmd_query()`/`line_complete_path_query()`, `line_build_prompt()`/`line_redraw()`/`line_shortcut()`, et la complétion TAB. Périmètre exact (stdin factice vs wrapper `console_read_key_pipe()`/`console_read_key_win32()`) à définir en Phase 1 | mécanisme d'injection en place ; tests dédiés remplacent la rationale Catégorie 3 sur les fonctions listées ; `make tests` 0 warning/0 failure |
-| UC34.1 | interne | Moteur de widgets — socle (`src/widgets.c/.h`, squelette posé le 2026-08-22) : arbre parent/enfants réel (aujourd'hui `void *children` seul), cycle de vie create/add_child/destroy récursif, `paint()` du root et du label (taille fixe ou relative au texte via `renderer_get_font_metrics_f()` — R30, bordure optionnelle), destruction de l'arbre dans `gui_close_window()` ; inclut les correctifs W1-W7 de la revue 2026-11-11 (§7). Tests génériques dans `use_case_03.c`, hors de tout GUI ST4Ever (tags `[WID]N`, D2D spy R27) | `check_tags.py --module WID --strict` 0 erreur ; aucune fuite à la fermeture d'une fenêtre ; `make tests` 0 warning/0 failure |
+| UC34.1 | interne | Moteur de widgets — socle (`src/widgets.c/.h`, squelette posé le 2026-08-22) : arbre parent/enfants réel (aujourd'hui `void *children` seul), cycle de vie create/add_child/destroy récursif, `paint()` du root et du label (taille fixe ou relative au texte via `renderer_get_font_metrics_f()` — R30, bordure optionnelle), destruction de l'arbre dans `gui_close_window()` ; inclut les correctifs W1-W7 de la revue 2026-11-11 (§7). Tests génériques dans `use_case_03.c`, hors de tout GUI ST4Ever (tags `[WID]N`, D2D spy R27) | ✓ Clos 2026-11-11 (WID 100 %, `use_case_03.c` vert, W1-W7 corrigés, relecture validée) |
 | UC34.2 | `edit` hex | Migration du bandeau d'info d'`edit_hex.c` (`ehex_render_band()`) vers les widgets UC34.1 — **après** correction de BUG-16 et sous la protection des tests bandeau de `use_case_09.c` (non-régression) | bandeau rendu par widgets ; tests bandeau `use_case_09.c` inchangés et verts |
 | UC34.3 | GUIs | Généralisation aux autres vues (dir, mount, edit_txt, exec_*) au cas par cas ; pourrait absorber P75 (audit R30, aujourd'hui rattaché à UC31) | périmètre à définir en Phase 1 |
+| UC34.4 | GUIs | Mise à jour de widgets déclenchée par une autre fenêtre (événement/action d'une fenêtre A → widgets d'une fenêtre B) : passage de message vers le thread fenêtre propriétaire (boîte aux lettres par fenêtre, consommée au paint/à l'événement suivant), sans casser la règle « widgets manipulés sur leur seul thread fenêtre » (§7 Arbitrage UC34.1) | mécanisme posé + test inter-fenêtres dans `use_case_03.c` (bac à sable) ; à cadrer quand le premier besoin concret apparaît |
 | UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
 | UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
 | UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
@@ -2544,8 +2546,10 @@ appartient au module EDIT_HEX), puis corriger — **avant** UC34.2.
   bandeau (y compris ses 2 tests `[S]` actuels) relève d'EDIT_HEX et va dans
   `use_case_09.c`, qui a déjà `uc09_test_band_and_labels()`. Cohérent avec
   "l'info band fait partie de ce GUI uniquement".
-- **P75** : reste dans UC31, ou absorbé par UC34.3 ? (à trancher au plus
-  tard en Phase 1 d'UC31)
+- ~~**`use_case_24C.c`**~~ → **ACCEPTÉ (Tonton Marcel, 2026-11-11)** :
+  `24C.c` = module IMAGE_ANNOT seul ; tout le rendu du bandeau → `use_case_09.c`.
+- ~~**P75**~~ → **reste dans UC31** (Tonton Marcel, 2026-11-11) ; UC31 sera
+  découpé en phases.
 
 **UC30F → projet "quick and dirty" séparé** (décision Tonton Marcel,
 2026-11-11) : l'annotation manuelle de GEN.TTP (Phases A-H, comparaison
@@ -2554,6 +2558,113 @@ et part dans un projet VSCode dédié, à la manière de Whatisit — RE manuel,
 hors exigences R23-R28. UC30F reste clos dans ST4Ever sur sa Phase 1
 (outillage) ; les entrées de ce projet sont les fichiers de
 `use_cases/UC30F/` et `GEN_DISASM.md`.
+
+### Arbitrage UC34.1 (2026-11-11) — socle du moteur de widgets
+
+**Objectif (Tonton Marcel)** : concentrer dans `widgets.c` les appels
+`renderer_*` qui dessinent le *contenu* des GUI. Un seul fichier tant que le
+nombre de widgets reste faible (labels aujourd'hui ; boutons, zones de texte,
+cases à cocher/radio éventuellement plus tard) — pas de `widgets_xxx.c` sans
+nécessité. Les conteneurs/arrangeurs font partie du modèle : le bandeau
+d'`edit_hex` deviendra une rangée de labels collés avec un espacement fixe,
+ce qui supprime par construction le chevauchement actuel (BUG-16 : texte de
+base + labels redessinés par-dessus à une position calculée en octets).
+
+**Décisions (questions Claude → réponses Tonton Marcel)** :
+
+| Question | Décision |
+|---|---|
+| Mesure du texte pour un label « taille relative au texte » | Nouvelle primitive `renderer_measure_text()` + backend D2D (`IDWriteTextLayout::GetMetrics`) : exacte MONO et UI, UTF-8, précision fractionnaire (R30 par construction). Ajout pur, aucune signature existante modifiée. |
+| Conteneurs dès UC34.1 | Oui : conteneur « rangée » horizontal (espacement + marge intérieure), passe de layout séparée du paint (mesurer → placer → peindre). Grille/colonnes plus tard si besoin. |
+| Modèle de l'arbre | Liens intrusifs : `wid_widget_t` commence par `ulMagic`/`eObject` (compatible `CHECK_OBJ`), puis `ptParent`/`ptFirstChild`/`ptNextSibling` ; chaque widget concret a `wid_widget_t` en premier membre (cast widget ↔ concret valide — corrige W2). |
+| Souris | Hit-test géométrique `widget_hit_test()` (widget le plus profond sous le point, `iId`/`pUserData` pour la vue) ; pas de dispatch d'événements vers les widgets. |
+
+**Choix de détail pris par Claude (modifiables en relecture)** :
+- **Threading (R4)** : le root est créé *avant* le démarrage du thread
+  fenêtre (aujourd'hui après → la première `GUI_EVT_PAINT` peut voir
+  `pWidgets == NULL`, même classe que P74) et détruit après le join du thread
+  (`gui_close_window()` **et** `gui_shutdown()`). Toute autre création/
+  modification de widget se fait sur le thread fenêtre (callback de la vue,
+  ex. construction paresseuse au premier `GUI_EVT_PAINT`) → aucun mutex.
+  *Relecture* : validé, avec une réserve — des informations circuleront
+  entre fenêtres, donc certains widgets devront se mettre à jour sur un
+  événement/une action d'une **autre** fenêtre. La règle tient si l'autre
+  fenêtre ne touche jamais l'arbre directement mais poste un message au
+  thread propriétaire, qui applique la mise à jour → **UC34.4**.
+- **Coordonnées absolues** (zone client) après layout ; chaque widget porte
+  aussi `tVisible` = son rectangle découpé par ceux de ses ancêtres. Paint et
+  hit-test utilisent `tVisible` : un widget qui déborde de son conteneur ou
+  de la fenêtre est tronqué au bord, un widget entièrement dehors n'est pas
+  dessiné.
+- **Layout à chaque frame** dans `gui_draw_widgets()`, qui recale le root
+  sur la taille courante de la fenêtre (corrige W6).
+- **Style `NULL` = style par défaut** (conforme au texte d'origine
+  d'INT-WID-002 ; `TC-WID-005` attendait l'inverse). Fond transparent si
+  `alpha == 0` (pas de remplissage), pas de bordure si largeur `<= 0` (le
+  champ `isBorder` disparaît). Le root est transparent : il ne repeint pas
+  par-dessus le contenu de la vue.
+- **Widget invisible** : ni dessiné, ni compté dans le placement d'une rangée.
+- **Texte de label** tronqué à 255 octets sur une frontière de caractère
+  UTF-8 (jamais au milieu d'un caractère multi-octets).
+- **Nommage hongrois** (§4.2) appliqué aux champs, qui ne le respectaient pas.
+- **Renumérotation `[WID]N`/`INT-WID`/`TC-WID` à partir de 1** : module
+  réécrit, cité uniquement par `use_case_03.c`.
+
+**`use_case_03.c` = bac à sable des widgets (Tonton Marcel)** : en plus de
+l'API, on y teste la robustesse, les chevauchements, l'affichage au bord de la
+fenêtre/du conteneur, la troncature et le dessin réel via les spies D2D (R27),
+hors de tout GUI ST4Ever. Les scènes sont construites par le callback de paint
+de la fenêtre de test (thread fenêtre), puis inspectées par le thread de test.
+
+### Session 2026-11-11 (suite) — UC34.1 Phase 1 : implémentation et tests
+
+**Livré** :
+- `renderer_measure_text()` (`renderer.h/.c` `[RND]24-25`,
+  `renderer_backend.h`, `win_D2D.c` `[D2D]26-29` via
+  `IDWriteTextLayout::GetMetrics`, stub `LOG_TODO` dans `lx_X11.c`).
+- `src/widgets.c/.h` réécrits : `wid_widget_t` (en-tête objet + vtable
+  `pfnMeasure`/`pfnArrange`/`pfnPaint` + liens intrusifs + `tRect`/`tVisible`
+  + `iId`/`pUserData`), root/row/label, `widget_add_child()`,
+  `widget_destroy()` (sous-arbre, compte libéré), `widget_layout()`,
+  `widget_paint()`, `widget_hit_test()`, `widget_label_set_text()` ; tags
+  `[WID]1-43`. Nouveau type `ST_WID_ROW_T` (`common.h`, `utils.c`).
+- `gui.c` : root créé avant le thread fenêtre (`[GUI]13`), libéré dans
+  `gui_close_window()` (`[GUI]14`, le log de fermeture donne le nombre de
+  widgets libérés) et `gui_shutdown()` (`[GUI]15`) ; `gui_draw_widgets()`
+  réécrite (`[GUI]16-17`) ; nouvel accesseur `gui_get_root_widget()`
+  (`[GUI]18-19`) ; champ `pWidgets` renommé `ptRootWidget`.
+- **W1 à W7 tous corrigés** (W2 par le modèle « base en premier membre »,
+  W7 par la réécriture des tests widgets de `use_case_03.c`).
+- `use_case_03.c` : `INT-RND-017` (gardes `measure_text`), groupe 4
+  (sans fenêtre : création, arbre, layout/clipping/masquage/hit-test avec
+  un renderer factice et des widgets FIXED) et groupe 5 (bac à sable en
+  vraie fenêtre, 4 scènes vérifiées par spies D2D) — `INT-WID-001..030`,
+  `TC-WID-001..111`, `TC-RND-089..092`. L'appel `gui_draw_widgets()` ajouté
+  au callback du groupe 3 par le commit 42 est retiré (le groupe 3 reste
+  centré sur le renderer).
+
+**Constats vérifiés par les tests** : le tiret cadratin UTF-8 occupe bien
+une cellule (`TC-WID-091`, DirectWrite reçoit un seul WCHAR U+2014,
+`TC-WID-095`) ; les labels d'une rangée ne se chevauchent jamais
+(`TC-WID-093/095`) — c'est le mécanisme qui corrigera BUG-16 en UC34.2.
+
+**Validation** : `make clean && make all` 0 warning ; `use_case_00..14` +
+`24A` tous verts ; `check_tags.py --module WID --strict` 0 erreur, **100 %**
+(43/43) ; `check_tags.py --strict` global 0 erreur ; aucun nouveau tag
+MISSING sur GUI/RND/D2D (les manques restants sont antérieurs : `[GUI]9/10`,
+`[RND]11,13-21,23`, `[D2D]6`).
+
+**Flake préexistant identifié (UC02, `TC-TRC-061..064`)** — voir R25.1 :
+mesuré sur 15 exécutions isolées de chaque côté, baseline `HEAD` 5 échecs,
+version UC34.1 4 échecs → indépendant de cette session.
+
+**Relecture Tonton Marcel (2026-11-11)** : validée — threading OK avec la
+réserve inter-fenêtres (→ UC34.4), style `NULL` = défaut OK, renumérotation
+WID OK, découpage au bord extérieur de la rangée OK. Flake UC02 à traiter
+dans UC31 (bugs multiples, c'est un défaut de test et non de widget).
+
+**État** : **UC34.1 clos.** Suite : campagne de tests, `use_case_15A.c` →
+`use_case_15.c`.
 
 ---
 

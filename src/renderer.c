@@ -131,6 +131,30 @@ st_error_t renderer_get_font_metrics_f(renderer_t         hCtx,
 
 ////////////////////////////////////////////////////////////////////////
 //
+st_error_t renderer_measure_text(renderer_t          hCtx,
+                                  const char         *szText,
+                                  renderer_font_id_t  eFontId,
+                                  float              *pfWidth,
+                                  float              *pfHeight)
+{
+    // No LOG_TRACE - R22: called on every layout pass (UC34.1 widgets)
+
+    /* -- [RND]24. renderer_measure_text rejects NULL params -- */
+    if (hCtx == NULL || szText == NULL || pfWidth == NULL
+    ||  pfHeight == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+
+    /* -- [RND]25. Call platform-specific text measure function -- */
+    return renderer_platform_measure_text(
+               (struct renderer_s *)hCtx, szText, eFontId,
+               pfWidth, pfHeight);
+}
+
+////////////////////////////////////////////////////////////////////////
+//
 st_error_t renderer_begin_draw(renderer_t             hCtx,
                                 const renderer_color_t *ptBgColor)
 {

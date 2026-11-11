@@ -86,8 +86,9 @@ typedef enum st_object_s
     ST_WIN_D2D_SPY_FR  = 0x84u,
     ST_WIN_D2D_SPY_DR  = 0x85u,
     ST_WIN_D2D_SPY_DL  = 0x86u,
-	ST_WID_ROOT_T  	   = 0xA0u,
-	ST_WID_LBL_T   	   = 0xA1u
+    ST_WID_ROOT_T      = 0xA0u,
+    ST_WID_LBL_T       = 0xA1u,
+    ST_WID_ROW_T       = 0xA2u
 } st_object_t;
 
 #define OBJ_MAGIC  0xCAFEDECA
@@ -115,8 +116,9 @@ typedef struct st_obj_generic_s
         {                           \
             case ST_DIR_NODE_T:     \
 			case ST_DIR_FLAT_T:		\
-			case ST_WID_LBL_T:		\
-            case ST_WID_ROOT_T:		\
+            case ST_WID_LBL_T:      \
+            case ST_WID_ROOT_T:     \
+            case ST_WID_ROW_T:      \
                 bOK = ST_TRUE;      \
                 break;              \
             default:                \

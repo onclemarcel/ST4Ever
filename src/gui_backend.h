@@ -41,7 +41,7 @@ struct gui_window_s
     void           *pPlatform;  /* backend state (win_wnd_state_t etc) */
     st_bool_t       bOpen;      /* ST_FALSE once the window has closed */
     renderer_t      ptRenderer; /* Associated renderer                 */
-	wid_widget_t   *pWidgets;   /* Pointer to root widget              */
+    wid_widget_t   *ptRootWidget; /* Root of the widget tree (UC34.1) */
     
     /* Test-related context variable */
     st_bool_t     bActiveSpies;   /* Are spies active for this window  */

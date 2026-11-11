@@ -25,6 +25,9 @@
             case ST_WID_ROOT_T:     \
                 size = sizeof(wid_root_t);        \
                 break;              \
+            case ST_WID_ROW_T:      \
+                size = sizeof(wid_row_t);           \
+                break;              \
             default:                \
                 size = 0;           \
                 break;              \

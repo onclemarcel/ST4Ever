@@ -226,6 +226,26 @@ st_error_t renderer_platform_draw_text(
                                      renderer_align_t        eAlign);
 
 /*
+ * renderer_platform_measure_text() - Measure a UTF-8 string's box.
+ *
+ * Parameters:
+ *   ptCtx    [in]  : Renderer handle.
+ *   szText   [in]  : Null-terminated UTF-8 string (may be empty).
+ *   eFontId  [in]  : Font the text will be drawn with.
+ *   pfWidth  [out] : Width in pixels, trailing whitespace included.
+ *   pfHeight [out] : Line height in pixels.
+ *
+ * Returns: ST_NO_ERROR on success, ST_ERROR on NULL pointer, missing
+ * platform context or backend failure.
+ */
+st_error_t renderer_platform_measure_text(
+                                     struct renderer_s      *ptCtx,
+                                     const char             *szText,
+                                     renderer_font_id_t      eFontId,
+                                     float                  *pfWidth,
+                                     float                  *pfHeight);
+
+/*
  * renderer_platform_draw_bitmap() - Blit a raw pixel buffer to the window.
  *
  * Pixel layout: BGRA, 4 bytes per pixel, row-major.  Alpha byte is ignored

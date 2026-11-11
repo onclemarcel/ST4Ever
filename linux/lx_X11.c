@@ -186,4 +186,25 @@ st_error_t renderer_platform_draw_text(
     return ST_NO_ERROR;
 }
 
+st_error_t renderer_platform_measure_text(
+                                      struct renderer_s      *ptCtx,
+                                      const char             *szText,
+                                      renderer_font_id_t      eFontId,
+                                      float                  *pfWidth,
+                                      float                  *pfHeight)
+{
+    (void)eFontId;
+    if (ptCtx == NULL || szText == NULL || pfWidth == NULL
+    ||  pfHeight == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+    LOG_TODO("renderer_platform_measure_text: XftTextExtentsUtf8 "
+             "(UC3-Linux)");
+    *pfWidth  = 0.0f;
+    *pfHeight = 0.0f;
+    return ST_NO_ERROR;
+}
+
 #endif /* ST_PLATFORM_LINUX */

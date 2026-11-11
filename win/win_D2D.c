@@ -1193,6 +1193,78 @@ st_error_t renderer_platform_draw_text(struct renderer_s     *ptCtx,
     return ST_NO_ERROR;
 }
 
+st_error_t renderer_platform_measure_text(
+                                      struct renderer_s      *ptCtx,
+                                      const char             *szText,
+                                      renderer_font_id_t      eFontId,
+                                      float                  *pfWidth,
+                                      float                  *pfHeight)
+{
+    win_d2d_ctx_t       *ptD2D;
+    IDWriteTextFormat   *pFmt;
+    IDWriteTextLayout   *pLayout;
+    DWRITE_TEXT_METRICS  tM;
+    WCHAR                awBuf[ST_MAX_MSG];
+    int                  iLen;
+    HRESULT              hr;
+
+    // No LOG_TRACE - R22: called on every widget layout pass, same
+    // tight-loop category as the draw primitives.
+    /* -- [D2D]26. NULL parameters are rejected with ST_ERROR -- */
+    if (ptCtx == NULL || szText == NULL || pfWidth == NULL
+    ||  pfHeight == NULL)
+    {
+        LOG_ERROR("NULL parameter");
+        return ST_ERROR;
+    }
+
+    /* -- [D2D]27. NULL platform-specific context is rejected -- */
+    ptD2D = (win_d2d_ctx_t *)ptCtx->pPlatform;
+    if (ptD2D == NULL || ptD2D->pDWFactory == NULL)
+    {
+        LOG_ERROR("renderer not initialised - use renderer_create() first");
+        return ST_ERROR;
+    }
+
+    /* -- [D2D]28. UTF-8 -> WCHAR conversion failure returns ST_ERROR -- */
+    pFmt = (eFontId == RENDERER_FONT_MONO)
+           ? ptD2D->pFmtMono
+           : ptD2D->pFmtUI;
+    iLen = MultiByteToWideChar(CP_UTF8, 0, szText, -1,
+                               awBuf, ST_MAX_MSG - 1);
+    if (iLen <= 0)
+    {
+        LOG_ERROR("MultiByteToWideChar failed: %lu", GetLastError());
+        return ST_ERROR;
+    }
+
+    /* -- [D2D]29. Measure via a DirectWrite text layout (GetMetrics) -- */
+    hr = IDWriteFactory_CreateTextLayout(ptD2D->pDWFactory,
+                                          awBuf, (UINT32)(iLen - 1),
+                                          pFmt,
+                                          100000.0f, 100000.0f,
+                                          &pLayout);
+    if (FAILED(hr))
+    {
+        LOG_ERROR("CreateTextLayout failed: hr=0x%08lX",
+                  (unsigned long)hr);
+        return ST_ERROR;
+    }
+
+    memset(&tM, 0, sizeof(tM));
+    hr = IDWriteTextLayout_GetMetrics(pLayout, &tM);
+    IDWriteTextLayout_Release(pLayout);
+    if (FAILED(hr))
+    {
+        LOG_ERROR("GetMetrics failed: hr=0x%08lX", (unsigned long)hr);
+        return ST_ERROR;
+    }
+
+    *pfWidth  = tM.widthIncludingTrailingWhitespace;
+    *pfHeight = tM.height;
+    return ST_NO_ERROR;
+}
+
 st_error_t renderer_platform_draw_bitmap(
                                       struct renderer_s      *ptCtx,
                                       const st_u8_t         *pPixels,

@@ -156,6 +156,8 @@ st_error_t gui_open_window(const gui_wnd_desc_t *ptDesc,
 {
     struct gui_window_s *ptWnd;
     st_error_t           eResult;
+    wid_root_t          *ptRoot;
+    renderer_rect_t      tRootRect;
 
     /* -- [GUI]6. NULL pointers leads to ST_ERROR and message in log file -- */
     LOG_TRACE("ptDesc=%p phWnd=%p", (void *)ptDesc, (void *)phWnd);
@@ -192,11 +194,31 @@ st_error_t gui_open_window(const gui_wnd_desc_t *ptDesc,
     {
         ptWnd->bActiveSpies = ST_TRUE;
     }
-            
+
+    /* -- [GUI]13. STEP: create the root widget before the window thread
+     * starts (UC34.1) -- */
+    /* The very first GUI_EVT_PAINT can be dispatched by the window
+     * thread before gui_open_window() returns (P74): the root must
+     * already exist then. Its size is unknown yet - gui_draw_widgets()
+     * resyncs it to the client area on every frame. */
+    tRootRect.fX = 0.0f;
+    tRootRect.fY = 0.0f;
+    tRootRect.fW = 0.0f;
+    tRootRect.fH = 0.0f;
+    eResult = widget_root_create(&tRootRect, &ptRoot);
+    if (eResult != ST_NO_ERROR)
+    {
+        free(ptWnd);
+        LOG_ERROR("root widget creation failed");
+        return ST_ERROR;
+    }
+    ptWnd->ptRootWidget = WID_BASE(ptRoot);
+
     /* Platform creates the OS window + spawns event thread */
     eResult = gui_platform_window_create(ptWnd);
     if (eResult != ST_NO_ERROR)
     {
+        widget_destroy(ptWnd->ptRootWidget, NULL);
         free(ptWnd);
         LOG_ERROR("gui_platform_window_create failed");
         return ST_ERROR;
@@ -208,24 +230,8 @@ st_error_t gui_open_window(const gui_wnd_desc_t *ptDesc,
         gui_platform_window_close(ptWnd);
         platform_thread_join(ptWnd->ptThread);
         platform_thread_destroy(&ptWnd->ptThread);
+        widget_destroy(ptWnd->ptRootWidget, NULL);
         free(ptWnd);
-        return ST_ERROR;
-    }
-
-    /* Create the root widget */
-    int pW, pH;
-    eResult = gui_get_size(ptWnd, &pW, &pH);
-    if (eResult != ST_NO_ERROR)
-    {
-        gui_close_window(ptWnd);
-        return ST_ERROR;
-    }
-
-    renderer_rect_t rect = {0.0f, 0.0f, pW, pH};
-    eResult = widget_root_create(&rect, (wid_root_t**)&ptWnd->pWidgets);
-    if (eResult != ST_NO_ERROR)
-    {
-        ptWnd->pWidgets = NULL;
         return ST_ERROR;
     }
 
@@ -238,6 +244,7 @@ st_error_t gui_open_window(const gui_wnd_desc_t *ptDesc,
 st_error_t gui_close_window(gui_window_t hWnd)
 {
     struct gui_window_s *ptWnd;
+    st_u32_t             uiReleased;
 
     LOG_TRACE("hWnd=%p", (void *)hWnd);
 
@@ -268,10 +275,19 @@ st_error_t gui_close_window(gui_window_t hWnd)
         platform_thread_destroy(&ptWnd->ptThread);
     }
 
+    /* -- [GUI]14. STEP: release the widget tree once the window thread
+     * is joined -- */
+    uiReleased = 0u;
+    if (ptWnd->ptRootWidget != NULL)
+    {
+        widget_destroy(ptWnd->ptRootWidget, &uiReleased);
+        ptWnd->ptRootWidget = NULL;
+    }
+
     gui_list_remove(ptWnd);
     free(ptWnd);
 
-    LOG_INFO("window closed");
+    LOG_INFO("window closed (%u widget(s) released)", (unsigned)uiReleased);
     return ST_NO_ERROR;
 }
 
@@ -413,32 +429,59 @@ st_error_t gui_draw_widgets(gui_window_t  hWnd,
                             int           iHeight)
 {
     struct gui_window_s *ptWnd;
-    wid_root_t          *ptRoot;
-    st_bool_t            isRoot = ST_FALSE;
-    renderer_rect_t      rectRoot;
+    wid_widget_t        *ptRoot;
+    st_bool_t            bRoot;
 
-    if (hWnd == NULL || hCtx == NULL)
+    // No LOG_TRACE - R22: called on every GUI_EVT_PAINT
+
+    /* -- [GUI]16. GUARD: reject NULL params or a window without a root
+     * widget -- */
+    bRoot = ST_FALSE;
+    ptRoot = NULL;
+    if (hWnd != NULL)
     {
-        LOG_ERROR("NULL parameter");
+        ptWnd  = (struct gui_window_s *)hWnd;
+        ptRoot = ptWnd->ptRootWidget;
+        CHECK_OBJ(ptRoot, ST_WID_ROOT_T, bRoot);
+    }
+    if (hCtx == NULL || bRoot == ST_FALSE || iWidth < 0 || iHeight < 0)
+    {
+        LOG_ERROR("invalid parameter: hWnd=%p hCtx=%p root=%p size=%dx%d",
+                  (void *)hWnd, hCtx, (void *)ptRoot, iWidth, iHeight);
         return ST_ERROR;
     }
 
-    ptWnd   = (struct gui_window_s *)hWnd;
-    ptRoot = (wid_root_t*)ptWnd->pWidgets;
-    CHECK_OBJ(ptRoot, ST_WID_ROOT_T, isRoot);
-    if (!isRoot)
+    /* -- [GUI]17. STEP: resync the root to the client size, then layout
+     * and paint the tree -- */
+    ptRoot->tRect.fX = 0.0f;
+    ptRoot->tRect.fY = 0.0f;
+    ptRoot->tRect.fW = (float)iWidth;
+    ptRoot->tRect.fH = (float)iHeight;
+    if (widget_layout(ptRoot, (renderer_t)hCtx) != ST_NO_ERROR)
     {
-        LOG_ERROR("First Widget is not root");
+        return ST_ERROR;
+    }
+    return widget_paint(ptRoot, (renderer_t)hCtx);
+}
+
+st_error_t gui_get_root_widget(gui_window_t          hWnd,
+                               struct wid_widget_s **pptRoot)
+{
+    struct gui_window_s *ptWnd;
+
+    // No LOG_TRACE - R22: accessor, may be called on every event
+
+    /* -- [GUI]18. GUARD: reject NULL hWnd/pptRoot -- */
+    if (hWnd == NULL || pptRoot == NULL)
+    {
+        LOG_ERROR("NULL parameter: hWnd=%p pptRoot=%p",
+                  (void *)hWnd, (void *)pptRoot);
         return ST_ERROR;
     }
 
-    rectRoot = ptRoot->base.rect;
-    if (rectRoot.fW != iWidth || rectRoot.fH != iHeight)
-    {
-        LOG_INFO("Oooo... looks like root widget must be resized...");
-    }
-    ptRoot->base.vTbl.paint((wid_widget_t*)ptRoot, (renderer_t)hCtx);
-
+    /* -- [GUI]19. RESULT: expose the window's root widget -- */
+    ptWnd    = (struct gui_window_s *)hWnd;
+    *pptRoot = ptWnd->ptRootWidget;
     return ST_NO_ERROR;
 }
 
@@ -468,6 +511,13 @@ st_error_t gui_shutdown(void)
             {
                 platform_thread_join(ptWnd->ptThread);
                 platform_thread_destroy(&ptWnd->ptThread);
+            }
+            /* -- [GUI]15. STEP: release the widget tree of every window
+             * still open -- */
+            if (ptWnd->ptRootWidget != NULL)
+            {
+                widget_destroy(ptWnd->ptRootWidget, NULL);
+                ptWnd->ptRootWidget = NULL;
             }
             g_gui_ptCtx.aptWnd[uiIdx] = NULL;
             free(ptWnd);

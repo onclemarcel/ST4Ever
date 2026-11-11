@@ -311,22 +311,46 @@ st_error_t gui_get_size(gui_window_t  hWnd,
                          int          *piHeight);
 
 /*
- * gui_draw_widgets() - Go through the GUI's widget tree and
- *                      call respective paint() functions, if visible
+ * gui_draw_widgets() - Lay out and paint the window's widget tree
+ *                      (UC34.1). Call it from the view's GUI_EVT_PAINT
+ *                      handler, between renderer_begin_draw() and
+ *                      renderer_end_draw(). The root is resized to the
+ *                      given client size first.
  *
  * Parameters:
- *   hWnd     [IN]  : Target window.
- *   piWidth  [IN]  : Client width in pixels.
- *   piHeight [IN]  : Client height in pixels.
+ *   hWnd    [in] : Target window.
+ *   hCtx    [in] : The view's renderer_t (void * because renderer.h
+ *                  includes gui.h, not the other way around).
+ *   iWidth  [in] : Client width in pixels (>= 0).
+ *   iHeight [in] : Client height in pixels (>= 0).
  *
  * Returns:
  *   ST_NO_ERROR on success.
- *   ST_ERROR    if any parameter is NULL.
+ *   ST_ERROR    on NULL parameter, negative size, missing root widget
+ *               or layout failure (text measure).
  */
 st_error_t gui_draw_widgets(gui_window_t  hWnd,
                             void         *hCtx,
                             int           iWidth,
                             int           iHeight);
+
+/*
+ * gui_get_root_widget() - Get the root of the window's widget tree, to
+ *                         attach the view's own widgets under it
+ *                         (window thread only - see widgets.h).
+ *
+ * Parameters:
+ *   hWnd    [in]  : Target window.
+ *   pptRoot [out] : Receives the root widget (owned by the window,
+ *                   released by gui_close_window()).
+ *
+ * Returns:
+ *   ST_NO_ERROR on success.
+ *   ST_ERROR    if any parameter is NULL.
+ */
+struct wid_widget_s;
+st_error_t gui_get_root_widget(gui_window_t          hWnd,
+                               struct wid_widget_s **pptRoot);
 
 /*
  * gui_shutdown() - Close all open windows and release GUI resources.
