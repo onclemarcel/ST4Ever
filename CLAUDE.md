@@ -4,6 +4,8 @@
 - 2026-05-28: Démarrage du Projet ST4Ever : l'ensemble des éléments du projet sont gérés sous Github - [ST4EVER](https://github.com/onclemarcel/ST4Ever)
 - 2026-06-20: UC30G développé, la première phase de construction des briques de bases de ST4Ever est atteinte. Il faut consolider les bases, évaluer l'architecture globale, vérifier que les tests sont suffisants et couvrants => développement de scripts dans ./tools pour récupérer les informations présentes dans les fichiers sources.
 - 2026-07-26: Renumérotation UC31–UC39/UC32A-C → UC101–UC109/UC102A-C (voir §7) pour laisser UC30nn disponible aux futures évolutions de `annotate.c` ; l'ancien UC30H (dette technique R25) devient UC31, étendu à l'Étape 2 de la migration API fichiers. Étape 1 réalisée : `src/file_backend.h` + `win/win_file.c` (pattern gui.c/renderer.c) ; `dir.c` délègue désormais à `file_list_dir()` au lieu de dupliquer `FindFirstFileA`.
+- 2026-08-22: Test Strategy Change 42 (non consigné ici à l'époque) : squelette `src/widgets.c/.h` (root + label, aucun rendu) branché dans `gui_open_window()`, tags `[WID]1-8` + tests `INT-WID-001..003` dans `use_case_03.c`, retouches de tags UC11-14/24A.
+- 2026-11-11: Reprise après 3 mois d'arrêt — revue du commit 42, création d'UC34 (moteur de widgets), statut UC30F corrigé (Phase 1 seulement), pièges de tagging consolidés en R25.1, plan de reprise en §7 ("Session 2026-11-11").
 
 *L'historique des versions antérieures peut être récupéré via le change log github*
 
@@ -555,6 +557,39 @@ Cette procédure est **indépendante du module** : elle s'applique identiquement
 - Si un état précis doit néanmoins être vérifié en tête de groupe (cas rare), récupérer le pointeur de contexte réel (`ptCtx->ptXxxCtx`) et inspecter les champs directement — ne pas se fier à la seule valeur de retour d'un appel d'init répété.
 - Un appel d'init reste légitime quand il **restaure un état que CE groupe vient lui-même de casser** (ex. `st_shutdown()` suivi de `st_init(NULL)` pour tester `cpu_init()` machine éteinte, puis remettre la machine ON avant la suite) — ce n'est pas une duplication, c'est le nettoyage prescrit par R24.
 
+**R25.1 — Pièges connus de la campagne de tagging (consolidés 2026-11-11 depuis les sessions 2026-07-24 → 07-30)**
+
+Chacun de ces pièges a été rencontré au moins une fois, la plupart plusieurs. À relire avant toute session de tagging.
+
+*Placement des tags (checks `[3]`/`[11]`/`[12]`/`[13]`/`[14]` de `check_tags.py`)*
+- **Tags groupés juste au-dessus de l'`INTENT[...]` de leur propre scénario**, sans aucun `UC_TEST`/`UC_CHECK` entre l'INTENT précédent et eux. Un tag placé après le dernier INTENT d'une fonction n'est jamais attribué (ERROR `[3]`) ; un tag placé après un TC d'un scénario antérieur est mal attribué (`[13]`/`[14]`). Repli sûr : remonter tous les tags d'une fonction avant son premier INTENT.
+- **Un INTENT sans tag nouveau** (2e scénario sur le même chemin de code) est signalé "orphelin" par `[12]` : y re-citer le tag concerné juste avant — re-citation légitime, pas une nouvelle revendication de couverture.
+- **Un tag dans le `.c` source doit être strictement dans le corps de la fonction** (après `{`, et dans le `case:` si le bloc est un `switch`) — un tag au-dessus de la signature échoue `[11]`.
+- **Le docstring `Code Coverage:` n'est pas décoratif** : `check_tags.py` ne construit un `TestFunction` (et ne compte donc les citations inline comme TESTED) que si le commentaire qui précède immédiatement la fonction contient `Code Coverage:`. Sans lui, toutes les citations inline de la fonction sont invisibles.
+- **Section `Untestable tag rationale`** : tout `[MODULE]N` entre crochets dans ce bloc est compté RATIONALE — pour citer un tag MISSING dans la prose de ce bloc, l'écrire sans crochets ("DISASM tag 62").
+
+*Texte et identifiants*
+- **Texte du tag recopié octet pour octet** depuis la source (espaces normalisés seulement) — toujours copier via `grep -n '\-\- \[MODULE\]' src/xxx.c`, jamais de mémoire. Vaut pour l'en-tête `Code Coverage:` et pour la copie inline ; si la source coupe une ligne, l'espace injecté par la normalisation compte.
+- **Correction en masse d'un texte de tag** : cibler la ligne de la citation, jamais un `content.replace()` sur tout le fichier (un texte court erroné est souvent sous-chaîne d'un texte long correct voisin → suffixes doublés).
+- **Un `TC-xxx-NNN` = un seul `UC_TEST`/`UC_CHECK`** (check `[1]`). Les trous dans une plage déclarée sont tolérés, les doublons non.
+- **Pas de suffixe lettre** (`INT-EDT-016b`) : les regex capturent `\d+` seulement → collision silencieuse avec l'id de base. Toujours prendre l'entier suivant.
+- **Numérotation INT/TC** : ancrer sur le max utilisé *dans les fichiers déjà migrés*, pas sur le max du dépôt (les fichiers non migrés ne font pas autorité). Renumérotation scriptée : traiter aussi la borne de fin des plages (`TC-CON-179...188` → le `188` n'a pas de préfixe).
+
+*Pièges C dans les commentaires*
+- Une prose contenant `*/` (`INT-CON-*/TC-CON-*`, `B*/J*`) ferme le commentaire prématurément — casse la compilation côté source, et côté test fait disparaître silencieusement un `TestFunction` (tags MISSING inexpliqués). Vérifier avec `grep -n '[^ ]\*/' fichier | grep -v '^\s*\*/$'`.
+- Un glob `UC07/*.prg` dans un commentaire déclenche `-Wcomment` : écrire `UC07/ *.prg`.
+
+*Outillage de test (R27/R28)*
+- `bActiveSpies` (`gui_context_t` et `struct renderer_s`) n'est lu qu'à `gui_open_window()`/`renderer_create()` : le positionner **avant** d'ouvrir la fenêtre testée.
+- Le spy D2D est un **compteur plafonné** (`WIN_D2D_SPY_MAX_ENTRIES` = 512), pas un ring buffer : au-delà, les appels sont comptés mais pas stockés. Une vue chargée (vraie image disque, panneau disasm) perd les derniers éléments dessinés (ex. le bandeau d'`edit_hex`) — réduire la fenêtre (`win_evt_send_resize()`) et/ou masquer les panneaux avant `win_D2D_spy_reset()`.
+- Les assertions dépendant de `win_evt_send_ctrl/alt/shift_key()` (`GetKeyState()` vs `keybd_event()`) sont sujettes à un **flake d'environnement connu** (UC04 CTRL+SPACE, UC08) : relancer le binaire seul avant de conclure à une régression.
+- Une fonction `static` sans déclaration `.h` se teste par son appelant public (Catégorie 1 R24.2) — ne pas élargir l'API publique pour un test.
+
+*Clôture d'un fichier migré*
+- Finir par un `check_tags.py --strict` **global** (pas seulement `--module`) : les citations inter-modules (`[EVT]N`, `[SPY]N`…) ne sont vues que par le run global.
+- Ajouter le fichier à `UC_FILES` du `Makefile` **et** à `--strategy-files` par défaut de `check_tags.py`.
+- Fichiers historiques absorbés (ex. `use_case_14A/14B.c`) : supprimés (`git rm`) après vérification qu'aucune référence ne subsiste.
+
 **R26 — Mode script « debug pas-à-pas » pour tester le vrai chemin de dispatch console** *(établie 2026-07-08, Test Strategy Change 13, modèle `uc02_test_trace_toggle()` de `use_case_02.c` lignes 73-142)*
 
 Contexte : `line_cmd_trace()` et `line_dispatch()` sont `static` — aucun appel direct depuis un binaire de test. Jusqu'à Test Strategy Change 12, UC2 contournait cela de deux façons : (a) simuler la séquence en appelant directement l'API `trace_*()` publique (fidèle au comportement mais ne teste pas le *parsing/dispatch* réel), ou (b) exécuter un script complet via `line_run()` en mode batch (UC4.3) et ne vérifier que l'état final — perdant toute visibilité sur l'état intermédiaire entre deux commandes. R26 ajoute un troisième mode qui exécute le vrai chemin `line_parse_cmd()` → `line_dispatch()` → `line_cmd_xxx()` **une commande à la fois**, avec assertions entre chaque appel.
@@ -623,7 +658,7 @@ Contexte : `use_case_04.c` avait initialement 6 helpers `static` (`uc04_send_key
 ptWnd->uiEventDelayMs = 2;   /* accélère une longue séquence de touches */
 ```
 
-**API (`win.h`)** — mise à jour 2026-07-24, cette liste doit rester synchronisée avec `win.h` (7 fonctions déclarées à ce jour) : `win_evt_send_key(ptWnd, iVk)`, `win_evt_send_char(ptWnd, cChar)`, `win_evt_send_click(ptWnd, iX, iY)`, `win_evt_send_wheel(ptWnd, iNotches)`, `win_evt_send_ctrl_key(ptWnd, iVk)`, `win_evt_send_alt_key(ptWnd, iVk)`, `win_evt_send_resize(ptWnd, iWidth, iHeight)`. Les deux `_ctrl_key`/`_alt_key` sont génériques (n'importe quel `iVk`, pas seulement `VK_SPACE`/`VK_LEFT`/`VK_RIGHT`) — contrairement aux anciens helpers `use_case_04.c` taillés sur mesure pour un seul appelant. `win_evt_send_resize()` injecte un vrai `WM_SIZE` (celui qu'envoie Windows au redimensionnement/maximize/restore) — utilisé par `use_case_04.c` pour forcer un nombre de lignes visibles réduit avant de tester la pagination par scroll (cf. `[EVT]7`).
+**API (`win.h`)** — mise à jour 2026-11-11, cette liste doit rester synchronisée avec `win.h` (8 fonctions déclarées à ce jour) : `win_evt_send_key(ptWnd, iVk)`, `win_evt_send_char(ptWnd, cChar)`, `win_evt_send_click(ptWnd, iX, iY)`, `win_evt_send_wheel(ptWnd, iNotches)`, `win_evt_send_ctrl_key(ptWnd, iVk)`, `win_evt_send_alt_key(ptWnd, iVk)`, `win_evt_send_shift_key(ptWnd, iVk)` (ajoutée UC8, `[EVT]8`, pour la sélection SHIFT+flèche d'`edit_txt.c`), `win_evt_send_resize(ptWnd, iWidth, iHeight)`. Les deux `_ctrl_key`/`_alt_key` sont génériques (n'importe quel `iVk`, pas seulement `VK_SPACE`/`VK_LEFT`/`VK_RIGHT`) — contrairement aux anciens helpers `use_case_04.c` taillés sur mesure pour un seul appelant. `win_evt_send_resize()` injecte un vrai `WM_SIZE` (celui qu'envoie Windows au redimensionnement/maximize/restore) — utilisé par `use_case_04.c` pour forcer un nombre de lignes visibles réduit avant de tester la pagination par scroll (cf. `[EVT]7`).
 
 **Tags `[EVT]N`** : chaque fonction porte un tag `-- [EVT]N. ... --` dans `win_gui.c`, recopié inline dans `use_case_NN.c` à son premier point d'usage (même convention que `[SPY]N` en R27) — cf. `use_case_04.c` groupe 4 pour l'exemple de référence.
 
@@ -711,11 +746,14 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC30C | interne | Assembleur DEVPAC3 — ALU + flux : `ADD/SUB/CMP/AND/OR/EOR` + variantes immédiates + `ADDQ/SUBQ` + `NEG/NOT/TST/EXT` + `BRA/BSR/Bcc(14)` + `NOP/RTS/RTR/RTE/STOP/TRAP/JMP/JSR/LINK/UNLK` | ✓ VALIDÉ 2026-06-13 |
 | UC30D | interne | Assembleur DEVPAC3 — shifts + misc : `ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR` + `BTST/BSET/BCLR/BCHG` + `MOVEM.W/L` + `ADDA/SUBA` + `MULU/MULS/DIVU/DIVS` + `ADDX/SUBX` + `Scc/DBcc` + `EXG/PEA` | ✓ VALIDÉ 2026-06-14 |
 | UC30E | interne | Assembleur DEVPAC3 — torture test : SOURCE.S (4072 lignes) → SOURCE.PRG byte-exact — 4 bugs corrigés : CCR/SR, EXG An↔Am, BTST ext words, header PRG size — 8 tests PASS | ✓ VALIDÉ 2026-06-14 |
-| UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ✓ VALIDÉ 2026-06-14 — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` généré par UC30G |
+| UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ◐ **Phase 1 seulement** (outillage, 2026-06-14) — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` = sortie automatique UC30G. **Non fait** (constat 2026-11-11) : annotation manuelle Phases A-H, comparaison architecturale (§6 de `GEN_DISASM.md`), extraction des patterns (§7) — **déporté dans un projet "quick and dirty" séparé** (décision 2026-11-11, voir §7 "Session 2026-11-11") ; UC30F clos sur sa Phase 1 |
 | UC30G | interne | Moteur d'annotation désassemblé 68000 — `annotate.h/c` pipeline 6 passes (réalignement EVEN pads, fixup labels, sub_/loc_/bra_, 9 patterns prologue/épilogue/retour) + `annot_db_t` + `annot_fix_region_t` + émission avec substitution fix regions — génère `GEN_DISASM_annotated.s` (1.4 Mo) | ✓ VALIDÉ 2026-06-18 — 18 tests PASS (14N+4R) 0 fail |
 | UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
 | UC32 | interne | Dissolution de `load.c` (P73, §7) : le module n'a jamais été un wrapper portable (contrairement à `gui.c`/`renderer.c`/`file.c`) ni une vue (contrairement à `edit_*.c`/`exec_*.c`) — c'est un pont file-system↔RAM ST devenu redondant avec `line_cmd_execute()` qui appelle déjà `load_file()` en interne avant `exec_open()`. Répartir : parsing PRG/fixups + placement RAM → `ST.c` (ou loader dédié appelé par `exec_open()`), sémantique GEMDOS `Pexec`-like → `tos.c`, glue commande/messages → `line.c`. Objectif : `execute` déclenche le chargement implicitement (comme un vrai TOS), `load` disparaît comme commande autonome à terme. Périmètre et découpage précis à définir en Phase 1 de cet UC | `load.c` dissous ou réduit à un détail d'implémentation interne ; `execute` fonctionne sans commande `load` préalable ; `make tests` 0 warning/0 failure |
 | UC33 | interne | Injection de frappes synthétiques console (P72, §7) : équivalent côté console de R28 (`win_evt_send_key()`) pour tester en boîte noire `console_read_key()`/`line_read_rich()` — un mécanisme de test activé uniquement en contexte de test (mêmes garde-fous que R27/R28, coût nul en exécution normale). Referme la couverture Catégorie 3 actuelle sur `line_history_add()`, `line_complete_cmd_query()`/`line_complete_path_query()`, `line_build_prompt()`/`line_redraw()`/`line_shortcut()`, et la complétion TAB. Périmètre exact (stdin factice vs wrapper `console_read_key_pipe()`/`console_read_key_win32()`) à définir en Phase 1 | mécanisme d'injection en place ; tests dédiés remplacent la rationale Catégorie 3 sur les fonctions listées ; `make tests` 0 warning/0 failure |
+| UC34.1 | interne | Moteur de widgets — socle (`src/widgets.c/.h`, squelette posé le 2026-08-22) : arbre parent/enfants réel (aujourd'hui `void *children` seul), cycle de vie create/add_child/destroy récursif, `paint()` du root et du label (taille fixe ou relative au texte via `renderer_get_font_metrics_f()` — R30, bordure optionnelle), destruction de l'arbre dans `gui_close_window()` ; inclut les correctifs W1-W7 de la revue 2026-11-11 (§7). Tests génériques dans `use_case_03.c`, hors de tout GUI ST4Ever (tags `[WID]N`, D2D spy R27) | `check_tags.py --module WID --strict` 0 erreur ; aucune fuite à la fermeture d'une fenêtre ; `make tests` 0 warning/0 failure |
+| UC34.2 | `edit` hex | Migration du bandeau d'info d'`edit_hex.c` (`ehex_render_band()`) vers les widgets UC34.1 — **après** correction de BUG-16 et sous la protection des tests bandeau de `use_case_09.c` (non-régression) | bandeau rendu par widgets ; tests bandeau `use_case_09.c` inchangés et verts |
+| UC34.3 | GUIs | Généralisation aux autres vues (dir, mount, edit_txt, exec_*) au cas par cas ; pourrait absorber P75 (audit R30, aujourd'hui rattaché à UC31) | périmètre à définir en Phase 1 |
 | UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
 | UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
 | UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
@@ -2402,6 +2440,120 @@ risque a priori faible, à confirmer plutôt qu'à supposer.
 | Proposition | Décision | UC cible |
 |-------------|----------|----------|
 | P75 (audit CLIP/iCellW dans dir/edit_txt/mount/exec_asm/exec_mem/exec_cpu/exec_mon) | ACCEPTÉ | UC31 |
+
+---
+
+### Session 2026-11-11 — Reprise après 3 mois : état du commit 42 (widgets), revue, plan de reprise
+
+**Contexte** : dernière session consignée le 2026-07-30 (UC14 fini). Le commit
+"Test Strategy Change 42" (2026-08-22) n'avait été consigné ni ici ni dans la
+mémoire Claude. Les 3 commits suivants (septembre) ne touchent que
+`.vscode`/`.gitignore`. Point de départ vérifié le 2026-11-11 : `make tests`
+0 failure ; `check_tags.py --strict` **0 erreur** (les 4 erreurs historiques
+ST.c/CPU.c/exec.c/gui.c ont disparu) ; 93 tags MISSING, 66 alertes, `[13]`×1
+et `[14]`×11 informationnels dans `use_case_02/04/05.c` (fichiers déjà clos,
+laissés pour leur prochaine visite).
+
+**Contenu du commit 42** :
+- `src/widgets.c/.h` (nouveau) : `wid_widget_t` (vtable `paint`/`destroy`,
+  `rect`, `style`, `isVisible`), `wid_root_t` (`base` + `void *children`),
+  `wid_label_t` (`base` + `text[256]` + `isBorder`) ; `widget_root_create()`,
+  `widget_label_create()`, helper `set_widget_base_attributes()` ; tags
+  `[WID]1-8`. Types `ST_WID_ROOT_T`/`ST_WID_LBL_T` enregistrés (`common.h`,
+  `utils.c`).
+- `gui.c` : `gui_open_window()` crée désormais un root widget aux dimensions
+  de la fenêtre (`struct gui_window_s.pWidgets`, `gui_backend.h`) — **donc
+  dans le chemin de toutes les vues** ; nouvelle `gui_draw_widgets()`
+  (appelée uniquement par `uc03_paint_cb()` à ce jour). Le `paint()` du root
+  ne fait qu'un `LOG_TRACE`.
+- `use_case_03.c` : `INT-WID-001..003` / `TC-WID-001..007` + rationale
+  `[WID]4`.
+- Retouches de tags (re-citations, Code Coverage) : `use_case_02/04/05/09/
+  11/12/13/14/24A.c`.
+
+**Revue du squelette widgets (Claude, 2026-11-11) — défauts latents, à
+corriger dans UC34.1** (les tests passent, aucun de ces chemins n'étant
+encore exercé) :
+- **W1** — le root widget n'est jamais libéré : `gui_close_window()` ne
+  l'appelle pas → fuite à chaque fermeture de fenêtre, toutes vues confondues.
+- **W2** — `widget_root_destroy(self)` reçoit `&root->base` (adresse
+  *intérieure* à `wid_root_t`, après `ulMagic`/`eObject`) et fait `free(self)`
+  → corruption du tas s'il était appelé. Doit retrouver la structure
+  englobante et passer par `mem_free()` (allouée par `mem_alloc()`).
+  Incohérence voisine : `gui_draw_widgets()` passe `(wid_widget_t*)ptRoot`
+  (la structure entière) là où `destroy` attend `&base` — à unifier.
+- **W3** — `snprintf((*label)->text, ST_WID_LBL_MAX_STR, text)` : le texte du
+  label sert de chaîne de format (un label `"100%"` est mal formé) → `"%s"`.
+- **W4** — label : `vTbl.paint`/`vTbl.destroy` jamais initialisés (NULL après
+  `mem_alloc()`), `isVisible` à `ST_FALSE` ; le label créé par `use_case_03.c`
+  n'est jamais libéré.
+- **W5** — `gui_open_window()` : si `widget_root_create()` échoue, retourne
+  `ST_ERROR` en laissant la fenêtre ouverte (pas de `gui_close_window()`,
+  contrairement au chemin `gui_get_size()` juste au-dessus) ; déclarations au
+  milieu du corps (§4.3/§4.5) ; indentation tabulations/espaces mélangée dans
+  `widgets.c`.
+- **W6** — `gui_draw_widgets()` : le redimensionnement n'est qu'un
+  `LOG_INFO("Oooo...")` ; doc `gui.h` incohérente (`piWidth`/`piHeight` au lieu
+  de `iWidth`/`iHeight`, `hCtx` non documenté).
+- **W7** — `use_case_03.c` : bloc "Deferred tag coverage" périmé (le root EST
+  branché depuis le commit 42) ; `[WID]7/8` absents de l'en-tête Code
+  Coverage (NOTE `[3]`) ; `[WID]6` MISSING ; `INT-WID-002` annonce "NULL style
+  → style par défaut" alors que `TC-WID-005` attend `ST_ERROR` — trancher le
+  contrat voulu.
+
+**BUG-16 (suspecté, non confirmé) — décalage graphique dans le bandeau d'info
+d'`edit_hex`** (constaté par Tonton Marcel en testant le GUI d'annotation de
+secteurs). Piste : `ehex_render_band()` utilise `szTypeName = "—"` (tiret
+cadratin, **3 octets UTF-8**) et la note `"(none — CTRL+N ...)"` ; or le
+padding `%-22s` et la position des labels cliquables
+(`(pHit - szLine1) * fCellW`) comptent en **octets**, pas en caractères
+affichés → décalage de 2 cellules des labels FAT1/FAT2/Root/Data à droite du
+tiret. À confirmer par un test spy (R27) dans `use_case_09.c` (le bandeau
+appartient au module EDIT_HEX), puis corriger — **avant** UC34.2.
+
+**Décisions Tonton Marcel (2026-11-11)** :
+
+| Sujet | Décision | Cible |
+|---|---|---|
+| Remise à niveau CLAUDE.md + mémoire de tagging réduite (pièges → R25.1) | ACCEPTÉ — fait | — |
+| Moteur de widgets dédié (plutôt que rattaché à UC31) | ACCEPTÉ | UC34.1/34.2/34.3 |
+| Correctifs W1-W7 | ACCEPTÉ, en corrélation avec UC34 | UC34.1 |
+| Reprise campagne tag par tag : `use_case_15A.c` → `use_case_15.c` (test de robustesse désassembleur/assembleur, a priori peu ou pas de nouveaux tags) | ACCEPTÉ | campagne R25 |
+| Mise à jour de `gen_graph.py` (format `[MODULE]N`/`INTENT[...]`) | DIFFÉRÉ après la campagne | — |
+
+**Ordre de reprise (proposé par Claude, ACCEPTÉ par Tonton Marcel le 2026-11-11)** :
+1. **UC34.1** (socle widgets + W1-W7) — court, et `gui_open_window()` est
+   dans le chemin de toutes les vues : on ne laisse pas une fuite/corruption
+   latente derrière soi pendant la campagne.
+2. **Campagne** : `use_case_15A.c` → `15.c` ; puis IMAGE_ANNOT (`24C.c`) +
+   BUG-16 dans `use_case_09.c` ; puis les fichiers non migrés restants
+   (16 → 30G, `msg_queue`).
+3. **UC31** (dette accumulée : P68, P69, P71, P74, P75, migration `file.c`
+   Étape 2, bug JSON `"lba": -1` d'`image_annot.c`) — non commencé hormis
+   l'Étape 1 du 2026-07-26 ; sa définition le place après la fin de la
+   campagne.
+4. **UC34.2 / UC34.3** — après UC31 ; P75 (R30) pourrait être absorbé par
+   UC34.3 (un label qui mesure son texte en `fCellW` règle R30 par
+   construction) plutôt que corrigé module par module dans UC31.
+5. UC32, UC33, puis UC101.
+
+**Points ouverts → À ARBITRER** :
+- **`use_case_24C.c`** — proposition Claude : le garder séparé mais comme
+  fichier du seul module **IMAGE_ANNOT** (`image_annot.c` : JSON, get/set
+  secteur — pur données, sans GUI) ; tout ce qui concerne le **rendu** du
+  bandeau (y compris ses 2 tests `[S]` actuels) relève d'EDIT_HEX et va dans
+  `use_case_09.c`, qui a déjà `uc09_test_band_and_labels()`. Cohérent avec
+  "l'info band fait partie de ce GUI uniquement".
+- **P75** : reste dans UC31, ou absorbé par UC34.3 ? (à trancher au plus
+  tard en Phase 1 d'UC31)
+
+**UC30F → projet "quick and dirty" séparé** (décision Tonton Marcel,
+2026-11-11) : l'annotation manuelle de GEN.TTP (Phases A-H, comparaison
+architecturale, extraction de patterns de `GEN_DISASM.md`) sort de ST4Ever
+et part dans un projet VSCode dédié, à la manière de Whatisit — RE manuel,
+hors exigences R23-R28. UC30F reste clos dans ST4Ever sur sa Phase 1
+(outillage) ; les entrées de ce projet sont les fichiers de
+`use_cases/UC30F/` et `GEN_DISASM.md`.
 
 ---
 
