@@ -1906,7 +1906,8 @@ def main():
                                   'use_case_08.c', 'use_case_24A.c',
                                   'use_case_09.c', 'use_case_10.c',
                                   'use_case_11.c', 'use_case_12.c',
-                                  'use_case_13.c', 'use_case_14.c'],
+                                  'use_case_13.c', 'use_case_14.c',
+                                  'use_case_15.c'],
                          help='use_case_*.c basenames considered to fully'
                               ' apply the R24 strategy (default:'
                               ' use_case_00.c use_case_01.c use_case_02.c'
@@ -1915,7 +1916,7 @@ def main():
                               ' use_case_24A.c use_case_09.c'
                               ' use_case_10.c use_case_11.c'
                               ' use_case_12.c use_case_13.c'
-                              ' use_case_14.c)')
+                              ' use_case_14.c use_case_15.c)')
     args = parser.parse_args()
 
     src_files = gather_source_files(args.src)

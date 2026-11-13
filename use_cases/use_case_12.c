@@ -1050,7 +1050,7 @@ static void uc12_test_uc11_regression(void)
         memset(&tR, 0, sizeof(tR));
         disasm_one(aBuf, 4, 0x1000, &tR);
         UC_TEST("[N] (TC-DIS-254) LEA abs.W (regression) operands",
-                strcmp(tR.szOperands, "$FF8200.W,A0") == 0);
+                strcmp(tR.szOperands, "$FFFF8200.W,A0") == 0);
     }
 }
 

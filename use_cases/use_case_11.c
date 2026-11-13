@@ -268,9 +268,9 @@ static void uc11_test_move_ea_modes(void)
     /* INTENT[INT-DIS-010 -> TC-DIS-030...032 -> REQ-DIS-010 ->
      *        UFR-HEX-005]:
      * mode7/reg0 abs.W sign-extends a bit15-set word to a full
-     * $FFxxxx address. */
+     * 32-bit $FFFFxxxx address (DEVPAC3 rejects $FFxxxx.W). */
     {
-        /* MOVE.W $8200.W,D0 - abs.W sign-extends to $FF8200 */
+        /* MOVE.W $8200.W,D0 - abs.W sign-extends to $FFFF8200 */
         static const st_u8_t aBuf[4] = { 0x30, 0x38, 0x82, 0x00 };
         memset(&tR, 0, sizeof(tR));
         disasm_one(aBuf, 4, 0x1000, &tR);
@@ -279,7 +279,7 @@ static void uc11_test_move_ea_modes(void)
         UC_TEST("[N] (TC-DIS-031) MOVE.W abs.W,D0 mnemonic",
                 strcmp(tR.szMnemonic, "MOVE.W") == 0);
         UC_TEST("[N] (TC-DIS-032) MOVE.W abs.W,D0 operands",
-                strcmp(tR.szOperands, "$FF8200.W,D0") == 0);
+                strcmp(tR.szOperands, "$FFFF8200.W,D0") == 0);
     }
 
     /* -- [DISASM]33. DISPATCH BRANCH: mode7 reg1 -> abs.L (2 ext
@@ -517,7 +517,7 @@ static void uc11_test_lea(void)
         UC_TEST("[N] (TC-DIS-054) LEA abs.W,A0 mnemonic",
                 strcmp(tR.szMnemonic, "LEA") == 0);
         UC_TEST("[N] (TC-DIS-055) LEA abs.W,A0 operands",
-                strcmp(tR.szOperands, "$FF8200.W,A0") == 0);
+                strcmp(tR.szOperands, "$FFFF8200.W,A0") == 0);
     }
 
     {

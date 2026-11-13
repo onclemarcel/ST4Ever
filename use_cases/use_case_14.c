@@ -17,7 +17,8 @@
  *
  * DISASM tag scope for this UC: disasm_group6() (BRA/BSR/Bcc, entirely
  * untagged before this session), disasm_misc4()'s 0x4Exx dispatch
- * (NOP/RTE/RTS/RTR/TRAP/LINK/UNLK/JSR/JMP/STOP), its MOVEM block, its
+ * (NOP/RTE/RTS/RTR/RESET/TRAPV/MOVE USP/TRAP/LINK/UNLK/JSR/JMP/STOP),
+ * its MOVEM block, its
  * NBCD block, its CHK.W block, and its final group-4 catch-all ([DISASM]62,
  * already existed but untested); disasm_group5()'s sz==3 branch
  * (Scc/DBcc, previously only its sz!=3 ADDQ/SUBQ branch was UC12 scope);
@@ -36,26 +37,31 @@
  * than introducing new ones.
  *
  * TEST MATRIX - UC14:
- *   [N] Nominal    : 155 tests - no-operand/TRAP(12), LINK/UNLK(8),
- *                               JSR/JMP(13), STOP/unmatched(3),
+ *   [N] Nominal    : 173 tests - no-operand/TRAP(12), LINK/UNLK(8),
+ *                               JSR/JMP(13), STOP/RESET/TRAPV/
+ *                               MOVE USP/ILLEGAL(17),
  *                               BRA/BSR(9), Bcc(15), MOVEM store(12),
  *                               MOVEM load(15), Scc(12), DBcc/DBRA(24),
  *                               NBCD(6), CHK.W(4), SBCD(4), ABCD(4),
  *                               MOVEP extra(4), range(8), regression(3),
+ *                               32-bit targets below 0(5),
  *                               entry-dispatch re-citations included
- *   [R] Robustness : 23 tests - JSR/JMP EA(3), Bcc(2), MOVEM(5),
+ *   [R] Robustness : 28 tests - STOP short buf(2), JSR/JMP EA(3),
+ *                               Bcc(2), MOVEM(5),
  *                               Scc(1), DBcc(1), NBCD(2), CHK.W(1),
  *                               group-4 catch-all(1), MOVEP short buf(1),
  *                               NULL params(3), 0x4Exx unmatched(1),
- *                               STOP variants counted under [N] above
+ *                               24-bit target bounds(3)
  *   [S] Skipped    :  0 tests - all headless
  *
- * Code Coverage: disassemble.c [DISASM]144-184 (this UC's own scope),
+ * Code Coverage: disassemble.c [DISASM]144-190 (this UC's own scope;
+ * 185-189 added 2026-11-11 for the last 5 DC.W of use_case_15.c, 190
+ * the same day for the 32-bit form of the targets below 0),
  * plus re-citations of [DISASM]3,10,11,62,129,131,132,133 (already
  * tagged in UC11/UC13, or pre-existing but never cited before).
  *
  * Traceability:
- *   INT-DIS-096..125 -> TC-DIS-345..522 -> REQ-DIS-031..050 ->
+ *   INT-DIS-096..128,135 -> TC-DIS-345..537,568..575 -> REQ-DIS-031..050 ->
  *   UFR-HEX-005
  */
 
@@ -330,21 +336,33 @@ static void uc14_test_jsr_jmp(void)
 }
 
 /* ------------------------------------------------------------------
- * Group 4: STOP + unmatched 0x4Exx / group-4 patterns
+ * Group 4: STOP / RESET / TRAPV / MOVE USP / ILLEGAL + unmatched
+ *          0x4Exx / group-4 patterns
  * ------------------------------------------------------------------ */
 
 /*
- * uc14_test_stop_and_unmatched() - STOP #imm (a 68010+/supervisor
- * instruction never modeled as its own mnemonic) always decodes as
- * DC.W, but still consumes 2 words when the buffer allows it; any
- * 0x4Exx opcode matching none of the named sub-patterns, and any
- * group-4 opcode matching none of disasm_misc4()'s patterns at all,
- * also fall back to DC.W.
+ * uc14_test_stop_and_unmatched() - the privileged/trap 68000
+ * instructions of the 0x4Exx row (STOP #imm, RESET, TRAPV, MOVE USP)
+ * and the official ILLEGAL opcode 0x4AFC decode as their own mnemonic
+ * (until 2026-11-11 they all fell back to DC.W - the last 20 DC.W of
+ * the SOURCE.PRG torture test, use_case_15.c); STOP needs its SR-value
+ * extension word and falls back to DC.W on a 1-word buffer. Any 0x4Exx
+ * opcode matching none of the named sub-patterns (e.g. 0x4E74 RTD,
+ * 68010+ only), and any group-4 opcode matching none of disasm_misc4()'s
+ * patterns at all, still fall back to DC.W.
  *
  * Code Coverage:
  *   disassemble.c:
- *   -- [DISASM]159. DISPATCH BRANCH: STOP #imm (0x4E72) -> DC.W, wc=2
- *      if buffer allows --
+ *   -- [DISASM]159. DISPATCH BRANCH: STOP #imm (0x4E72) --
+ *   -- [DISASM]188. GUARD: <4 bytes remain (no SR word) -> DC.W --
+ *   -- [DISASM]189. RESULT: format the 16-bit SR value as a word
+ *      immediate -> "STOP #$XXXX" --
+ *   -- [DISASM]186. DISPATCH BRANCH: RESET/TRAPV -> disasm_no_operand()
+ *      --
+ *   -- [DISASM]187. DISPATCH BRANCH: MOVE USP 0x4E6x (bit 3: 1 =
+ *      USP->An); RESULT: MOVE.L form --
+ *   -- [DISASM]185. DISPATCH BRANCH: 0x4AFC = official ILLEGAL opcode
+ *      (TAS #imm slot) --
  *   -- [DISASM]160. RESULT: no 0x4Exx sub-pattern matched -> DC.W --
  *   -- [DISASM]62. RESULT: no group-4 sub-pattern matched -> DC.W --
  *
@@ -358,39 +376,108 @@ static void uc14_test_stop_and_unmatched(void)
 {
     disasm_result_t tR;
 
-    printf("\n--- Group 4: STOP + unmatched patterns [N][R] ---\n");
+    printf("\n--- Group 4: STOP/RESET/TRAPV/USP/ILLEGAL + unmatched "
+           "[N][R] ---\n");
 
-    /* -- [DISASM]159. DISPATCH BRANCH: STOP #imm (0x4E72) -> DC.W,
-     * wc=2 if buffer allows -- */
-    /* INTENT[INT-DIS-102 -> TC-DIS-381...384 -> REQ-DIS-038 ->
-     *        UFR-HEX-005]:
-     * STOP #imm decodes as DC.W either way, but still consumes its own
-     * SR-value extension word (wordCount 2) when the buffer holds it. */
+    /* -- [DISASM]159. DISPATCH BRANCH: STOP #imm (0x4E72) -- */
+    /* -- [DISASM]188. GUARD: <4 bytes remain (no SR word) -> DC.W -- */
+    /* -- [DISASM]189. RESULT: format the 16-bit SR value as a word
+     * immediate -> "STOP #$XXXX" -- */
+    /* INTENT[INT-DIS-102 -> TC-DIS-381...384, TC-DIS-536,537 ->
+     *        REQ-DIS-038 -> UFR-HEX-005]:
+     * STOP #imm is 2 words (opcode + SR value), the SR value shown as a
+     * 4-digit word immediate; without its extension word in the buffer
+     * it falls back to a 1-word DC.W. */
     {
         static const st_u8_t aBuf[2] = { 0x4E, 0x72 };
         memset(&tR, 0, sizeof(tR));
         disasm_one(aBuf, 2, 0x1000, &tR);
-        UC_TEST("[N] (TC-DIS-381) STOP short buffer mnemonic",
+        UC_TEST("[R] (TC-DIS-381) STOP short buffer -> DC.W",
                 strcmp(tR.szMnemonic, "DC.W") == 0);
-        UC_TEST("[N] (TC-DIS-382) STOP short buffer wordCount",
+        UC_TEST("[R] (TC-DIS-382) STOP short buffer wordCount 1",
                 tR.iWordCount == 1);
     }
     {
         static const st_u8_t aBuf[4] = { 0x4E, 0x72, 0x27, 0x00 };
         memset(&tR, 0, sizeof(tR));
         disasm_one(aBuf, 4, 0x1000, &tR);
-        UC_TEST("[N] (TC-DIS-383) STOP long buffer mnemonic",
-                strcmp(tR.szMnemonic, "DC.W") == 0);
-        UC_TEST("[N] (TC-DIS-384) STOP long buffer wordCount",
+        UC_TEST("[N] (TC-DIS-383) STOP #$2700 mnemonic",
+                tR.bValid == ST_TRUE
+                && strcmp(tR.szMnemonic, "STOP") == 0);
+        UC_TEST("[N] (TC-DIS-384) STOP #$2700 wordCount 2",
                 tR.iWordCount == 2);
+        UC_TEST("[N] (TC-DIS-536) STOP #$2700 operands",
+                strcmp(tR.szOperands, "#$2700") == 0);
     }
+    {
+        static const st_u8_t aBuf[4] = { 0x4E, 0x72, 0x00, 0x00 };
+        memset(&tR, 0, sizeof(tR));
+        disasm_one(aBuf, 4, 0x1000, &tR);
+        UC_TEST("[N] (TC-DIS-537) STOP #$0000 operands (zero-padded)",
+                strcmp(tR.szOperands, "#$0000") == 0);
+    }
+
+    /* -- [DISASM]186. DISPATCH BRANCH: RESET/TRAPV -> disasm_no_operand()
+     * -- */
+    /* INTENT[INT-DIS-126 -> TC-DIS-523...526 -> REQ-DIS-038 ->
+     *        UFR-HEX-005]:
+     * RESET and TRAPV are single-word instructions with empty
+     * operands. */
+    uc14_disasm_1w(&tR, 0x4E, 0x70); /* RESET */
+    UC_TEST("[N] (TC-DIS-523) RESET mnemonic",
+            strcmp(tR.szMnemonic, "RESET") == 0);
+    UC_TEST("[N] (TC-DIS-524) RESET operands",
+            tR.iWordCount == 1 && strcmp(tR.szOperands, "") == 0);
+    uc14_disasm_1w(&tR, 0x4E, 0x76); /* TRAPV */
+    UC_TEST("[N] (TC-DIS-525) TRAPV mnemonic",
+            strcmp(tR.szMnemonic, "TRAPV") == 0);
+    UC_TEST("[N] (TC-DIS-526) TRAPV operands",
+            tR.iWordCount == 1 && strcmp(tR.szOperands, "") == 0);
+
+    /* -- [DISASM]187. DISPATCH BRANCH: MOVE USP 0x4E6x (bit 3: 1 =
+     * USP->An); RESULT: MOVE.L form -- */
+    /* INTENT[INT-DIS-127 -> TC-DIS-527...532 -> REQ-DIS-038 ->
+     *        UFR-HEX-005]:
+     * MOVE USP is one word; bit 3 selects the direction and bits 0-2
+     * the address register; written MOVE.L as in DEVPAC3 sources. */
+    uc14_disasm_1w(&tR, 0x4E, 0x60); /* MOVE.L A0,USP */
+    UC_TEST("[N] (TC-DIS-527) 0x4E60 mnemonic MOVE.L",
+            tR.bValid == ST_TRUE && strcmp(tR.szMnemonic, "MOVE.L") == 0);
+    UC_TEST("[N] (TC-DIS-528) 0x4E60 operands A0,USP",
+            strcmp(tR.szOperands, "A0,USP") == 0);
+    UC_TEST("[N] (TC-DIS-529) 0x4E60 wordCount 1", tR.iWordCount == 1);
+    uc14_disasm_1w(&tR, 0x4E, 0x6F); /* MOVE.L USP,A7 */
+    UC_TEST("[N] (TC-DIS-530) 0x4E6F mnemonic MOVE.L",
+            tR.bValid == ST_TRUE && strcmp(tR.szMnemonic, "MOVE.L") == 0);
+    UC_TEST("[N] (TC-DIS-531) 0x4E6F operands USP,A7",
+            strcmp(tR.szOperands, "USP,A7") == 0);
+    uc14_disasm_1w(&tR, 0x4E, 0x67); /* MOVE.L A7,USP */
+    UC_TEST("[N] (TC-DIS-532) 0x4E67 operands A7,USP",
+            strcmp(tR.szOperands, "A7,USP") == 0);
+
+    /* -- [DISASM]185. DISPATCH BRANCH: 0x4AFC = official ILLEGAL opcode
+     * (TAS #imm slot) -- */
+    /* INTENT[INT-DIS-128 -> TC-DIS-533...535 -> REQ-DIS-038 ->
+     *        UFR-HEX-005]:
+     * 0x4AFC (the TAS #imm slot, never a valid TAS) is the official
+     * ILLEGAL instruction: one word, no operand, a valid decode. */
+    uc14_disasm_1w(&tR, 0x4A, 0xFC);
+    UC_TEST("[N] (TC-DIS-533) 0x4AFC mnemonic ILLEGAL",
+            strcmp(tR.szMnemonic, "ILLEGAL") == 0);
+    UC_TEST("[N] (TC-DIS-534) 0x4AFC operands empty",
+            strcmp(tR.szOperands, "") == 0);
+    UC_TEST("[N] (TC-DIS-535) 0x4AFC bValid, wordCount 1",
+            tR.bValid == ST_TRUE && tR.iWordCount == 1);
 
     /* -- [DISASM]160. RESULT: no 0x4Exx sub-pattern matched -> DC.W -- */
     /* INTENT[INT-DIS-103 -> TC-DIS-385 -> REQ-DIS-038 -> UFR-HEX-005]:
-     * a 0x4Exx opcode (e.g. 0x4E76) matching none of NOP/RTE/RTS/RTR/
-     * TRAP/LINK/UNLK/JSR/JMP/STOP falls back to DC.W. */
-    uc14_disasm_1w(&tR, 0x4E, 0x76);
-    UC_TEST("[R] (TC-DIS-385) opcode 0x4E76 -> DC.W", tR.bValid == ST_FALSE);
+     * a 0x4Exx opcode matching none of NOP/RTE/RTS/RTR/RESET/TRAPV/
+     * MOVE USP/TRAP/LINK/UNLK/JSR/JMP/STOP (e.g. 0x4E74 RTD, 68010+
+     * only) falls back to DC.W. Until 2026-11-11 this test used 0x4E76,
+     * which is TRAPV and now decodes (TC-DIS-525). */
+    uc14_disasm_1w(&tR, 0x4E, 0x74);
+    UC_TEST("[R] (TC-DIS-385) opcode 0x4E74 (RTD) -> DC.W",
+            tR.bValid == ST_FALSE);
 
     /* -- [DISASM]62. RESULT: no group-4 sub-pattern matched -> DC.W -- */
     /* INTENT[INT-DIS-104 -> TC-DIS-386 -> REQ-DIS-038 -> UFR-HEX-005]:
@@ -1656,6 +1743,103 @@ static void uc14_test_robustness(void)
     }
 }
 
+/* ------------------------------------------------------------------
+ * Group 24: targets outside the 24-bit address space
+ * ------------------------------------------------------------------ */
+
+/*
+ * uc14_disasm_2w() - disassemble a 2-word instruction at uiAddr.
+ *
+ * Parameters:
+ *   ptOut  [out] : result
+ *   uiAddr [in]  : address of the instruction
+ *   uOpc   [in]  : opcode word
+ *   uExt   [in]  : extension word
+ *
+ * Returns:
+ *   Void
+ */
+static void uc14_disasm_2w(disasm_result_t *ptOut, st_u32_t uiAddr,
+                           st_u16_t uOpc, st_u16_t uExt)
+{
+    st_u8_t aBuf[4];
+
+    aBuf[0] = (st_u8_t)(uOpc >> 8);
+    aBuf[1] = (st_u8_t)(uOpc & 0xFF);
+    aBuf[2] = (st_u8_t)(uExt >> 8);
+    aBuf[3] = (st_u8_t)(uExt & 0xFF);
+    memset(ptOut, 0, sizeof(*ptOut));
+    disasm_one(aBuf, 4, uiAddr, ptOut);
+}
+
+/*
+ * uc14_test_target_32bit() - a PC-relative or branch target that the
+ * signed sum PC + displacement puts below 0 (or above $FFFFFF) is shown
+ * in its 32-bit form so that the line reassembles directly: until
+ * 2026-11-11 it was masked to 24 bits ($FF8854 for *-32766 at $852),
+ * which an assembler computing in 32 bits turns into an out-of-range
+ * displacement (found by use_case_15.c, decision Tonton Marcel). The
+ * same helper serves Bcc.W/Bcc.S ([DISASM]147/148), DBcc ([DISASM]178),
+ * d16(PC) and d8(PC,Xn) ([DISASM]34/35).
+ *
+ * Code Coverage:
+ *   disassemble.c:
+ *   -- [DISASM]190. DISPATCH BRANCH: 0 <= target <= $FFFFFF -> $XXXXXX,
+ *      else 32-bit $XXXXXXXX --
+ *
+ * Parameters:
+ *   None
+ *
+ * Returns:
+ *   Void
+ */
+static void uc14_test_target_32bit(void)
+{
+    disasm_result_t tR;
+
+    printf("\n--- Group 24: targets outside the 24-bit space [N][R] ---\n");
+
+    /* -- [DISASM]190. DISPATCH BRANCH: 0 <= target <= $FFFFFF -> $XXXXXX,
+     * else 32-bit $XXXXXXXX -- */
+    /* INTENT[INT-DIS-135 -> TC-DIS-568...575 -> REQ-DIS-035,036 ->
+     *        UFR-HEX-005]:
+     * a target with 0 <= target <= $FFFFFF is printed $XXXXXX, else
+     * (below 0, or $1000000 above it) in its 32-bit form $XXXXXXXX, for
+     * every instruction that resolves a target: Bcc.W, Bcc.S, DBcc,
+     * d16(PC), d8(PC,Xn). */
+    uc14_disasm_2w(&tR, 0x852u, 0x6000, 0x8000);   /* BRA.W *-32766  */
+    UC_TEST("[N] (TC-DIS-568) BRA.W at $852 disp -32768 -> $FFFF8854",
+            strcmp(tR.szOperands, "$FFFF8854") == 0);
+    uc14_disasm_2w(&tR, 0x0u, 0x60FC, 0x0000);     /* BRA.S *-2      */
+    UC_TEST("[N] (TC-DIS-569) BRA.S at $0 disp -4 -> $FFFFFFFE",
+            strcmp(tR.szMnemonic, "BRA.S") == 0
+            && strcmp(tR.szOperands, "$FFFFFFFE") == 0);
+    uc14_disasm_2w(&tR, 0x852u, 0x51C8, 0x8000);   /* DBRA D0,*-32766 */
+    UC_TEST("[N] (TC-DIS-570) DBRA at $852 disp -32768 -> "
+            "D0,$FFFF8854",
+            strcmp(tR.szOperands, "D0,$FFFF8854") == 0);
+    uc14_disasm_2w(&tR, 0x852u, 0x47FA, 0x8000);   /* LEA d16(PC),A3 */
+    UC_TEST("[N] (TC-DIS-571) LEA d16(PC) at $852 disp -32768 -> "
+            "$FFFF8854(PC),A3",
+            strcmp(tR.szOperands, "$FFFF8854(PC),A3") == 0);
+    uc14_disasm_2w(&tR, 0x0u, 0x41FB, 0x0080);     /* LEA d8(PC,D0.W) */
+    UC_TEST("[N] (TC-DIS-572) LEA d8(PC,D0.W) at $0 disp -128 -> "
+            "$FFFFFF82(PC,D0.W),A0",
+            strcmp(tR.szOperands, "$FFFFFF82(PC,D0.W),A0") == 0);
+    uc14_disasm_2w(&tR, 0x0u, 0x60FE, 0x0000);     /* BRA.S *+0      */
+    UC_TEST("[R] (TC-DIS-573) BRA.S at $0 disp -2 -> $000000 (lower "
+            "bound)",
+            strcmp(tR.szOperands, "$000000") == 0);
+    uc14_disasm_2w(&tR, 0xFFF000u, 0x6000, 0x0FFC);
+    UC_TEST("[R] (TC-DIS-574) BRA.W to $FFFFFE -> 6 digits (upper "
+            "bound)",
+            strcmp(tR.szOperands, "$FFFFFE") == 0);
+    uc14_disasm_2w(&tR, 0xFFF000u, 0x6000, 0x0FFE);
+    UC_TEST("[R] (TC-DIS-575) BRA.W to $1000000 -> $01000000 (above "
+            "24 bits)",
+            strcmp(tR.szOperands, "$01000000") == 0);
+}
+
 /* ==================================================================
  * main
  * ================================================================== */
@@ -1697,6 +1881,7 @@ int main(void)
         uc14_test_range();
         uc14_test_regression();
         uc14_test_robustness();
+        uc14_test_target_32bit();
     } else printf("  [SKIP] (UC14) ST_MAIN_CTX Object Check failed\n\n");
 
     printf("\n--- Shutdown ---\n");

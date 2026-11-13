@@ -6,6 +6,7 @@
 - 2026-07-26: Renumérotation UC31–UC39/UC32A-C → UC101–UC109/UC102A-C (voir §7) pour laisser UC30nn disponible aux futures évolutions de `annotate.c` ; l'ancien UC30H (dette technique R25) devient UC31, étendu à l'Étape 2 de la migration API fichiers. Étape 1 réalisée : `src/file_backend.h` + `win/win_file.c` (pattern gui.c/renderer.c) ; `dir.c` délègue désormais à `file_list_dir()` au lieu de dupliquer `FindFirstFileA`.
 - 2026-08-22: Test Strategy Change 42 (non consigné ici à l'époque) : squelette `src/widgets.c/.h` (root + label, aucun rendu) branché dans `gui_open_window()`, tags `[WID]1-8` + tests `INT-WID-001..003` dans `use_case_03.c`, retouches de tags UC11-14/24A.
 - 2026-11-11: Reprise après 3 mois d'arrêt — revue du commit 42, création d'UC34 (moteur de widgets), statut UC30F corrigé (Phase 1 seulement), pièges de tagging consolidés en R25.1, plan de reprise en §7 ("Session 2026-11-11").
+- 2026-11-11: Campagne `use_case_15A.c` → `use_case_15.c` (comparateur strict, 5 instructions 68000 ajoutées au désassembleur `[DISASM]185-189`) ; revue des écarts `as.c` remontés par Whatisit → UC35 validé, A1/A2 dans la migration 30A/30B, cibles PC sous 0 affichées en 32 bits signé (`[DISASM]190`) (§7 « Session 2026-11-11 (suite 2) »).
 
 *L'historique des versions antérieures peut être récupéré via le change log github*
 
@@ -572,6 +573,8 @@ Chacun de ces pièges a été rencontré au moins une fois, la plupart plusieurs
 - **Texte du tag recopié octet pour octet** depuis la source (espaces normalisés seulement) — toujours copier via `grep -n '\-\- \[MODULE\]' src/xxx.c`, jamais de mémoire. Vaut pour l'en-tête `Code Coverage:` et pour la copie inline ; si la source coupe une ligne, l'espace injecté par la normalisation compte.
 - **Correction en masse d'un texte de tag** : cibler la ligne de la citation, jamais un `content.replace()` sur tout le fichier (un texte court erroné est souvent sous-chaîne d'un texte long correct voisin → suffixes doublés).
 - **Un `TC-xxx-NNN` = un seul `UC_TEST`/`UC_CHECK`** (check `[1]`). Les trous dans une plage déclarée sont tolérés, les doublons non.
+- **Liste de TC non contiguë dans un INTENT** : `TC-DIS-381...384,536,537` est lu comme la *plage* 381..537 (le parseur prend le dernier nombre comme borne dès que le premier séparateur est `...`) → doublons avec tous les TC intermédiaires. Écrire `TC-DIS-381...384, TC-DIS-536,537` (deux références distinctes).
+- **Texte d'un tag source ≤ 90 caractères** (check `[10]`, `[MODULE]N. ` compris) : viser court, et mettre le détail dans un commentaire ordinaire sous le tag.
 - **Pas de suffixe lettre** (`INT-EDT-016b`) : les regex capturent `\d+` seulement → collision silencieuse avec l'id de base. Toujours prendre l'entier suivant.
 - **Numérotation INT/TC** : ancrer sur le max utilisé *dans les fichiers déjà migrés*, pas sur le max du dépôt (les fichiers non migrés ne font pas autorité). Renumérotation scriptée : traiter aussi la borne de fin des plages (`TC-CON-179...188` → le `188` n'a pas de préfixe).
 
@@ -717,7 +720,7 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC14B | interne | Désassembleur : TAS + NBCD + CHK.W + SBCD + ABCD + MOVEP.W/L — DC.W 124→20 dans torture test UC15A | ✓ VALIDÉ 2026-06-17 |
 | UC15 | interne | Format PRG : parser header + sections + fixups + chargement mémoire ST | ✓ VALIDÉ 2026-06-03 |
 | UC16 | interne | Image `.st` : lecture/écriture raw + FAT12 | ✓ VALIDÉ 2026-06-04 |
-| UC15A | interne | Torture test désassembleur : SOURCE.PRG (DEVPAC3, ATARI ST réel) vs disasm_range() — 2525 instructions, DIFF=0 ; 5 bugs disasm corrigés | ✓ VALIDÉ 2026-06-06 |
+| UC15A | interne | Torture test désassembleur : SOURCE.PRG (DEVPAC3, ATARI ST réel) vs disasm_range() — 2525 instructions, DIFF=0 ; 5 bugs disasm corrigés — **devenu `use_case_15.c` le 2026-11-11** (comparateur strict, DC.W 20→0 via `[DISASM]185-189`, voir §7 « Session 2026-11-11 (suite 2) ») | ✓ VALIDÉ 2026-06-06 ; migré R23-R28 2026-11-11 (en relecture) |
 | UC17 | interne | Image `.msa` : décompression/compression RLE | ✓ VALIDÉ 2026-06-06 |
 | UC18.1 | `mount`, `umount` | Vue D2D `GUI_WND_MOUNT` : liste FAT12 + panneau propriétés ; `mount_view_open/close/add_file` ; `line_cmd_mount/umount` ; `gui_find_window_by_type` | ✓ VALIDÉ 2026-06-06 |
 | UC18.2 | `mount`, `dir` | P10 historique navigation dir (ALT+←/→) ; P14 multi-select CTRL+ESPACE (violet) ; P34 BPB géométrie lecture seule ; P36 suppression /112 en-tête ; P37 Bootable WD1772 ; P38 touche B → bootsector hex | ✓ VALIDÉ 2026-06-06 |
@@ -742,20 +745,21 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC27 | `execute` | Vue écran D2D `exec_screen.c` (640×400) + `renderer_platform_draw_bitmap()` BGRA nearest-neighbour + aspect-ratio scale + `hScrWnd` dans exec_state_t | ✓ VALIDÉ 2026-06-11 |
 | UC28 | interne | Line-A traps + registres Shifter/YM2149 minimaux | ✓ VALIDÉ 2026-06-12 |
 | UC29 | interne | XBIOS/GEMDOS minimaux (palette, écran base, VBL wait) + PUT_PIXEL ($A001) | ✓ VALIDÉ 2026-06-12 |
-| UC30A | interne | Assembleur DEVPAC3 — infrastructure : lexer + table de symboles + moteur 2 passes + directives (`SECTION`, `DC.B/W/L`, `DS.B/W/L`, `EVEN`, `EQU`, `END`) + sortie PRG header + fixup table | `.S` données pures → `.PRG` valide |
-| UC30B | interne | Assembleur DEVPAC3 — encodeur EA (12 modes) + MOVE.B/W/L/MOVEA/MOVEQ/LEA/CLR/SWAP byte-exact DEVPAC3 + CRLF fix + MOVEQ signé + round-trip fermé | ✓ VALIDÉ 2026-06-13 |
+| UC30A | interne | Assembleur DEVPAC3 — infrastructure : lexer + table de symboles + moteur 2 passes + directives (`SECTION`, `DC.B/W/L`, `DS.B/W/L`, `EVEN`, `EQU`, `END`) + sortie PRG header + fixup table. **⚠ À FAIRE pendant la campagne R25 (migration de `use_case_30A.c`, décision Tonton 2026-11-11) : corriger A2** — `as_eval` n'évalue juste que `label ± const` (`DC.W 6-2` → `0006`, `DC.W 2*3` → `0002`, en silence) → évaluateur `+ - * / ( )` complet, erreur sur toute expression non reconnue (§7 « Session 2026-11-11 (suite 2) ») | `.S` données pures → `.PRG` valide |
+| UC30B | interne | Assembleur DEVPAC3 — encodeur EA (12 modes) + MOVE.B/W/L/MOVEA/MOVEQ/LEA/CLR/SWAP byte-exact DEVPAC3 + CRLF fix + MOVEQ signé + round-trip fermé. **⚠ À FAIRE pendant la campagne R25 (migration de `use_case_30B.c`, décision Tonton 2026-11-11) : corriger A1** — *tout* symbole non défini dans un EA vaut 0 sans erreur (`LEA zz(PC),A0` → `41FA FFFE`, `MOVE.W #undefsym,D0` → `303C 0000`) → erreur « undefined symbol » + symboles insensibles à la casse comme DEVPAC3 (§7 « Session 2026-11-11 (suite 2) ») | ✓ VALIDÉ 2026-06-13 (A1 ouvert) |
 | UC30C | interne | Assembleur DEVPAC3 — ALU + flux : `ADD/SUB/CMP/AND/OR/EOR` + variantes immédiates + `ADDQ/SUBQ` + `NEG/NOT/TST/EXT` + `BRA/BSR/Bcc(14)` + `NOP/RTS/RTR/RTE/STOP/TRAP/JMP/JSR/LINK/UNLK` | ✓ VALIDÉ 2026-06-13 |
 | UC30D | interne | Assembleur DEVPAC3 — shifts + misc : `ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR` + `BTST/BSET/BCLR/BCHG` + `MOVEM.W/L` + `ADDA/SUBA` + `MULU/MULS/DIVU/DIVS` + `ADDX/SUBX` + `Scc/DBcc` + `EXG/PEA` | ✓ VALIDÉ 2026-06-14 |
 | UC30E | interne | Assembleur DEVPAC3 — torture test : SOURCE.S (4072 lignes) → SOURCE.PRG byte-exact — 4 bugs corrigés : CCR/SR, EXG An↔Am, BTST ext words, header PRG size — 8 tests PASS | ✓ VALIDÉ 2026-06-14 |
 | UC30F | interne | Désassemblage GEN.TTP (assembleur DEVPAC3 d'origine, 68000 pur ~1988) — annotation des blocs fonctionnels (lexer, symbol table, encodeur EA) + comparaison architecturale avec UC30A-E + extraction patterns 68000 pour UC103 | ◐ **Phase 1 seulement** (outillage, 2026-06-14) — `GEN_DISASM.md` + `use_case_30F.c` + `GEN_DISASM.s` (23078 instr.) + `GEN_STRINGS.txt` + `GEN_RELOC.txt` + `GEN_HEADER.txt` ; `GEN_DISASM_annotated.s` = sortie automatique UC30G. **Non fait** (constat 2026-11-11) : annotation manuelle Phases A-H, comparaison architecturale (§6 de `GEN_DISASM.md`), extraction des patterns (§7) — **déporté dans un projet "quick and dirty" séparé** (décision 2026-11-11, voir §7 "Session 2026-11-11") ; UC30F clos sur sa Phase 1 |
 | UC30G | interne | Moteur d'annotation désassemblé 68000 — `annotate.h/c` pipeline 6 passes (réalignement EVEN pads, fixup labels, sub_/loc_/bra_, 9 patterns prologue/épilogue/retour) + `annot_db_t` + `annot_fix_region_t` + émission avec substitution fix regions — génère `GEN_DISASM_annotated.s` (1.4 Mo) | ✓ VALIDÉ 2026-06-18 — 18 tests PASS (14N+4R) 0 fail |
-| UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs) + fiabilisation du flake UC02 `TC-TRC-061..064` (attente active des spies au lieu du délai fixe de 30 ms, voir R25.1). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
+| UC31 | interne | Corrections techniques accumulées pendant la campagne de tagging R25 (`use_case_00.c`→`use_case_NN.c`, un groupe de test à la fois) — bugs/incohérences repérés en cours de route mais différés pour ne pas interrompre la stratégie de test (liste : voir §7, propositions taguées "UC31") + Étape 2 de la migration API fichiers (`file_backend.h`/`win/win_file.c` posés en Étape 1, session 2026-07-26 — voir §7 "file.c/dir.c backend split" ; reste : router `line.c`, `trace.c`, `edit_txt.c`, `annotate.c/.h`, `as.c`, `image_annot.c`, `sector_analyze.c` vers l'API `file.c` au lieu de `fopen`/`fread` directs) + fiabilisation du flake UC02 `TC-TRC-061..064` (attente active des spies au lieu du délai fixe de 30 ms, voir R25.1) + caractérisation du flake UC04 `dir` (observé 2026-11-11 sur 6 exécutions successives : 4 en échec — 2 à 19 échecs variables, dont `TC-DIR-049/050/053/099` — et 2 sans ligne de résultat ; puis 4 passes consécutives ; module sans lien avec le code modifié ce jour-là — test GUI sensible au timing/focus). Traité **après** que tous les groupes de tests existants aient été migrés vers R23/R24/R25, **avant** UC101 | liste de correctifs appliqués + tests associés à jour, `make tests` 0 warning/0 failure ; `fopen`/`opendir` directs éliminés des 10 fichiers restants |
 | UC32 | interne | Dissolution de `load.c` (P73, §7) : le module n'a jamais été un wrapper portable (contrairement à `gui.c`/`renderer.c`/`file.c`) ni une vue (contrairement à `edit_*.c`/`exec_*.c`) — c'est un pont file-system↔RAM ST devenu redondant avec `line_cmd_execute()` qui appelle déjà `load_file()` en interne avant `exec_open()`. Répartir : parsing PRG/fixups + placement RAM → `ST.c` (ou loader dédié appelé par `exec_open()`), sémantique GEMDOS `Pexec`-like → `tos.c`, glue commande/messages → `line.c`. Objectif : `execute` déclenche le chargement implicitement (comme un vrai TOS), `load` disparaît comme commande autonome à terme. Périmètre et découpage précis à définir en Phase 1 de cet UC | `load.c` dissous ou réduit à un détail d'implémentation interne ; `execute` fonctionne sans commande `load` préalable ; `make tests` 0 warning/0 failure |
 | UC33 | interne | Injection de frappes synthétiques console (P72, §7) : équivalent côté console de R28 (`win_evt_send_key()`) pour tester en boîte noire `console_read_key()`/`line_read_rich()` — un mécanisme de test activé uniquement en contexte de test (mêmes garde-fous que R27/R28, coût nul en exécution normale). Referme la couverture Catégorie 3 actuelle sur `line_history_add()`, `line_complete_cmd_query()`/`line_complete_path_query()`, `line_build_prompt()`/`line_redraw()`/`line_shortcut()`, et la complétion TAB. Périmètre exact (stdin factice vs wrapper `console_read_key_pipe()`/`console_read_key_win32()`) à définir en Phase 1 | mécanisme d'injection en place ; tests dédiés remplacent la rationale Catégorie 3 sur les fonctions listées ; `make tests` 0 warning/0 failure |
 | UC34.1 | interne | Moteur de widgets — socle (`src/widgets.c/.h`, squelette posé le 2026-08-22) : arbre parent/enfants réel (aujourd'hui `void *children` seul), cycle de vie create/add_child/destroy récursif, `paint()` du root et du label (taille fixe ou relative au texte via `renderer_get_font_metrics_f()` — R30, bordure optionnelle), destruction de l'arbre dans `gui_close_window()` ; inclut les correctifs W1-W7 de la revue 2026-11-11 (§7). Tests génériques dans `use_case_03.c`, hors de tout GUI ST4Ever (tags `[WID]N`, D2D spy R27) | ✓ Clos 2026-11-11 (WID 100 %, `use_case_03.c` vert, W1-W7 corrigés, relecture validée) |
 | UC34.2 | `edit` hex | Migration du bandeau d'info d'`edit_hex.c` (`ehex_render_band()`) vers les widgets UC34.1 — **après** correction de BUG-16 et sous la protection des tests bandeau de `use_case_09.c` (non-régression) | bandeau rendu par widgets ; tests bandeau `use_case_09.c` inchangés et verts |
 | UC34.3 | GUIs | Généralisation aux autres vues (dir, mount, edit_txt, exec_*) au cas par cas ; pourrait absorber P75 (audit R30, aujourd'hui rattaché à UC31) | périmètre à définir en Phase 1 |
 | UC34.4 | GUIs | Mise à jour de widgets déclenchée par une autre fenêtre (événement/action d'une fenêtre A → widgets d'une fenêtre B) : passage de message vers le thread fenêtre propriétaire (boîte aux lettres par fenêtre, consommée au paint/à l'événement suivant), sans casser la règle « widgets manipulés sur leur seul thread fenêtre » (§7 Arbitrage UC34.1) | mécanisme posé + test inter-fenêtres dans `use_case_03.c` (bac à sable) ; à cadrer quand le premier besoin concret apparaît |
+| UC35 | interne | Assembleur DEVPAC3 — compatibilité sources réelles (retours Whatisit, `../Whatisit/whatisit.md` §2 ; analyse §7 « Session 2026-11-11 (suite 2) ») : `Bcc.S` (A3), labels locaux `.xxx` scopés (A4), `DCB` (A5), chaînes `DC.B` (A6), `ORG` (A7), adresse absolue sans suffixe toujours en abs.L (A8 — DEVPAC3 réel : `MOVE.L #1,$00000080` → `23FC 0000 0001 0000 0080`, `as.c` sort `21FC 0000 0001 0080` ; abs.W seulement avec `.W` explicite), sortie binaire brute (A9), contrôle de plage « data too large » comme DEVPAC3 (A10, constaté 2026-11-11 : `as.c` tronque en silence `$FF8200.W` et les déplacements d16(PC)/Bcc.W hors plage, DEVPAC3 refuse `MOVE.W $FF8200.W,D0`) ; aller-retour `SOURCE.PRG` → désassemblage → `as.c` → mêmes octets dans `use_case_15.c` ; 2e source de référence `SOURCE2.S` (idiomes DEVPAC3, assemblée sur ATARI ST réel). A1/A2 (bugs silencieux) **hors UC35** : traités dans la campagne R25 (migration `use_case_30B.c` / `use_case_30A.c`, voir lignes UC30A/UC30B) | **VALIDÉ (création) 2026-11-11** — Tonton Marcel ; critère : `../Whatisit/tools/as_check_all.py` sans contournement A1-A8, aller-retour UC15 byte-exact |
 | UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
 | UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
 | UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
@@ -2665,6 +2669,138 @@ dans UC31 (bugs multiples, c'est un défaut de test et non de widget).
 
 **État** : **UC34.1 clos.** Suite : campagne de tests, `use_case_15A.c` →
 `use_case_15.c`.
+
+### Session 2026-11-11 (suite 2) — Campagne : `use_case_15A.c` → `use_case_15.c` + revue des écarts `as.c` remontés par Whatisit
+
+**Constat de départ** : `use_case_15A.c` ne compilait plus (API
+pré-refactor `st_machine_t`/`load_get_state()`, hors `UC_FILES` depuis le
+refactor `load.c`) ; son dernier rapport réel donnait 2525 instructions,
+**DIFF = 0** mais **DC.W = 20** et **513 PCREL + les branchements vers un
+label acceptés sans aucune comparaison**. La liste de « directives
+skippées » était du code mort : `SOURCE.S` ne contient **aucune**
+directive (vérifié, `TC-DIS-560`) — ce qui échappait réellement à la
+comparaison, c'étaient ces catégories acceptées d'office.
+
+**Désassembleur — les 5 dernières instructions 68000 manquantes**
+(`disassemble.c`, tags `[DISASM]185-189`, tests unitaires dans
+`use_case_14.c` groupe 4, `INT-DIS-126..128`, `TC-DIS-523..537`) :
+`ILLEGAL` (`0x4AFC`, slot TAS #imm), `RESET`, `TRAPV`, `MOVE.L An,USP` /
+`MOVE.L USP,An` (forme DEVPAC3 avec taille), `STOP #$XXXX` (2 mots ;
+1 mot dans le buffer → DC.W). `[DISASM]159` (STOP) ne produit plus DC.W ;
+le test « 0x4Exx non reconnu » (`TC-DIS-385`) passe de `0x4E76` (TRAPV,
+désormais décodé) à `0x4E74` (RTD, 68010+).
+
+**`use_case_15.c` réécrit (R23-R28)** — 4 groupes, `INT-DIS-129..134`,
+`TC-DIS-538..567` (17 [N] + 13 [R]) :
+- Groupe 1 : auto-test du comparateur — il accepte les équivalences
+  canoniques et **rejette** registre/taille/cible PC±2/branche/abs.W vs
+  abs.L/symbole inconnu/valeur immédiate/taille d'index ; un DC.W n'est
+  jamais un succès.
+- Groupe 2 : `load_file(SOURCE.PRG)` + `disasm_range()` sur tout le
+  `.text` (10218 o, 2525 instructions qui pavent exactement la section).
+- Groupe 3 : parsing de `SOURCE.S` (2525 instructions, 141 labels résolus
+  à l'adresse de l'instruction suivante, 0 directive).
+- Groupe 4 : comparaison instruction par instruction — **MATCH 1122,
+  EQUIV 1403, DC.W 0, DIFF 0**. Plus aucune catégorie « acceptée sans
+  comparer » : `*`/labels résolus, nombres évalués, immédiats masqués à la
+  taille, déplacements étendus en signe, listes de registres en masque,
+  alias DEVPAC3 (ADD #imm = ADDI, Bcc non suffixé = .S ou .W, DBF = DBRA).
+- Fixtures inchangées dans `use_cases/UC15A/` (partagées avec
+  `use_case_30E.c`). `use_case_15A.c` supprimé (`git rm`), `use_case_15.c`
+  ajouté à `UC_FILES` et à `--strategy-files` de `check_tags.py`.
+
+**Constat trouvé par le comparateur strict (33 cas) → corrigé** : une
+cible PC-relative **sous 0** (`*-32766(PC)` à `$852`) était affichée par
+le désassembleur sur 24 bits (`$FF8854(PC)`) alors que l'arithmétique
+source 32 bits donne `$FFFF8854`. Même adresse sur le bus 24 bits du
+68000, mais un assembleur qui calcule en 32 bits (DEVPAC3) obtient un
+déplacement `$FF8846` hors plage 16 bits (`as.c`, qui tronque sans
+contrôle de plage, retombe par chance sur les bons octets). **Décision
+Tonton Marcel 2026-11-11 : afficher en 32 bits signé pour un
+réassemblage direct.** Nouveau helper `disasm_fmt_target()`
+(`[DISASM]190`) : cible dans `0..$FFFFFF` → `$XXXXXX` (inchangé), sinon
+→ `$XXXXXXXX` ; utilisé par d16(PC) / d8(PC,Xn) (`[DISASM]34/35`), Bcc.W /
+Bcc.S (`[DISASM]147/148`) et DBcc (`[DISASM]178`). Tests unitaires
+`use_case_14.c` groupe 24 (`INT-DIS-135`, `TC-DIS-568..575`, 5 [N] +
+3 [R] bornes 0 / `$FFFFFE` / `$1000000`). Le comparateur de
+`use_case_15.c` calcule désormais en 32 bits : `TC-DIS-566` attend
+`$FFFF8854`, et `TC-DIS-567` [R] vérifie que la forme 24 bits
+`$FF8854` est un DIFF. Résultat inchangé : MATCH 1122 / EQUIV 1403 /
+DIFF 0 — les 33 cas sont maintenant égaux au sens strict.
+`annotate.c` (`annot_extract_hex_target()`, `%x`) lit les 8 chiffres et
+écarte de toute façon les cibles hors `.text` ; `edit_hex.c` ne fait
+qu'afficher. Même traitement pour l'abs.W étendu en signe, voir
+point (e) ci-dessous.
+
+**Validation** : `make clean && make all` 0 warning ; `make tests`
+`use_case_00..15` + `24A` tous verts ; `check_tags.py --strict` global
+0 erreur ; DISASM 189 tags, les 12 MISSING sont antérieurs (`[DISASM]5,7,
+9,12,15,17,18,20-22…`), 185-189 couverts. Les 4 INTENT de
+`use_case_15.c` sans tag (comparateur/parsing = helpers locaux) sont
+signalés « orphelins » `[12]` — informationnel, attendu.
+
+**Écarts `as.c` remontés par Whatisit** (`../Whatisit/whatisit.md` §2,
+reproduits le 2026-11-11 sur `as.c` actuel avec `as_probe`) :
+
+| # | Constat (Whatisit) | Reproduit 2026-11-11 | Nature | Proposition |
+|---|---|---|---|---|
+| A1 | symbole minuscule dans un EA → 0 sans erreur | oui, et **plus large** : *tout* symbole non défini dans un EA vaut 0 sans erreur (`LEA zz(PC),A0` → `41FA FFFE`, `MOVE.W #undefsym,D0` → `303C 0000`) | **bug critique** (binaire faux en silence) | campagne : migration de `use_case_30B.c` (encodeur EA), R25 étape 3 « bug réel → corriger » ; erreur « undefined symbol » + symboles insensibles à la casse (DEVPAC3) |
+| A2 | `as_eval` : seul `label ± const` juste | oui (`DC.W 6-2` → `0006`, `DC.W 2*3` → `0002`) | **bug** (silencieux) | campagne : migration de `use_case_30A.c` (moteur/expressions) ; évaluateur `+ - * / ( )`, erreur sur tout le reste |
+| A3 | pas de `Bcc.S` | oui (« undefined label '.S x' ») | lacune | **UC35** |
+| A4 | labels locaux `.xxx` non scopés | oui (« already defined ») | lacune | **UC35** |
+| A5 | `DCB` non supporté | oui | lacune | **UC35** |
+| A6 | chaînes dans `DC.B` | oui | lacune | **UC35** |
+| A7 | `ORG` ignoré | non retesté (sans effet en PC-relatif) | lacune | **UC35** |
+| A8 | abs < `$8000` sans suffixe → abs.W | oui (`$00000080` → `0080`, `$FFFF8240` → `8240`) | **écart DEVPAC3** (confirmé par Tonton sur DEVPAC3 réel le 2026-11-11 : `MOVE.L #1,$00000080` → `23FC 0000 0001 0000 0080`, abs.L) — binaire différent mais fonctionnellement équivalent | **UC35** : sans suffixe → abs.L, abs.W seulement avec `.W` ; `SOURCE.S` n'en contient aucune (toujours `.W`/`.L` explicite) mais l'aller-retour en dépend (le désassembleur affiche l'abs.L `$00000080` sans suffixe) |
+| A9 | sortie PRG seulement | — | lacune | **UC35** (sortie binaire brute, ex. boot sector) |
+
+**Impact sur `use_case_15.c`** (test de robustesse global
+assembleur/désassembleur) : aucun aujourd'hui (`SOURCE.S` n'utilise ni
+minuscules, ni expressions, ni `.S`, ni locaux, ni `DCB`/chaînes —
+c'est pourquoi `use_case_30E.c` est byte-exact malgré A1-A6). Deux
+extensions proposées pour UC35 :
+1. **Aller-retour** dans `use_case_15.c` (groupe 5) : `SOURCE.PRG` →
+   `disasm_range()` → texte → `as.c` → mêmes 10218 octets. Dépend de A3
+   (le désassembleur émet `Bcc.S`) et de A8 (abs.L sans suffixe) ; la
+   question des cibles 24 bits est réglée (`[DISASM]190`).
+2. **Deuxième source de référence `SOURCE2.S`** aux idiomes DEVPAC3 réels
+   (minuscules, locaux `.xxx`, `Bcc.S`, expressions, `DCB`, `DC.B "..."`,
+   `ORG`, abs sans suffixe) **assemblée par Tonton sur ATARI ST réel** →
+   `SOURCE2.PRG` ; `is.S` de Whatisit ne peut pas servir de fixture (code
+   Ocean sous copyright, dépôt GitHub public).
+
+**Arbitrage Tonton Marcel (2026-11-11)** :
+- (a) A1/A2 → **dans la campagne**, à la migration de `use_case_30B.c`
+  (A1) et `use_case_30A.c` (A2) — consigné en gras dans les lignes
+  UC30A/UC30B du §6 et dans la mémoire de campagne pour ne pas l'oublier.
+- (b) **UC35 validé** (A3-A8, A9, aller-retour UC15, `SOURCE2.S`).
+- (c) cibles PC sous 0 → **32 bits signé** pour un réassemblage direct →
+  fait (`[DISASM]190`, voir ci-dessus).
+- (d) A8 → **écart réel** : DEVPAC3 garde l'abs.L sans suffixe
+  (`23FC 0000 0001 0000 0080`) → ajouté au périmètre d'UC35.
+
+- (e) abs.W dont le bit 15 est à 1 (même logique que (c)) : testé par
+  Tonton sur DEVPAC3 réel — `MOVE.W $FF8200.W,D0` → **« error : data
+  too large »**, seule la forme 32 bits `$FFFF8200.W` est acceptée →
+  **fait** : `[DISASM]32` affiche désormais `$FFFFxxxx.W` (au lieu de
+  `$FFxxxx.W`) ; attentes mises à jour dans `use_case_11.c`
+  (`TC-DIS-032`, `TC-DIS-055`) et `use_case_12.c` (`TC-DIS-254`), INTENT
+  `INT-DIS-010` reformulé. Pas de nouveau tag (même branche). Le
+  comparateur de `use_case_15.c` réduit l'abs.W à ses 16 bits étendus en
+  signe : il accepte les deux formes, c'est UC11/UC12 qui verrouillent
+  l'affichage. **Conséquence pour UC35** : `as.c` accepte `$FF8200.W`
+  sans erreur (troncature silencieuse, comme pour les déplacements PC) —
+  à aligner sur DEVPAC3 (« data too large » si la valeur ne tient pas
+  dans un mot signé étendu).
+
+**Validation finale** : `make all` 0 warning ; `make tests` `use_case_00..15`
++ `24A` tous verts (flake UC04 observé avant, voir ligne UC31) ;
+`check_tags.py --strict` 0 erreur, 74 alertes (inchangé) ; DISASM
+190 tags, 176 référencés, 12 MISSING antérieurs.
+
+**État** : `use_case_15.c` en attente de relecture Tonton Marcel (R25
+étape 5) ; prochains numéros libres `[DISASM]191`, `INT-DIS-136`,
+`TC-DIS-576`.
 
 ---
 
