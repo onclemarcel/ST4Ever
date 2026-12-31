@@ -7,6 +7,7 @@
 - 2026-08-22: Test Strategy Change 42 (non consigné ici à l'époque) : squelette `src/widgets.c/.h` (root + label, aucun rendu) branché dans `gui_open_window()`, tags `[WID]1-8` + tests `INT-WID-001..003` dans `use_case_03.c`, retouches de tags UC11-14/24A.
 - 2026-11-11: Reprise après 3 mois d'arrêt — revue du commit 42, création d'UC34 (moteur de widgets), statut UC30F corrigé (Phase 1 seulement), pièges de tagging consolidés en R25.1, plan de reprise en §7 ("Session 2026-11-11").
 - 2026-11-11: Campagne `use_case_15A.c` → `use_case_15.c` (comparateur strict, 5 instructions 68000 ajoutées au désassembleur `[DISASM]185-189`) ; revue des écarts `as.c` remontés par Whatisit → UC35 validé, A1/A2 dans la migration 30A/30B, cibles PC sous 0 affichées en 32 bits signé (`[DISASM]190`) (§7 « Session 2026-11-11 (suite 2) »).
+- 2026-11-14: Retours Whatisit (débogage sans arrêt, rejeu, échelle N0-N5) analysés → UC36-UC39 proposés, à arbitrer (§7 « Session 2026-11-14 »).
 
 *L'historique des versions antérieures peut être récupéré via le change log github*
 
@@ -760,6 +761,14 @@ Les étapes de développement fonctionnelles sont formalisées en Use Cases, per
 | UC34.3 | GUIs | Généralisation aux autres vues (dir, mount, edit_txt, exec_*) au cas par cas ; pourrait absorber P75 (audit R30, aujourd'hui rattaché à UC31) | périmètre à définir en Phase 1 |
 | UC34.4 | GUIs | Mise à jour de widgets déclenchée par une autre fenêtre (événement/action d'une fenêtre A → widgets d'une fenêtre B) : passage de message vers le thread fenêtre propriétaire (boîte aux lettres par fenêtre, consommée au paint/à l'événement suivant), sans casser la règle « widgets manipulés sur leur seul thread fenêtre » (§7 Arbitrage UC34.1) | mécanisme posé + test inter-fenêtres dans `use_case_03.c` (bac à sable) ; à cadrer quand le premier besoin concret apparaît |
 | UC35 | interne | Assembleur DEVPAC3 — compatibilité sources réelles (retours Whatisit, `../Whatisit/whatisit.md` §2 ; analyse §7 « Session 2026-11-11 (suite 2) ») : `Bcc.S` (A3), labels locaux `.xxx` scopés (A4), `DCB` (A5), chaînes `DC.B` (A6), `ORG` (A7), adresse absolue sans suffixe toujours en abs.L (A8 — DEVPAC3 réel : `MOVE.L #1,$00000080` → `23FC 0000 0001 0000 0080`, `as.c` sort `21FC 0000 0001 0080` ; abs.W seulement avec `.W` explicite), sortie binaire brute (A9), contrôle de plage « data too large » comme DEVPAC3 (A10, constaté 2026-11-11 : `as.c` tronque en silence `$FF8200.W` et les déplacements d16(PC)/Bcc.W hors plage, DEVPAC3 refuse `MOVE.W $FF8200.W,D0`) ; aller-retour `SOURCE.PRG` → désassemblage → `as.c` → mêmes octets dans `use_case_15.c` ; 2e source de référence `SOURCE2.S` (idiomes DEVPAC3, assemblée sur ATARI ST réel). A1/A2 (bugs silencieux) **hors UC35** : traités dans la campagne R25 (migration `use_case_30B.c` / `use_case_30A.c`, voir lignes UC30A/UC30B) | **VALIDÉ (création) 2026-11-11** — Tonton Marcel ; critère : `../Whatisit/tools/as_check_all.py` sans contournement A1-A8, aller-retour UC15 byte-exact |
+| UC36.1 | `bp`, `log`, `watch`, `execute --headless` | Points d'observation (P76 = Whatisit P1, §7 « Session 2026-11-14 ») : déclencheur PC ou écriture mémoire (crochet `st_write_*`), filtre valeur/compteur, action `stop` ou `log` (CPU non arrêté), capture `b:/w:/l:adr[*n]` + registres horodatée trame/cycle/PC, sortie CSV (format de trace UC39.1), liste dynamique (fin de `EXEC_BP_MAX = 8`), exécution sans fenêtre pilotée par script | **À ARBITRER** (proposé 2026-11-14) ; critère : les deux exemples de `whatisit.md` §8 rejoués sur un PRG de test sans arrêt, CSV conforme, coût nul sans point posé |
+| UC36.2 | `execute` | Fenêtre debug en direct : derniers passages des points, valeurs surveillées par trame ; mise à jour depuis le thread CPU (dépend de UC34.4) sur widgets UC34 | **À ARBITRER** (proposé 2026-11-14) ; après UC34.x |
+| UC37.1 | interne | CPU 68000 complet : instructions manquantes de `CPU.c` (BTST/BSET/BCLR/BCHG, ABCD/SBCD/NBCD, MOVEP, CHK, TAS, EXG, les 14 `LOG_TODO`) + nombre de cycles par instruction (`TODO(UC22)`, `ulCycleCount` jamais incrémenté) | **À ARBITRER** (proposé 2026-11-14, P78) ; critère : 0 `LOG_TODO` sur le jeu 68000, tests unitaires par famille |
+| UC37.2 | interne | Temps et interruptions : cycles → trames PAL (160 256 cycles), VBL autovecteur niveau 4, HBL minimal, MFP 68901 (timers A-D, interruptions niveau 6) à la place des bouchons de `ST.c` ; exécution déterministe (temps = cycles émulés seulement) | **À ARBITRER** (proposé 2026-11-14, P78) |
+| UC37.3 | interne | Entrées : ACIA 6850 + IKBD (clavier, joystick) depuis l'hôte et depuis un rejeu (UC38) | **À ARBITRER** (proposé 2026-11-14, P78) |
+| UC37.4 | `load --raw` | Disque par paliers : HLE d'abord (`load --raw <fichier> <adresse> [--pc <entrée>]` + interception du chargeur disque d'un jeu par une action `hle` UC36.1 servie depuis l'image `.st`), WD1772 + DMA réel et boot disquette ensuite (lié P63/P64) | **À ARBITRER** (proposé 2026-11-14, P78) ; jalon : Beach Volley (Whatisit) jouable, 21 checksums RAM de `it.c` retrouvés |
+| UC38 | `record`, `replay` | Enregistrement / rejeu des entrées trame par trame + trace mémoire par trame au format UC39.1 (P77 = Whatisit P2) — l'oracle commun de l'échelle N0-N5 | **À ARBITRER** (proposé 2026-11-14) ; après UC37.3 ; critère : deux rejeux = deux traces identiques |
+| UC39 | `tracediff`, `recomp`, `transcribe` | Outillage de l'échelle de rétro-ingénierie N0-N5 (P79, `whatisit.md` §9) : UC39.1 format de trace CSV + `tracediff` ; UC39.2 carte champ ↔ adresse (JSON, nomme captures et colonnes, génère les `typedef struct`) ; UC39.3 recompilateur statique N1 (1 instruction = 1 ligne C sur la sémantique de `CPU.c`) ; UC39.4 squelettes N2 (1 routine du CFG UC102B = 1 fonction) ; `scenario` N4 plus tard | **À ARBITRER** (proposé 2026-11-14) ; UC39.1 peut précéder (format adoptable tout de suite par `it.c` de Whatisit) |
 | UC101 | all | Démo cible via émulateur ST4Ever (choisie parmi candidats §8.4) : référence visuelle validée + désassemblé complet extrait — **pivot émulation → revival** | démo reconnue + .s extrait |
 | UC102A | `analyze` | Moteur d'analyse statique PRG — modules `src/prg.h/c` (header exposé, symtab DRI, reloc bitmap, segmap byte/byte) + `src/prg_analyze.h/c` (runtime detector GFA/PureC/ASM, prologue scanner, trap scanner statique GEMDOS/XBIOS, compiler identifier) + `src/boot_analyze.h/c` (boot sector parser + disasm wrapper) + commande console `analyze <file.prg>` | rapport `analyze` : type/compiler/fonctions/TRAPs sur démo cible |
 | UC102B | `analyze --cfg` | CFG statique — `src/prg_cfg.h/c` : basic blocks, arcs BSR/BRA/DBcc/JMP, résolution jump tables SELECT/CASE, détection handlers VBL/HBL installés ($0070) | VBL handler identifié + install vector confirmé sur démo cible |
@@ -2802,6 +2811,173 @@ extensions proposées pour UC35 :
 étape 5) ; prochains numéros libres `[DISASM]191`, `INT-DIS-136`,
 `TC-DIS-576`.
 
+### Session 2026-11-14 — Retours Whatisit : débogage sans arrêt, rejeu, échelle de rétro-ingénierie N0-N5
+
+**Sources** : `../Whatisit/whatisit.md` §8 (propositions **P1** « points
+d'observation sans arrêt » et **P2** « enregistrement / rejeu des entrées
++ trace par trame ») et §9 (« niveaux de transcription » N0-N5). Pour
+éviter la collision avec les P1/P2 historiques d'ST4Ever, elles sont
+renumérotées ici **P76** (= Whatisit P1), **P77** (= Whatisit P2),
+**P78** (émulation suffisante pour servir d'oracle) et **P79** (outillage
+de l'échelle N0-N5). Analyse seule : aucun code modifié.
+
+**Le besoin (Whatisit, étape 5bis)** : sous Steem, chaque point d'arrêt
+fige le jeu, il faut F12 pour reprendre et on perd le fil de la partie ;
+les mesures de §7.9/§7.10 ont demandé des dizaines d'allers-retours au
+débogueur. Ce qu'il faut : déclencher sur un PC **ou une écriture
+mémoire**, capturer des zones mémoire et des registres **sans arrêter**,
+et relire le tout dans un fichier (scripting) ou en direct dans une
+fenêtre.
+
+**État réel d'ST4Ever (vérifié dans le code le 2026-11-14)** :
+- `exec.c` (UC25A) : points d'arrêt sur PC seulement, tableau fixe
+  `auBP[EXEC_BP_MAX = 8]`, qui arrêtent toujours ; posés depuis la vue
+  monitor (touche B) ; pas de commande console, pas de mode sans fenêtre.
+- `execute [file]` : uniquement un `.PRG/.TTP/.TOS` chargé par `load.c`,
+  toujours avec les vues GUI.
+- `CPU.c` : **jeu d'instructions incomplet** — pas d'opérations sur bits
+  (BTST/BSET/BCLR/BCHG), ni ABCD/SBCD/NBCD, MOVEP, CHK, TAS, EXG
+  (14 `LOG_TODO` « unimplemented ») ; le désassembleur, lui, est complet.
+- **Pas de temps machine** : `iCycles = 4` en dur (`TODO(UC22)`),
+  `ulCycleCount` jamais incrémenté → aucune notion de trame (VBL).
+- **Pas d'interruptions** : MFP 68901 et ACIA 6850 sont des bouchons de
+  registres (`ST.c`) ; ni VBL, ni HBL, ni timers, ni clavier/joystick
+  (IKBD), ni FDC/DMA. Pas de ROM TOS (P63/P64 à arbitrer).
+- Points d'appui existants : `st_write_byte/word/long` (`ST.c`) sont le
+  point de passage unique des écritures CPU → crochet naturel des
+  *watchpoints* ; `--script file` (UC4.3) pour le scripting ; la vue
+  trace (UC4.4, ring buffer + mutex) comme modèle de fenêtre « log en
+  direct » ; `shifter_render()` (UC26) et la vue écran (UC27).
+
+**Conséquence principale** : P76 se construit sur le moteur actuel et se
+teste sur des PRG, mais **Beach Volley ne tourne pas dans ST4Ever** — il
+faut d'abord un CPU complet, des trames, des interruptions, des entrées
+et un accès disque (P78). Tant que P78 n'est pas fait, l'oracle N0 de
+Whatisit reste Steem.
+
+#### P76 — Points d'observation : arrêt, log, capture, watchpoints (Whatisit P1)
+
+Un **point** = déclencheur + filtre facultatif + action :
+- **déclencheur** : PC (comme aujourd'hui) ; **écriture** d'une adresse
+  ou d'une plage (crochet dans `st_write_*`) ; plus tard lecture.
+- **filtre** : valeur écrite ou valeur d'une case (`$474C = 4`), compteur
+  (« la N-ième fois »).
+- **action** : `stop` (l'existant) ; `log` (le CPU continue, on capture
+  une liste `b:/w:/l:adresse[*n]` + registres, horodatée trame / cycle /
+  PC) ; plus tard `hle` (appel d'une fonction C, voir P78 disque).
+- **sorties** : fichier CSV (un fichier par point, en-tête fixe =
+  colonnes nommées d'après la liste capturée → lisible par Python/Excel
+  sans analyse) ; et/ou fenêtre « debug » en direct.
+
+Syntaxe proposée (reprend l'exemple de Whatisit, à figer en Phase 1) :
+```
+bp    $6CD6                                   ; arrêt (comportement actuel)
+log   $67B4  w:$6820 w:$6836*8 l:$138AC regs  ; capture sans arrêt
+watch w:$E9AC [=4] [stop | log w:$E90C*2]     ; qui écrit $E9AC ?
+log   --file frappes.csv ...                  ; fichier explicite
+execute --headless --frames 15000 --script obs.st4   ; sans fenêtre
+```
+Points de conception : liste dynamique (plus de limite à 8) ; coût nul
+quand aucun point n'est posé (un booléen testé dans `st_write_*`) ;
+horodatage par cycles tant que la trame n'existe pas (P78/UC37.2 la
+fournira) ; la fenêtre debug est mise à jour depuis le thread CPU →
+même problème que UC34.4 (message vers le thread fenêtre propriétaire),
+à construire sur les widgets UC34.
+
+#### P77 — Enregistrement / rejeu des entrées + trace par trame (Whatisit P2)
+
+Enregistrer clavier/joystick trame par trame pendant une partie, les
+rejouer à l'identique, et exporter à chaque trame une liste de zones
+mémoire au **même format CSV que P76**. Le couple (rejeu, trace) est
+l'**oracle commun** de toute l'échelle N0-N5 : un niveau est fidèle s'il
+produit la même trace sur le même rejeu. Exige un **déterminisme
+strict** : le temps de la machine ne doit dépendre que des cycles
+émulés, jamais de l'horloge de l'hôte ni de l'ordonnancement des
+threads (`EXEC_QUANTUM` aujourd'hui en instructions — à vérifier en
+Phase 1). Dépend des entrées émulées (UC37.3).
+
+#### P78 — Émulation suffisante pour servir d'oracle N0
+
+Cible : **RAM identique à Steem trame par trame** sur un jeu comme Beach
+Volley — pas la précision au cycle des effets raster. Découpage :
+1. **CPU 68000 complet** (les instructions manquantes ci-dessus) + cycles
+   par instruction raisonnablement justes.
+2. **Temps et interruptions** : compteur de cycles → trames (PAL :
+   512 × 313 = 160 256 cycles), VBL (autovecteur niveau 4), HBL minimal,
+   MFP (timers A-D, interruptions niveau 6).
+3. **Entrées** : ACIA 6850 + paquets IKBD (clavier, joystick) depuis le
+   clavier / la manette de l'hôte — et depuis un rejeu (P77).
+4. **Disque, par paliers** : d'abord **HLE** — `load --raw <fichier>
+   <adresse> [--pc <entrée>]` (Whatisit a déjà les fichiers dépackés,
+   `out/file2.raw`) + interception du chargeur disque du jeu (point
+   d'action `hle` de P76 qui sert les secteurs depuis l'image `.st`) ;
+   ensuite seulement un vrai WD1772 + DMA et le boot d'une disquette
+   (lié à P63/P64, ROM TOS / EmuTOS).
+Jalon de validation proposé : Beach Volley jouable dans ST4Ever et les
+21 checksums de RAM de `it.c` retrouvés dans la RAM d'ST4Ever.
+
+#### P79 — L'échelle N0-N5 comme étapes successives de rétro-ingénierie
+
+Whatisit (§9) décrit six niveaux, du binaire émulé au jeu réincarné :
+
+| Niveau | Ce que c'est | Outil ST4Ever proposé | Vérification |
+|---|---|---|---|
+| N0 émulation | l'oracle | `execute` + P76 + P77 (UC36, UC37, UC38) | — (référence) |
+| *analyse* | code/données séparés, routines, graphe d'appels | `analyze --cfg` (UC102B) **étendu aux binaires bruts** + points d'entrée (aujourd'hui pensé pour les PRG ; Whatisit a dû écrire `rdis.py`) | couverture du code exécuté (trace P76) |
+| N1 recompilation | 1 instruction = 1 ligne C, registres en variables, RAM du ST | `recomp` : émetteur C depuis le désassembleur ; chaque instruction appelle la **même sémantique que `CPU.c`** (correct par construction) ; sauts indirects → table de tous les labels | RAM identique à N0 trame par trame (P77) |
+| N2 transcription par routine | 1 routine = 1 fonction C, RAM aux adresses d'origine (= `it.c` de Whatisit) | `transcribe --skeleton` : une fonction par routine du CFG, l'asm en commentaire, registres en locales ; corps écrits par Claude/Tonton | même trace que N0/N1 |
+| N3 modèle structuré | structures C nommées, code dupliqué fusionné | **carte champ ↔ adresse** (JSON) : nomme les captures P76 (`log $67B4 player[0..3]`), renomme les colonnes des traces, génère les `typedef struct` | même trace via la carte |
+| N4 refonte d'après les specs | modèle propre, boucle 50 Hz | `scenario` : rejeu + assertions sur la trace (issues attendues) ; écart **mesuré**, pas nul | scénarios tirés des mesures |
+| N5 réincarnation | natif, autre plateforme | UC103-UC109 (HAL ; `hal.h` de Whatisit reprend déjà les noms UC103) | jeu comparé |
+
+Trois briques transverses portent toute l'échelle : **le format de trace
+CSV** (P76/P77), **la carte champ ↔ adresse** (N3, aussi utile au
+débogage) et **`tracediff`** (comparer deux traces, avec la carte pour
+aligner les noms). Le format de trace peut être figé tôt : `it.c` de
+Whatisit pourrait l'émettre dès maintenant.
+
+**Lien avec la Revival (§8)** : la séquence UC101 → UC102 → UC103 passe
+directement du désassemblé annoté au « squelette C portable » sans
+échelle de vérification. L'échelle N0-N5 la fournit : UC102 = l'analyse,
+UC103 = N2/N3, UC108/UC109 = N5, et la chaîne d'oracles (P77) vérifie
+chaque marche contre la précédente. À reporter dans §8.2 après arbitrage.
+
+**Propositions de UC** (lignes ajoutées au §6, toutes **À ARBITRER**) :
+- **UC36** Points d'observation (P76) : UC36.1 moteur + commandes
+  console + CSV + `execute --headless` (testable sans GUI, sur PRG) ;
+  UC36.2 fenêtre debug en direct (après UC34.x, utilise UC34.4).
+- **UC37** Émulation oracle N0 (P78) : UC37.1 CPU complet + cycles ;
+  UC37.2 trames + VBL/HBL/MFP ; UC37.3 ACIA/IKBD clavier + joystick ;
+  UC37.4 disque HLE (`load --raw` + interception), WD1772 réel plus tard.
+- **UC38** Rejeu des entrées + trace par trame (P77), après UC37.3.
+- **UC39** Outillage de l'échelle (P79) : UC39.1 format de trace +
+  `tracediff` ; UC39.2 carte champ ↔ adresse ; UC39.3 recompilateur N1
+  (`recomp`) ; UC39.4 squelettes N2 (`transcribe --skeleton`) ;
+  `scenario` (N4) à préciser plus tard.
+
+**Ordre recommandé** : UC37.1 (le CPU incomplet bloque tout le reste et
+se teste en unitaire) → UC36.1 (+ format de trace UC39.1, pour que
+Whatisit l'adopte tôt) → UC37.2/37.3/37.4 (jalon : Beach Volley tourne) →
+UC38 → UC36.2 → UC39.2-39.4. Gros chantier : P78 représente l'essentiel
+de l'effort.
+
+**En attendant (côté Whatisit, à vérifier dans la doc d'Hatari)** : le
+débogueur d'Hatari semble offrir déjà l'essentiel de P1 — options de
+point d'arrêt `:trace` (affiche et continue), `:file` (exécute un
+fichier de commandes, par ex. des dumps mémoire, à chaque passage),
+conditions sur la mémoire et sur un changement de valeur. Il pourrait
+servir d'oracle de mesure pour Whatisit en attendant UC36/UC37.
+
+**À ARBITRER (Tonton Marcel)** :
+- (a) Création de UC36-UC39 avec ce découpage, ou regroupement différent.
+- (b) Place dans l'ordre de reprise (aujourd'hui : campagne → UC31 →
+  UC34.2/34.3 → UC32, UC33, UC35 → UC101) ; proposition : UC37.1 et
+  UC36.1 juste après la campagne et UC31, UC37.2-37.4 avant UC101 (la
+  démo cible UC101 en aura besoin de toute façon).
+- (c) Disque : HLE d'abord (proposé), ou WD1772 réel d'emblée.
+- (d) Échelle N0-N5 : l'adopter comme méthode de la Revival (§8.2
+  révisé) ; N1 (recompilation) fait-il partie du périmètre ?
+
 ---
 
 ## 8. NOTES à propos de l'extension : ST Revival sur Pi Zero Bare Metal
@@ -2847,6 +3023,12 @@ UC107 Son + inputs bare metal
 UC108 Démo Enchanted Land sur Pi Zero — "revival bare metal"
 UC109+ Backend PC natif D2D/X11 — "revival PC sans émulation"
 ```
+
+**Proposition 2026-11-14 (À ARBITRER)** : adopter l'échelle de
+rétro-ingénierie N0-N5 de Whatisit comme méthode de cette séquence
+(UC102 = analyse, UC103 = N2/N3, UC108/UC109 = N5), chaque marche
+vérifiée contre la précédente par rejeu + trace (UC38, UC39) — voir §7
+« Session 2026-11-14 ».
 
 ### 8.3 Description détaillée des UC d'extension
 
